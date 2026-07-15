@@ -1,0 +1,244 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="WatchListStagingTable" table="WATCH_LIST_STAGE"  businessKey="WatchListMatchType,WatchListEntityText,WatchListIdentifier,SubmissionDate,ProcessingBatch"  loadOperation="Stage">
+    <Query>
+      <![CDATA[
+      
+      /*
+      WorkFlow    : w_ph3070_load_watch_list_staging_table
+      Mapping Name: m_p0409_WL_to_WLS_I
+      Source(s)   : WATCH_LIST,WATCH_LIST_SOURCE,KDD_CAL,KDD_PRCSNG_BATCH_CONTROL
+      Mode        : INSERT
+      Target      : WATCH_LIST_STAGE
+      
+      Description: 
+      processes current days Watch List data against previous days data to determine changes in list membership. 
+      Each entry is classified as Add, No Change or Retire based on the comparison of the current-day watchlist data to previous-day watch list data. 
+      The output is written to a temporary table.
+      */
+       
+      WITH  LKP_WL_FINDMATCHINGENTITY AS 
+      ( -- Determines whether or not there is an entity having the same entity text on the same the list, but on a different date.
+        SELECT    WL.DATA_DUMP_DT  AS DATA_DUMP_DT,
+                  WL.LIST_SRC_CD        AS LIST_SRC_CD,
+                  WL.LIST_NTITY_TYPE_CD AS LIST_NTITY_TYPE_CD,
+                  WL.LIST_NTITY_TX      AS LIST_NTITY_TX,
+                  WLS.LIST_SRC_TYPE_CD  AS LIST_SRC_TYPE_CD,
+                  WL.STATUS_CD
+        FROM      WATCH_LIST WL,
+                  WATCH_LIST_SOURCE WLS
+        WHERE     WL.LIST_SRC_CD   = WLS.LIST_SRC_CD AND 
+                  TRUNC(WL.DATA_DUMP_DT)  = (SELECT CLNDR_DT FROM KDD_CAL WHERE CLNDR_DAY_AGE = 0 AND CLNDR_NM = 'SYSCAL' )
+      UNION ALL 
+        SELECT
+            (   SELECT  CLNDR_DT FROM  KDD_CAL KC WHERE KC.CLNDR_NM  = 'SYSCAL' AND KC.BUS_DAY_AGE = 1 AND KC.BUS_DAY_FL  = 'Y') 
+              AS  DATA_DUMP_DT,
+                  WL.LIST_SRC_CD        AS LIST_SRC_CD,
+                  WL.LIST_NTITY_TYPE_CD AS LIST_NTITY_TYPE_CD,
+                  WL.LIST_NTITY_TX      AS LIST_NTITY_TX,
+                  WLS.LIST_SRC_TYPE_CD  AS LIST_SRC_TYPE_CD,
+                  WL.STATUS_CD
+        FROM      PREVIOUS_WATCH_LIST WL, WATCH_LIST_SOURCE WLS
+        WHERE     WL.LIST_SRC_CD = WLS.LIST_SRC_CD
+        ORDER BY DATA_DUMP_DT,LIST_SRC_CD,LIST_NTITY_TYPE_CD,LIST_NTITY_TX,LIST_SRC_TYPE_CD
+      )
+      ,SRC_QLFY AS  --Sorts thru level_nb descending, so ranker can select highest level when there are multiples at the same precedence. 
+      (
+        SELECT    WL.DATA_DUMP_DT,
+                  WL.LIST_NTITY_TYPE_CD,
+                  WL.LIST_NTITY_TX,
+                  WL.LIST_NTITY_1_TX,
+                  WL.LIST_NTITY_2_TX,
+                  WL.LIST_NTITY_3_TX,
+                  WL.LIST_NTITY_4_TX,
+                  WL.LIST_SRC_CD,
+                  KPBC.PRCSNG_BATCH_NM,
+                  WLS.LIST_SRC_TYPE_CD,
+                  WLS.LEVEL_NB,
+                  WL.LIST_DESC_TX,
+                  WL.STATUS_CD,
+                  (SELECT  KDD_CAL.CLNDR_DT AS CLNDR_DT FROM KDD_CAL WHERE CLNDR_NM = 'SYSCAL' AND BUS_DAY_AGE = 0 AND BUS_DAY_FL='Y') V_CD_BUS_DT,
+                  (SELECT  KDD_CAL.CLNDR_DT AS CLNDR_DT FROM KDD_CAL WHERE CLNDR_NM = 'SYSCAL' AND BUS_DAY_AGE = 1 AND BUS_DAY_FL='Y') V_PD_BUS_DT
+        FROM      WATCH_LIST WL, WATCH_LIST_SOURCE WLS, KDD_CAL KC1, KDD_PRCSNG_BATCH_CONTROL KPBC
+        WHERE     WL.STATUS_CD    IN ('ACT','DAC')             AND
+                  WLS.STATUS_CD    IN ('ACT','DAC')           AND
+                  WL.LIST_SRC_CD    = WLS.LIST_SRC_CD AND
+                  TRUNC(WL.DATA_DUMP_DT)   = KC1.CLNDR_DT    AND
+                  KC1.CLNDR_DAY_AGE = 0               AND
+                  KC1.CLNDR_NM      = 'SYSCAL'
+      UNION ALL
+        SELECT
+                (SELECT  CLNDR_DT FROM    KDD_CAL KC WHERE   KC.CLNDR_NM  = 'SYSCAL' AND KC.BUS_DAY_AGE = 1 AND KC.BUS_DAY_FL  = 'Y' ) 
+                AS DATA_DUMP_DT,
+                WL.LIST_NTITY_TYPE_CD,
+                WL.LIST_NTITY_TX,
+                WL.LIST_NTITY_1_TX,
+                WL.LIST_NTITY_2_TX,
+                WL.LIST_NTITY_3_TX,
+                WL.LIST_NTITY_4_TX,
+                WL.LIST_SRC_CD,
+                KPBC.PRCSNG_BATCH_NM,
+                WLS.LIST_SRC_TYPE_CD,
+                WLS.LEVEL_NB,
+                WL.LIST_DESC_TX,
+                WL.STATUS_CD,
+                (SELECT  KDD_CAL.CLNDR_DT AS CLNDR_DT FROM KDD_CAL WHERE CLNDR_NM = 'SYSCAL' AND BUS_DAY_AGE = 0 AND BUS_DAY_FL='Y') V_CD_BUS_DT,
+                (SELECT  KDD_CAL.CLNDR_DT AS CLNDR_DT FROM KDD_CAL WHERE CLNDR_NM = 'SYSCAL' AND BUS_DAY_AGE = 1 AND BUS_DAY_FL='Y') V_PD_BUS_DT
+        FROM    PREVIOUS_WATCH_LIST WL, WATCH_LIST_SOURCE WLS, KDD_PRCSNG_BATCH_CONTROL KPBC
+        WHERE   WL.STATUS_CD   = 'ACT'  AND 
+                WLS.STATUS_CD  = 'ACT'  AND 
+                WL.LIST_SRC_CD = WLS.LIST_SRC_CD
+        ORDER BY DATA_DUMP_DT, LIST_NTITY_TYPE_CD, LIST_NTITY_TX, LIST_SRC_TYPE_CD
+      )  /*
+        An expression that compares the Watch List entities for one date with those for another date to
+        find those entity-list combinations that exist on both dates.
+        Those which do not exist on both dates have either been removed from or added to the Watch List.
+        */
+      , EXPR_QRY_1 AS 
+      (
+          SELECT 
+                  DATA_DUMP_DT	        AS	DATA_DUMP_DT,
+                  LIST_NTITY_TYPE_CD	  AS	LIST_NTITY_TYPE_CD,
+                  LIST_NTITY_TX	        AS	LIST_NTITY_TX,
+                  LIST_NTITY_1_TX	      AS	LIST_NTITY_1_TX,
+                  LIST_NTITY_2_TX	      AS	LIST_NTITY_2_TX,
+                  LIST_NTITY_3_TX	      AS	LIST_NTITY_3_TX,
+                  LIST_NTITY_4_TX	      AS  LIST_NTITY_4_TX,
+                  LIST_SRC_CD	          AS	LIST_SRC_CD,
+                  PRCSNG_BATCH_NM	      AS	PRCSNG_BATCH_NM,
+                  LIST_SRC_TYPE_CD	    AS	LIST_SRC_TYPE_CD,
+                  LEVEL_NB	            AS	LEVEL_NB,
+                  V_CD_BUS_DT           AS  V_CD_BUS_DT ,
+                  V_PD_BUS_DT           AS  V_PD_BUS_DT ,
+                  DECODE(DATA_DUMP_DT , V_CD_BUS_DT,'Y','N') AS V_CURRENT_DATE_FL,
+                  DECODE(DATA_DUMP_DT , V_PD_BUS_DT,'Y','N') AS  V_PREVIOUS_DATE_FL,
+                  CASE WHEN (DECODE(DATA_DUMP_DT , V_CD_BUS_DT,'Y','N')) = 'Y'  THEN V_PD_BUS_DT 
+                       WHEN (DECODE(DATA_DUMP_DT , V_PD_BUS_DT,'Y','N')) = 'Y'  THEN V_CD_BUS_DT
+                       END              AS V_OTHER_DT,
+                  CASE WHEN (SELECT  COUNT(*) FROM LKP_WL_FINDMATCHINGENTITY LWF
+                              WHERE  LWF.DATA_DUMP_DT = (CASE WHEN (DECODE(SRC_QLFY.DATA_DUMP_DT , V_CD_BUS_DT,'Y','N')) = 'Y'  THEN V_PD_BUS_DT
+                                                          WHEN (DECODE(SRC_QLFY.DATA_DUMP_DT , V_PD_BUS_DT,'Y','N')) = 'Y'  THEN V_CD_BUS_DT
+                                                      END) AND --v_other_dt AND
+                                      LWF.LIST_SRC_CD = SRC_QLFY.LIST_SRC_CD AND
+                                      LWF.LIST_NTITY_TYPE_CD = SRC_QLFY.LIST_NTITY_TYPE_CD  AND
+                                      LWF.LIST_NTITY_TX = SRC_QLFY.LIST_NTITY_TX  AND
+                                      LWF.LIST_SRC_TYPE_CD = SRC_QLFY.LIST_SRC_TYPE_CD) = 0--IS NULL
+                        THEN 'N' 
+                        ELSE 'Y' END    AS V_MATCHING_RISK_LIST_FL  ,      
+                  LIST_DESC_TX          AS LIST_DESC_TX  ,
+                  STATUS_CD 
+                  
+          FROM   SRC_QLFY SRC_QLFY
+      )
+      , EXPR_QRY_2 AS (
+          SELECT 
+                  DATA_DUMP_DT	      AS	DATA_DUMP_DT	,
+                  LIST_NTITY_TYPE_CD	AS	LIST_NTITY_TYPE_CD	,
+                  LIST_NTITY_TX	      AS	LIST_NTITY_TX	,
+                  LIST_NTITY_1_TX	    AS	LIST_NTITY_1_TX	,
+                  LIST_NTITY_2_TX	    AS	LIST_NTITY_2_TX	,
+                  LIST_NTITY_3_TX	    AS	LIST_NTITY_3_TX	,
+                  LIST_NTITY_4_TX	    AS	LIST_NTITY_4_TX	,
+                  LIST_SRC_CD	        AS	LIST_SRC_CD	,
+                  PRCSNG_BATCH_NM	    AS	PRCSNG_BATCH_NM	,
+                  LIST_SRC_TYPE_CD	  AS	LIST_SRC_TYPE_CD	,
+                  LEVEL_NB	          AS	LEVEL_NB	,
+                  TRUNC(LEVEL_NB,3)   AS  O_LEVEL_NB	,
+                  LENGTH(LIST_NTITY_TX)	       AS V_LENGTH_CHAR_CT,
+                  'N'                AS V_PARSING_ERROR_FL,
+                  V_CD_BUS_DT        AS  V_CD_BUS_DT  ,
+                  V_PD_BUS_DT        AS  V_PD_BUS_DT  ,
+                  LIST_DESC_TX       AS LIST_DESC_TX  ,
+                  CASE  WHEN LIST_NTITY_TYPE_CD IN ('FED','BIC','CHP','CHU','DTC','CDL','EPN','KID','ST','PST') THEN 1 
+                        WHEN LIST_NTITY_TYPE_CD IN ('XA','CTY') THEN 2
+                        WHEN LIST_NTITY_TYPE_CD = 'AD' THEN (CASE WHEN  INSTR(LIST_NTITY_TX,'^',1,2) != 0 THEN 2
+                                                                  WHEN  INSTR(LIST_NTITY_TX,'^',1,3) != 0 THEN 3 END )
+                        WHEN LIST_NTITY_TYPE_CD IN ('PNA','BNA','NMA')  THEN (CASE  WHEN INSTR(LIST_NTITY_TX,'^',1,1) != 0 THEN  1
+                                                                                    WHEN INSTR(LIST_NTITY_TX,'^',1,2) != 0 THEN  2
+                                                                                    WHEN INSTR(LIST_NTITY_TX,'^',1,3) != 0 THEN  3
+                                                                                    WHEN INSTR(LIST_NTITY_TX,'^',1,4) != 0 THEN  4 END)                                        
+                  ELSE 0 END        AS V_REQUIRED_HAT_CT,
+                   CASE WHEN V_CURRENT_DATE_FL='N' AND V_MATCHING_RISK_LIST_FL='N' THEN 'R'
+                        WHEN V_CURRENT_DATE_FL='N' AND V_MATCHING_RISK_LIST_FL='Y' THEN 'P'
+                        WHEN V_CURRENT_DATE_FL='Y' AND V_MATCHING_RISK_LIST_FL='Y' AND STATUS_CD = 'DAC' THEN 'R'
+                        WHEN V_CURRENT_DATE_FL='Y' AND V_MATCHING_RISK_LIST_FL='Y' AND STATUS_CD = 'ACT' THEN 'N'
+                        WHEN V_CURRENT_DATE_FL='Y' AND V_MATCHING_RISK_LIST_FL='N' THEN 'A'
+                        ELSE 'U' END AS O_ACTION_CD 
+          FROM EXPR_QRY_1
+          
+      ) 
+      , FINAL AS 
+      (
+            SELECT 
+                    DATA_DUMP_DT	      AS	DATA_DUMP_DT	,
+                    LIST_NTITY_TYPE_CD	AS	LIST_NTITY_TYPE_CD	,
+                    LIST_NTITY_TX	      AS	LIST_NTITY_TX	,
+                    LIST_NTITY_1_TX	    AS	LIST_NTITY_1_TX	,
+                    LIST_NTITY_2_TX	    AS	LIST_NTITY_2_TX	,
+                    LIST_NTITY_3_TX	    AS	LIST_NTITY_3_TX	,
+                    LIST_NTITY_4_TX	    AS	LIST_NTITY_4_TX	,
+                    LIST_SRC_CD	        AS	LIST_SRC_CD	,
+                    PRCSNG_BATCH_NM	    AS	PRCSNG_BATCH_NM	,
+                    LIST_SRC_TYPE_CD	  AS	LIST_SRC_TYPE_CD	,
+                    LEVEL_NB	          AS	LEVEL_NB	,
+                    O_ACTION_CD         AS  O_ACTION_CD,
+                    V_CD_BUS_DT         AS  V_CD_BUS_DT,
+                    V_PD_BUS_DT         AS  V_PD_BUS_DT,
+                    CASE WHEN V_PARSING_ERROR_FL = 'Y' THEN 'ERROR : Could not process watch entry due to an invalid format: '||TO_CHAR(DATA_DUMP_DT,'DD-MON-YY HH:MI:SS')||' : '||LIST_NTITY_TYPE_CD||' : '||LIST_NTITY_TX||' : '||LIST_SRC_CD
+                         ELSE 'GOOD' END AS O_LIST_NTITY_STAT_TX,
+                   LIST_DESC_TX
+				   
+        FROM      EXPR_QRY_2
+      )
+      SELECT
+            LIST_NTITY_TYPE_CD    AS LIST_NTITY_TYPE_CD   	,
+            LIST_NTITY_TX         AS LIST_NTITY_TX	,
+            LIST_SRC_CD           AS LIST_SRC_CD	,
+            O_ACTION_CD           AS ACTION_CD	,
+            V_CD_BUS_DT           AS ACTION_DT	,
+            LIST_NTITY_1_TX	    AS	LIST_NTITY_1_TX	,
+            LIST_NTITY_2_TX	    AS	LIST_NTITY_2_TX	,
+            LIST_NTITY_3_TX	    AS	LIST_NTITY_3_TX	,
+            LIST_NTITY_4_TX	    AS	LIST_NTITY_4_TX	,
+            DATA_DUMP_DT          AS DATA_DUMP_DT	,
+            LIST_SRC_TYPE_CD      AS LIST_SRC_TYPE_CD	,
+            LEVEL_NB              AS LEVEL_NB	, 
+            O_LIST_NTITY_STAT_TX  AS LIST_NTITY_STAT_TX	 ,
+           -- PRCSNG_BATCH_NM       AS PRCSNG_BATCH_NM	,
+            LIST_DESC_TX          AS LIST_DESC_TX      ,
+	     NULL NTITY_TAB_NM, 
+	     NULL PARNT_GEO_EXIST_FL,
+	     NULL INSTN_SEQ_ID,
+	     NULL NTITY_INTRL_ID,
+	     NULL FUZZY_MTCHD_NM,
+	     NULL NTITY_EXIST_FL,
+	     NULL NTITY_SEQ_ID,
+	     NULL CUST_INTRL_ID
+      FROM FINAL 
+       
+      ]]>
+    </Query>
+    <Field name="ProcessingBatch" type="STRING" column="PRCSNG_BATCH_NM" derivation="PROCESSING_BATCH"/>
+    <Field name="EntityTableName" type="STRING" column="NTITY_TAB_NM"/>
+    <Field name="CustomerIdentifier" type="STRING" column="CUST_INTRL_ID"/>
+    <Field name="WatchListEntityStatusText" type="STRING" column="LIST_NTITY_STAT_TX"/>
+    <Field name="InstitutionSequenceIdentifier" type="INTEGER" column="INSTN_SEQ_ID"/>
+    <Field name="EntitySequenceIdentifier" type="INTEGER" column="NTITY_SEQ_ID"/>
+    <Field name="EntityInternalIdentifier" type="STRING" column="NTITY_INTRL_ID"/>
+    <Field name="EntityExistFlag" type="STRING" column="NTITY_EXIST_FL" default="N"/>
+    <Field name="ParentGeographyExistFlag" type="STRING" column="PARNT_GEO_EXIST_FL" default="N"/>
+    <Field name="DegreeofRisk" type="INTEGER" column="LEVEL_NB"/>
+    <Field name="WatchListType" type="STRING" column="LIST_SRC_TYPE_CD"/>
+    <Field name="SubmissionDate" type="DATE" column="DATA_DUMP_DT"/>
+    <Field name="EntityIdentifier4Text" type="STRING" column="LIST_NTITY_4_TX"/>
+    <Field name="EntityIdentifier3Text" type="STRING" column="LIST_NTITY_3_TX"/>
+    <Field name="EntityIdentifier2Text" type="STRING" column="LIST_NTITY_2_TX"/>
+    <Field name="EntityIdentifier1Text" type="STRING" column="LIST_NTITY_1_TX"/>
+    <Field name="ActionDate" type="DATE" column="ACTION_DT"/>
+    <Field name="ActionType" type="STRING" column="ACTION_CD"/>
+    <Field name="WatchListIdentifier" type="STRING" column="LIST_SRC_CD"/>
+    <Field name="WatchListEntityText" type="STRING" column="LIST_NTITY_TX"/>
+    <Field name="WatchListMatchType" type="STRING" column="LIST_NTITY_TYPE_CD"/>
+    <Field name="WatchListEntityDescriptionText" type="STRING" column="LIST_DESC_TX"/>
+    <Field name="FuzzyMatchedName" type="STRING" column="FUZZY_MTCHD_NM"/>
+</DataMap>
+ 

@@ -1,0 +1,354 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="WatchListStagingTable2" table="WATCH_LIST_STAGE2" businessKey="WatchListMatchType,WatchListEntityText,WatchListIdentifier,SubmissionDate,EntityTableName,EntitySequenceIdentifier" loadOperation="Append">
+<Query>
+      <![CDATA[
+WITH DERIVEDADDR AS
+(
+SELECT  DISTINCT 
+WLS.LIST_NTITY_TYPE_CD,
+                  WLS.LIST_NTITY_TX,
+                  WLS.LIST_SRC_CD,
+                  WLS.LIST_DESC_TX,
+                  WLS.ACTION_CD,
+                  WLS.ACTION_DT,
+                  WLS.LIST_NTITY_1_TX,
+                  WLS.LIST_NTITY_2_TX,
+                  WLS.LIST_NTITY_3_TX,
+                  WLS.LIST_NTITY_4_TX,
+                  WLS.DATA_DUMP_DT,
+                  WLS.LIST_SRC_TYPE_CD,
+                  WLS.LEVEL_NB,
+                  WLS.LIST_NTITY_STAT_TX,
+                  WLS.INSTN_SEQ_ID,
+                  NULL AS FUZZY_MATCHED_NM,
+                  NULL AS NTITY_INTRL_ID,
+                  NT.DERVD_ADDR_SEQ_ID AS NTITY_SEQ_ID,
+                  CASE WHEN (NT.DERVD_ADDR_SEQ_ID IS NOT NULL) THEN 'Y'
+                              ELSE 'N' END AS V_NTITY_EXISTS_FL,
+                  NULL AS CSTM1_RISK_NB,
+                  NULL AS CSTM2_RISK_NB,
+                  NULL AS BUS_RISK_NB,
+                  NULL AS GEO_RISK_NB,
+                  NULL AS CUST_INTRL_ID,
+                  'DERIVED_ADDRESS' AS NTITY_TAB_NM,
+                  KPBC.PRCSNG_BATCH_NM
+                  FROM
+                  WATCH_LIST_STAGE WLS
+                  LEFT OUTER JOIN DERIVED_ADDRESS NT ON
+                    WLS.LIST_NTITY_1_TX = NT.ADDR_CNTRY_CD AND 
+                    WLS.LIST_NTITY_2_TX = NT.ADDR_CITY_NM AND 
+                    WLS.LIST_NTITY_3_TX = NT.ADDR_STRT_LINE1_TX AND 
+                    NVL(WLS.LIST_NTITY_4_TX,'~') = NVL(NT.ADDR_STATE_CD,'~') AND 
+                    WLS.ACTION_DT = CASE WHEN WLS.ACTION_CD != 'R' THEN NT.LAST_ACTVY_DT ELSE WLS.ACTION_DT END
+                  JOIN KDD_PRCSNG_BATCH_CONTROL KPBC ON
+                     WLS.ACTION_DT = KPBC.DATA_DUMP_DT
+                  WHERE WLS.LIST_NTITY_TYPE_CD = 'AD'
+                  AND WLS.ACTION_CD IN ('A','N','R')
+/*Process only those records not previously processed in an earlier batch*/
+AND WLS.NTITY_INTRL_ID IS NULL
+AND WLS.NTITY_SEQ_ID IS NULL
+/*Exclude records with previously generated parsing errors.*/
+AND WLS.LIST_NTITY_STAT_TX NOT LIKE 'ERROR%'
+),
+
+ GEOLKP AS
+(
+SELECT GEOGRAPHY.GEO_SEQ_ID AS GEO_SEQ_ID,
+                 GEOGRAPHY.GEO_TYPE_CD AS GEO_TYPE_CD,
+                 CASE GEOGRAPHY.GEO_TYPE_CD
+                      WHEN 'CNT' THEN NULL
+                      ELSE GEOGRAPHY.GEO_NM END AS GEO_NM,
+                 GEOGRAPHY.GEO_CNTRY_CD AS GEO_CNTRY_CD,
+                 GEOGRAPHY.GEO_STATE_PRVNC_ISO_CD AS GEO_STATE_PRVNC_ISO_CD
+FROM GEOGRAPHY
+  ),
+  
+DAEXIST AS
+( 
+SELECT    DA.LIST_NTITY_TYPE_CD,
+                    DA.LIST_NTITY_TX,
+                    DA.LIST_SRC_CD,
+                    DA.LIST_DESC_TX,
+                    DA.ACTION_CD,
+                    DA.ACTION_DT,
+                    DA.LIST_NTITY_1_TX,
+                    DA.LIST_NTITY_2_TX,
+                    DA.LIST_NTITY_3_TX,
+                    DA.LIST_NTITY_4_TX,
+                    DA.DATA_DUMP_DT,
+                    DA.LIST_SRC_TYPE_CD,
+                    DA.LEVEL_NB,
+                    DA.LIST_NTITY_STAT_TX,
+                    DA.INSTN_SEQ_ID,
+                    DA.FUZZY_MATCHED_NM,
+                    DA.NTITY_INTRL_ID,
+                    DA.NTITY_SEQ_ID,
+                    DA.V_NTITY_EXISTS_FL,
+                    DA.CSTM1_RISK_NB,
+                    DA.CSTM2_RISK_NB,
+                    DA.BUS_RISK_NB,
+                    DA.GEO_RISK_NB,
+                    DA.CUST_INTRL_ID,
+                    DA.NTITY_TAB_NM,
+                    DA.PRCSNG_BATCH_NM,
+                    (CASE WHEN DA.LIST_NTITY_TYPE_CD = 'AD' THEN (CASE WHEN DA.LIST_NTITY_1_TX =GL.GEO_CNTRY_CD AND 
+                    GL.GEO_TYPE_CD = 'CNT'  AND 
+                    GL.GEO_NM IS NULL  AND 
+                    GL.GEO_STATE_PRVNC_ISO_CD IS NULL THEN 'Y'
+                                ELSE 'N' END)  ELSE NULL END )AS V_PARENT_COUNTRY_EXISTS_FL
+                    FROM DERIVEDADDR DA  
+                    LEFT OUTER JOIN GEOLKP GL ON DA.LIST_NTITY_1_TX =GL.GEO_CNTRY_CD AND 
+                    GL.GEO_TYPE_CD = 'CNT'  AND 
+                    GL.GEO_NM IS NULL  AND 
+                    GL.GEO_STATE_PRVNC_ISO_CD IS NULL
+
+UNION
+
+/*DERIVED ADDRESS  : POSTAL CODE*/
+
+SELECT   /*+ no_index(NT) use_hash(WLS) */ 
+ WLS.LIST_NTITY_TYPE_CD,
+                    WLS.LIST_NTITY_TX,
+                    WLS.LIST_SRC_CD,
+                    WLS.LIST_DESC_TX,
+                    WLS.ACTION_CD,
+                    WLS.ACTION_DT,
+                    WLS.LIST_NTITY_1_TX,
+                    WLS.LIST_NTITY_2_TX,
+                    WLS.LIST_NTITY_3_TX,
+                    WLS.LIST_NTITY_4_TX,
+                    WLS.DATA_DUMP_DT,
+                    WLS.LIST_SRC_TYPE_CD,
+                    WLS.LEVEL_NB,
+                    WLS.LIST_NTITY_STAT_TX,
+                    WLS.INSTN_SEQ_ID,
+                    NULL AS FUZZY_MATCHED_NM,
+                    NULL AS NTITY_INTRL_ID,
+                    NT.DERVD_ADDR_SEQ_ID AS NTITY_SEQ_ID,
+                    CASE WHEN (NT.DERVD_ADDR_SEQ_ID IS NOT NULL ) THEN 'Y'
+                                ELSE 'N' END AS V_NTITY_EXISTS_FL,
+                    NULL AS CSTM1_RISK_NB,
+                    NULL AS CSTM2_RISK_NB,
+                    NULL AS BUS_RISK_NB,
+                    NULL AS GEO_RISK_NB,
+                    NULL AS CUST_INTRL_ID,
+                    'DERIVED_ADDRESS' AS NTITY_TAB_NM,
+                    KPBC.PRCSNG_BATCH_NM,
+                    NULL V_PARENT_COUNTRY_EXISTS_FL
+FROM
+WATCH_LIST_STAGE WLS
+LEFT OUTER JOIN DERIVED_ADDRESS NT ON
+  WLS.LIST_NTITY_1_TX = NT.ADDR_CNTRY_CD AND 
+  WLS.LIST_NTITY_2_TX = NT.ADDR_POSTL_CD AND 
+  WLS.ACTION_DT = CASE WHEN WLS.ACTION_CD != 'R' THEN NT.LAST_ACTVY_DT ELSE WLS.ACTION_DT END
+JOIN KDD_PRCSNG_BATCH_CONTROL KPBC ON
+   WLS.ACTION_DT = KPBC.DATA_DUMP_DT
+WHERE WLS.LIST_NTITY_TYPE_CD = 'PST'
+AND WLS.ACTION_CD IN ('A','N','R')
+/*Process only those records not previously processed in an earlier batch*/
+AND WLS.NTITY_INTRL_ID IS NULL
+AND WLS.NTITY_SEQ_ID IS NULL
+/*Exclude records with previously generated parsing errors.*/
+AND WLS.LIST_NTITY_STAT_TX NOT LIKE 'ERROR%'
+
+UNION
+
+/*DERIVED ADDRESS : CITY*/
+SELECT  /*+ no_index(NT) use_hash(WLS) */ 
+ WLS.LIST_NTITY_TYPE_CD,
+                  WLS.LIST_NTITY_TX,
+                  WLS.LIST_SRC_CD,
+                  WLS.LIST_DESC_TX,
+                  WLS.ACTION_CD,
+                  WLS.ACTION_DT,
+                  WLS.LIST_NTITY_1_TX,
+                  WLS.LIST_NTITY_2_TX,
+                  WLS.LIST_NTITY_3_TX,
+                  WLS.LIST_NTITY_4_TX,
+                  WLS.DATA_DUMP_DT,
+                  WLS.LIST_SRC_TYPE_CD,
+                  WLS.LEVEL_NB,
+                  WLS.LIST_NTITY_STAT_TX,
+                  WLS.INSTN_SEQ_ID,
+                  NULL AS FUZZY_MATCHED_NM,
+                  NULL AS NTITY_INTRL_ID,
+                  NT.DERVD_ADDR_SEQ_ID AS NTITY_SEQ_ID,
+                  CASE WHEN (NT.DERVD_ADDR_SEQ_ID IS NOT NULL ) THEN 'Y'
+                              ELSE 'N' END AS V_NTITY_EXISTS_FL,
+                  NULL AS CSTM1_RISK_NB,
+                  NULL AS CSTM2_RISK_NB,
+                  NULL AS BUS_RISK_NB,
+                  NULL AS GEO_RISK_NB,
+                  NULL AS CUST_INTRL_ID,
+                  'DERIVED_ADDRESS' AS NTITY_TAB_NM,
+                  KPBC.PRCSNG_BATCH_NM,
+                  NULL V_PARENT_COUNTRY_EXISTS_FL
+FROM
+WATCH_LIST_STAGE WLS
+LEFT OUTER JOIN DERIVED_ADDRESS NT ON
+  WLS.LIST_NTITY_1_TX = NT.ADDR_CNTRY_CD AND 
+  WLS.LIST_NTITY_2_TX = NT.ADDR_STATE_CD AND 
+  WLS.LIST_NTITY_3_TX = NT.ADDR_CITY_NM AND
+  WLS.ACTION_DT = CASE WHEN WLS.ACTION_CD != 'R' THEN NT.LAST_ACTVY_DT ELSE WLS.ACTION_DT END
+JOIN KDD_PRCSNG_BATCH_CONTROL KPBC ON
+   WLS.ACTION_DT = KPBC.DATA_DUMP_DT
+WHERE WLS.LIST_NTITY_TYPE_CD = 'CTY'
+AND WLS.ACTION_CD IN ('A','N','R')
+/*Process only those records not previously processed in an earlier batch*/
+AND WLS.NTITY_INTRL_ID IS NULL
+AND WLS.NTITY_SEQ_ID IS NULL
+/*Exclude records with previously generated parsing errors.*/
+AND WLS.LIST_NTITY_STAT_TX NOT LIKE 'ERROR%'
+
+UNION
+
+/*DERIVED ADDRESS : STATE*/
+SELECT /*+ no_index(NT) use_hash(WLS) */ 
+WLS.LIST_NTITY_TYPE_CD,
+                  WLS.LIST_NTITY_TX,
+                  WLS.LIST_SRC_CD,
+                  WLS.LIST_DESC_TX,
+                  WLS.ACTION_CD,
+                  WLS.ACTION_DT,
+                  WLS.LIST_NTITY_1_TX,
+                  WLS.LIST_NTITY_2_TX,
+                  WLS.LIST_NTITY_3_TX,
+                  WLS.LIST_NTITY_4_TX,
+                  WLS.DATA_DUMP_DT,
+                  WLS.LIST_SRC_TYPE_CD,
+                  WLS.LEVEL_NB,
+                  WLS.LIST_NTITY_STAT_TX,
+                  WLS.INSTN_SEQ_ID,
+                  NULL AS FUZZY_MATCHED_NM,
+                  NULL AS NTITY_INTRL_ID,
+                  NT.DERVD_ADDR_SEQ_ID AS NTITY_SEQ_ID,
+                  CASE WHEN (NT.DERVD_ADDR_SEQ_ID IS NOT NULL ) THEN 'Y'
+                              ELSE 'N' END AS V_NTITY_EXISTS_FL,
+                  NULL AS CSTM1_RISK_NB,
+                  NULL AS CSTM2_RISK_NB,
+                  NULL AS BUS_RISK_NB,
+                  NULL AS GEO_RISK_NB,
+                  NULL AS CUST_INTRL_ID,
+                  'DERIVED_ADDRESS' AS NTITY_TAB_NM,
+                  KPBC.PRCSNG_BATCH_NM,
+                  NULL V_PARENT_COUNTRY_EXISTS_FL
+FROM
+WATCH_LIST_STAGE WLS
+LEFT OUTER JOIN DERIVED_ADDRESS NT ON
+  WLS.LIST_NTITY_1_TX = NT.ADDR_CNTRY_CD AND 
+  WLS.LIST_NTITY_2_TX = NT.ADDR_STATE_CD AND 
+  WLS.ACTION_DT = CASE WHEN WLS.ACTION_CD != 'R' THEN NT.LAST_ACTVY_DT ELSE WLS.ACTION_DT END
+JOIN KDD_PRCSNG_BATCH_CONTROL KPBC ON
+   WLS.ACTION_DT = KPBC.DATA_DUMP_DT
+WHERE WLS.LIST_NTITY_TYPE_CD = 'ST'
+AND WLS.ACTION_CD IN ('A','N','R')
+/*Process only those records not previously processed in an earlier batch*/
+AND WLS.NTITY_INTRL_ID IS NULL
+AND WLS.NTITY_SEQ_ID IS NULL
+/*Exclude records with previously generated parsing errors.*/
+AND WLS.LIST_NTITY_STAT_TX NOT LIKE 'ERROR%'
+UNION
+/*DERIVED ADDRESS : COUNTRY*/
+SELECT /*+ no_index(NT) use_hash(WLS) */   
+WLS.LIST_NTITY_TYPE_CD,
+                  WLS.LIST_NTITY_TX,
+                  WLS.LIST_SRC_CD,
+                  WLS.LIST_DESC_TX,
+                  WLS.ACTION_CD,
+                  WLS.ACTION_DT,
+                  WLS.LIST_NTITY_1_TX,
+                  WLS.LIST_NTITY_2_TX,
+                  WLS.LIST_NTITY_3_TX,
+                  WLS.LIST_NTITY_4_TX,
+                  WLS.DATA_DUMP_DT,
+                  WLS.LIST_SRC_TYPE_CD,
+                  WLS.LEVEL_NB,
+                  WLS.LIST_NTITY_STAT_TX,
+                  WLS.INSTN_SEQ_ID,
+                  NULL AS FUZZY_MATCHED_NM,
+                  NULL AS NTITY_INTRL_ID,
+                  NT.DERVD_ADDR_SEQ_ID AS NTITY_SEQ_ID,
+                  CASE WHEN NT.DERVD_ADDR_SEQ_ID IS NOT NULL THEN 'Y'
+                              ELSE 'N' END AS V_NTITY_EXISTS_FL,
+                  NULL AS CSTM1_RISK_NB,
+                  NULL AS CSTM2_RISK_NB,
+                  NULL AS BUS_RISK_NB,
+                  NULL AS GEO_RISK_NB,
+                  NULL AS CUST_INTRL_ID,
+                  'DERIVED_ADDRESS' AS NTITY_TAB_NM,
+                  KPBC.PRCSNG_BATCH_NM,
+                  NULL V_PARENT_COUNTRY_EXISTS_FL
+FROM
+WATCH_LIST_STAGE WLS
+LEFT OUTER JOIN DERIVED_ADDRESS NT ON
+  WLS.LIST_NTITY_1_TX = NT.ADDR_CNTRY_CD AND 
+  WLS.ACTION_DT = CASE WHEN WLS.ACTION_CD != 'R' THEN NT.LAST_ACTVY_DT ELSE WLS.ACTION_DT END
+JOIN KDD_PRCSNG_BATCH_CONTROL KPBC ON
+   WLS.ACTION_DT = KPBC.DATA_DUMP_DT
+WHERE WLS.LIST_NTITY_TYPE_CD = 'CNT'
+AND WLS.ACTION_CD IN ('A','N','R')
+/*Process only those records not previously processed in an earlier batch*/
+AND WLS.NTITY_INTRL_ID IS NULL
+AND WLS.NTITY_SEQ_ID IS NULL
+/*Exclude records with previously generated parsing errors.*/
+AND WLS.LIST_NTITY_STAT_TX NOT LIKE 'ERROR%'
+)
+SELECT    DAE.LIST_NTITY_TYPE_CD,
+                    DAE.LIST_NTITY_TX,
+                    DAE.LIST_SRC_CD,
+                    DAE.ACTION_CD,
+                    DAE.ACTION_DT,
+                    DAE.LIST_NTITY_1_TX,
+                    DAE.LIST_NTITY_2_TX,
+                    DAE.LIST_NTITY_3_TX,
+                    DAE.LIST_NTITY_4_TX,
+                    DAE.LIST_SRC_TYPE_CD,
+                    DAE.LEVEL_NB,
+                    DAE.V_PARENT_COUNTRY_EXISTS_FL PARNT_GEO_EXIST_FL,
+                    DAE.V_NTITY_EXISTS_FL NTITY_EXIST_FL,
+                    DAE.NTITY_INTRL_ID,
+                    DAE.NTITY_SEQ_ID,                    
+                    DAE.INSTN_SEQ_ID,
+                    CASE WHEN (DAE.V_PARENT_COUNTRY_EXISTS_FL = 'N' AND DAE.NTITY_TAB_NM = 'DERIVED_ADDRESS' )
+                                THEN 'ERROR : Missing parent Country geography for Address :  '||TO_CHAR(DAE.ACTION_DT,'DD-MON-YY HH:MI:SS')||' : '||DAE.LIST_NTITY_TYPE_CD||' : '||DAE.LIST_NTITY_TX||' : '||DAE.LIST_SRC_CD
+                                WHEN  (DAE.V_NTITY_EXISTS_FL = 'N' AND DAE.NTITY_TAB_NM = 'DERIVED_ADDRESS' )
+                                THEN 'INFO : No matching derived address found: '||TO_CHAR(DAE.ACTION_DT,'DD-MON-YY HH:MI:SS')||' : '||DAE.LIST_NTITY_TYPE_CD||' : '||DAE.LIST_NTITY_TX||' : '||DAE.LIST_SRC_CD
+                                 WHEN (DAE.V_NTITY_EXISTS_FL = 'N' AND DAE.LIST_NTITY_TYPE_CD != 'IA' AND DAE.LIST_NTITY_TYPE_CD != 'CU')
+                                 THEN 'INFO : No matching external entity found: '||TO_CHAR(DAE.ACTION_DT,'DD-MON-YY HH:MI:SS')||' : '||DAE.LIST_NTITY_TYPE_CD||' : '||DAE.LIST_NTITY_TX||' : '||DAE.LIST_SRC_CD
+                                 ELSE DAE.LIST_NTITY_STAT_TX END AS LIST_NTITY_STAT_TX,
+                    DAE.FUZZY_MATCHED_NM FUZZY_MTCHD_NM,
+                    DAE.BUS_RISK_NB,
+                    DAE.GEO_RISK_NB,
+                    DAE.CUST_INTRL_ID,
+                    DAE.NTITY_TAB_NM,
+                    DAE.LIST_DESC_TX
+                    
+FROM DAEXIST DAE
+	]]>
+	</Query>
+ <Field name="WatchListMatchType" type="STRING" column="LIST_NTITY_TYPE_CD"/>
+ <Field name="WatchListEntityText" type="STRING" column="LIST_NTITY_TX"/>
+ <Field name="WatchListIdentifier" type="STRING" column="LIST_SRC_CD"/>
+ <Field name="ActionType" type="STRING" column="ACTION_CD"/>
+ <Field name="ActionDate" type="DATE" column="ACTION_DT"/>
+ <Field name="EntityIdentifier1Text" type="STRING" column="LIST_NTITY_1_TX"/>
+ <Field name="EntityIdentifier2Text" type="STRING" column="LIST_NTITY_2_TX"/>
+ <Field name="EntityIdentifier3Text" type="STRING" column="LIST_NTITY_3_TX"/>
+ <Field name="EntityIdentifier4Text" type="STRING" column="LIST_NTITY_4_TX"/>
+ <Field name="WatchListType" type="STRING" column="LIST_SRC_TYPE_CD"/>
+ <Field name="DegreeofRisk" type="INTEGER" column="LEVEL_NB"/>
+ <Field name="ParentGeographyExistFlag" type="STRING" column="PARNT_GEO_EXIST_FL"/>
+ <Field name="EntityExistFlag" type="STRING" column="NTITY_EXIST_FL"/>
+ <Field name="EntityInternalIdentifier" type="STRING" column="NTITY_INTRL_ID"/>
+ <Field name="EntitySequenceIdentifier" type="INTEGER" column="NTITY_SEQ_ID"/>
+ <Field name="InstitutionSequenceIdentifier" type="INTEGER" column="INSTN_SEQ_ID"/>
+ <Field name="WatchListEntityStatusText" type="STRING" column="LIST_NTITY_STAT_TX"/>
+ <Field name="FuzzyMatchedName" type="STRING" column="FUZZY_MTCHD_NM"/>
+ <Field name="BusinessRisk" type="INTEGER" column="BUS_RISK_NB" default="0"/>
+ <Field name="GeographyRisk" type="INTEGER" column="GEO_RISK_NB" default="0"/>
+ <Field name="CustomerIdentifier" type="STRING" column="CUST_INTRL_ID"/>
+ <Field name="EntityTableName" type="STRING" column="NTITY_TAB_NM"/>
+ <Field name="WatchListEntityDescriptionText" type="STRING" column="LIST_DESC_TX"/>
+ <Field name="SubmissionDate" type="DATE" column="DATA_DUMP_DT" derivation="PROCESSING_DATE"/>
+ <Field name="ProcessingBatch" type="STRING" column="PRCSNG_BATCH_NM" derivation="PROCESSING_BATCH"/> 
+</DataMap>

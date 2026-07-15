@@ -1,0 +1,160 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="WatchListStagingTable" table="WATCH_LIST_STAGE" businessKey="WatchListMatchType,WatchListEntityText,WatchListIdentifier,SubmissionDate,ProcessingBatch" loadOperation="Append">
+  <Query>
+      <![CDATA[
+		/*
+Mapping Name: m_p0411d_NMS_to_WLS_I
+Source(s): Name_Match_Stage
+Target: Watch_List_Stage
+Mode: Update
+Load Operation Type: Update
+Description:  For each processing day, this mapping joins fuzzy names to their matched watch list records to 
+                       create additional watch list  records for subsequent application to transactional tables.
+*/
+
+WITH NMS AS
+(
+SELECT NMA.CAND_NM,NMA.TGT_NM, NMA.MATCH_SCORE_NB
+FROM NAME_MATCH_STAGE NMA
+WHERE NMA.CAND_NM != NMA.TGT_NM
+),
+
+SQWATCHLISTSTAGE AS
+(
+SELECT --DISTINCT
+WLS.LIST_NTITY_TYPE_CD,
+CASE WHEN
+WLS.LIST_NTITY_TYPE_CD IN ('PN','BN','NM') 
+THEN WLS.LIST_NTITY_TX
+ELSE WLS.LIST_NTITY_1_TX END AS WL_NAMES,
+WLS.LIST_SRC_CD,
+WLS.LIST_DESC_TX,
+WLS.ACTION_CD,
+WLS.ACTION_DT,
+WLS.DATA_DUMP_DT,
+WLS.LIST_SRC_TYPE_CD,
+WLS.LEVEL_NB,
+WLS.LIST_NTITY_STAT_TX,
+WLS.NTITY_TAB_NM,
+NMS.CAND_NM FUZZY_MATCHED_NM,
+NMS.MATCH_SCORE_NB,
+KPBC.PRCSNG_BATCH_NM
+FROM
+WATCH_LIST_STAGE WLS,
+NMS,
+KDD_PRCSNG_BATCH_CONTROL KPBC
+WHERE
+WLS.ACTION_DT = KPBC.DATA_DUMP_DT
+AND CASE WHEN WLS.LIST_NTITY_TYPE_CD IN ('PN','BN','NM') 
+			THEN WLS.LIST_NTITY_TX ELSE WLS.LIST_NTITY_1_TX END  = NMS.TGT_NM
+AND NMS.CAND_NM != NMS.TGT_NM
+AND WLS.LIST_NTITY_TYPE_CD IN  ('PN','BN','NM','PNA', 'BNA', 'NMA' )
+AND WLS.LIST_NTITY_STAT_TX NOT LIKE '%ERROR%'
+-- EXCLUDE THE PREVIOUS DAY'S "NO ACTION" RECORDS
+-- (ACTION_CD = 'P')
+AND WLS.ACTION_CD IN ('N','A','R')
+)
+,LKPWATCHLISTSTAGE AS --temp1
+(
+SELECT  
+--DISTINCT  
+WLS.LIST_NTITY_TYPE_CD AS LIST_NTITY_TYPE_CD, 
+ CASE WHEN WLS.LIST_NTITY_TYPE_CD IN ('PN','BN','NM') 
+THEN WLS.LIST_NTITY_TX
+ELSE WLS.LIST_NTITY_1_TX END AS LIST_NTITY_TX,  
+WLS.LIST_SRC_CD AS LIST_SRC_CD, 
+ WLS.DATA_DUMP_DT AS DATA_DUMP_DT
+ FROM WATCH_LIST_STAGE WLS 
+ INNER JOIN SQWATCHLISTSTAGE SQ ON
+      WLS.LIST_NTITY_TYPE_CD = SQ.LIST_NTITY_TYPE_CD
+      AND WLS.LIST_NTITY_TX = SQ.FUZZY_MATCHED_NM
+      AND WLS.LIST_SRC_CD = SQ.LIST_SRC_CD
+      AND WLS.DATA_DUMP_DT = SQ.DATA_DUMP_DT
+      AND WLS.ACTION_CD IN ('A','N','R')
+      AND WLS.LIST_NTITY_STAT_TX NOT LIKE '%ERROR%'
+      AND WLS.LIST_NTITY_TYPE_CD IN ('PN','BN','NM','PNA', 'BNA', 'NMA' )
+ INNER JOIN KDD_PRCSNG_BATCH_CONTROL KPBC
+ON WLS.ACTION_DT = KPBC.DATA_DUMP_DT
+),
+
+MINUS_REC AS
+(
+SELECT
+LIST_NTITY_TYPE_CD,
+WL_NAMES,
+LIST_SRC_CD,
+LIST_DESC_TX,
+ACTION_CD,
+ACTION_DT,
+DATA_DUMP_DT,
+LIST_SRC_TYPE_CD,
+LEVEL_NB,
+LIST_NTITY_STAT_TX,
+NTITY_TAB_NM,
+FUZZY_MATCHED_NM,
+MATCH_SCORE_NB,
+PRCSNG_BATCH_NM
+FROM SQWATCHLISTSTAGE SQ
+WHERE 
+NOT EXISTS (SELECT * FROM LKPWATCHLISTSTAGE LKP
+                   WHERE LKP.LIST_NTITY_TYPE_CD = SQ.LIST_NTITY_TYPE_CD
+      AND LKP.LIST_NTITY_TX = SQ.FUZZY_MATCHED_NM
+      AND LKP.LIST_SRC_CD = SQ.LIST_SRC_CD
+      AND LKP.DATA_DUMP_DT = SQ.DATA_DUMP_DT)
+),
+
+RANK_CALC AS
+(
+SELECT
+  C.LIST_NTITY_TYPE_CD,
+  C.WL_NAMES,
+  C.LIST_SRC_CD,
+  C.LIST_DESC_TX,
+  C.ACTION_CD,
+  C.ACTION_DT,
+  C.DATA_DUMP_DT,
+  C.LIST_SRC_TYPE_CD,
+  C.LEVEL_NB,
+  C.LIST_NTITY_STAT_TX,
+  C.NTITY_TAB_NM,
+  C.PRCSNG_BATCH_NM,
+  C.FUZZY_MATCHED_NM,
+  C.MATCH_SCORE_NB,  
+  ROW_NUMBER() OVER (PARTITION BY C.LIST_SRC_CD, C.FUZZY_MATCHED_NM ORDER BY C.WL_NAMES,C.LIST_SRC_CD,C.FUZZY_MATCHED_NM,C.MATCH_SCORE_NB DESC ) FIRST_RW,
+  'Y' O_FUZZY_MATCHED_FL
+FROM  MINUS_REC C
+)
+SELECT   
+                  R.LIST_NTITY_TYPE_CD,
+                  R.WL_NAMES LIST_NTITY_TX,
+                  R.LIST_SRC_CD,
+                  R.ACTION_CD,
+                  R.ACTION_DT,
+                  R.LIST_SRC_TYPE_CD,
+                  R.LEVEL_NB,
+                  R.LIST_NTITY_STAT_TX,
+                  R.O_FUZZY_MATCHED_FL CUST_INTRL_ID,
+                  R.NTITY_TAB_NM,
+                  R.LIST_DESC_TX,
+                  R.FUZZY_MATCHED_NM  FUZZY_MTCHD_NM,
+		    R.DATA_DUMP_DT
+FROM RANK_CALC R
+WHERE R.FIRST_RW=1
+
+      ]]>
+    </Query>
+<Field name="WatchListMatchType" type="STRING" column="LIST_NTITY_TYPE_CD"/>
+<Field name="WatchListEntityText" type="STRING" column="LIST_NTITY_TX"/>
+<Field name="WatchListIdentifier" type="STRING" column="LIST_SRC_CD"/>
+<Field name="ActionType" type="STRING" column="ACTION_CD"/>
+<Field name="ActionDate" type="DATE" column="ACTION_DT"/>
+<Field name="WatchListType" type="STRING" column="LIST_SRC_TYPE_CD"/>
+<Field name="DegreeofRisk" type="INTEGER" column="LEVEL_NB"/>
+<Field name="WatchListEntityStatusText" type="STRING" column="LIST_NTITY_STAT_TX"/>
+<Field name="CustomerIdentifier" type="STRING" column="CUST_INTRL_ID"/>
+<Field name="EntityTableName" type="STRING" column="NTITY_TAB_NM"/>
+<Field name="WatchListEntityDescriptionText" type="STRING" column="LIST_DESC_TX"/>
+<Field name="FuzzyMatchedName" type="STRING" column="FUZZY_MTCHD_NM"/>
+<Field name="ProcessingBatch" type="STRING" column="PRCSNG_BATCH_NM" derivation="PROCESSING_BATCH"/>
+<Field name="SubmissionDate" type="DATE" column="DATA_DUMP_DT"/>		
+</DataMap>

@@ -1,0 +1,29 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="WatchListAudit" table="WATCH_LIST_SRC_AUDIT" businessKey="MantasWatchListAuditIdentifier"  loadOperation="Update">
+    <Query>
+      <![CDATA[
+      /*
+      WorkFlow    : w_ph3000_Adjust_WL_WLS
+      Mapping Name: m_p0404_Adjust_WLS
+      Source(s)   : KDD_PRCSNG_BATCH_CONTROL,WATCH_LIST_SRC_AUDIT,WATCH_LIST_SOURCE
+      Mode        : UPDATE
+      Target      : WATCH_LIST_SRC_AUDIT
+      
+      Description: 
+      Get all the records that are active from audit table. Order by created time. Update the records that have been processed
+      */
+      
+      SELECT  WLSA.WATCH_LIST_SRC_AUDIT_SEQ_ID AS WATCH_LIST_SRC_AUDIT_SEQ_ID
+              --KPBC.PRCSNG_BATCH_NM             AS LAST_PRCSNG_BATCH_NM,
+              --KPBC.DATA_DUMP_DT                AS LAST_DATA_DUMP_DT
+      FROM    WATCH_LIST_SRC_AUDIT WLSA
+              INNER JOIN KDD_PRCSNG_BATCH_CONTROL KPBC     ON 1 =1 
+              LEFT OUTER JOIN WATCH_LIST_SOURCE WLS        ON WLS.LIST_SRC_CD = WLSA.LIST_SRC_CD
+      WHERE   WLSA.STATUS_CD IN ('DAC','ACT') -- Added 'DAC' as a part of BUG 15994516
+      ORDER BY WLSA.LIST_SRC_CD, WLSA.CREATD_TS 
+      ]]>
+    </Query>
+    <Field name="MantasWatchListAuditIdentifier" type="INTEGER" column="WATCH_LIST_SRC_AUDIT_SEQ_ID" />
+    <Field name="LastProcessingBatch" type="STRING" column="LAST_PRCSNG_BATCH_NM" derivation="PROCESSING_BATCH"/>
+    <Field name="LastProcessingDate" type="DATE" column="LAST_DATA_DUMP_DT" derivation="PROCESSING_DATE"/>
+</DataMap>

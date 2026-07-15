@@ -1,0 +1,102 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="WatchListStagingTable2" table="WATCH_LIST_STAGE2" businessKey="WatchListMatchType,WatchListEntityText,WatchListIdentifier,SubmissionDate,ProcessingBatch" loadOperation="Append">
+<Query>
+      <![CDATA[
+      /*
+	Source(s):WATCH_LIST_STAGE
+	Target:WATCH_LIST_STAGE2
+	Mode:Insert
+	Mapping Number:1
+	Load Operation Type:Append
+	Description:   1) WLS.CUST_INTRL_ID = 'Y' means that this name is fuzzy mached
+               2) So, (unless 411d is changed & for all 'PN','BN','NM', 'PNA','BNA','NMA')
+                    wls.FUZZY_MATCHED_NM contains ONLY  the names from trxn that have been fuzzy matched (not exact)
+                    wls2 FUZZY_MATCHED_NM contains all names (fuzzy and exact matched)
+               Insert the watch list entry into the second processing table.
+	*/
+	WITH INS_FUZZY_NM_WLS2 AS
+	(
+	SELECT  
+     		DISTINCT
+     		WLS.LIST_NTITY_TYPE_CD,
+     		WLS.LIST_NTITY_TX,
+     		WLS.LIST_SRC_CD,
+     		WLS.ACTION_CD,
+     		WLS.ACTION_DT,
+     		WLS.LIST_NTITY_1_TX,
+     		WLS.LIST_NTITY_2_TX,
+     		WLS.LIST_NTITY_3_TX,
+     		WLS.LIST_NTITY_4_TX,
+     		WLS.DATA_DUMP_DT,
+     		WLS.LIST_SRC_TYPE_CD,
+     		WLS.LEVEL_NB,
+     		WLS.LIST_NTITY_STAT_TX,
+     		WLS.LEVEL_NB EFCTV_RISK_NB, 
+     		CASE WLS.CUST_INTRL_ID WHEN 'Y' THEN WLS.FUZZY_MTCHD_NM ELSE WLS.LIST_NTITY_1_TX END AS FUZZY_MTCHD_NM,
+     		WLS.CUST_INTRL_ID,
+     		KPBC.PRCSNG_BATCH_NM,
+     		WLS.LIST_DESC_TX,
+     		RANK() OVER (PARTITION BY WLS.LIST_NTITY_1_TX,WLS.LIST_NTITY_2_TX,WLS.LIST_NTITY_3_TX,WLS.LIST_NTITY_4_TX,KPBC.PRCSNG_BATCH_NM,WLS.DATA_DUMP_DT ORDER BY LEVEL_NB DESC) RNK,
+     		ROW_NUMBER() OVER (PARTITION BY WLS.LIST_NTITY_1_TX,WLS.LIST_NTITY_2_TX,WLS.LIST_NTITY_3_TX,WLS.LIST_NTITY_4_TX,KPBC.PRCSNG_BATCH_NM,WLS.DATA_DUMP_DT ORDER BY LEVEL_NB DESC) DUP
+	FROM
+     		WATCH_LIST_STAGE WLS 
+     		INNER JOIN KDD_PRCSNG_BATCH_CONTROL KPBC ON WLS.ACTION_DT = KPBC.DATA_DUMP_DT
+	WHERE 
+     		/*include the personal name and address(PNA),business name address and address(BNA) and other name and address records(NMA)*/
+     		WLS.LIST_NTITY_TYPE_CD IN ('PNA','BNA','NMA')
+     		/*Exclude the previous day's No Action records*/
+     		AND WLS.ACTION_CD IN ('A','N','R')
+     		/*Exclude records with previously generated parsing errors*/
+     		AND WLS.LIST_NTITY_STAT_TX NOT LIKE 'ERROR%'
+	ORDER BY
+		WLS.DATA_DUMP_DT,
+		KPBC.PRCSNG_BATCH_NM,
+		WLS.LIST_NTITY_1_TX,
+		WLS.LIST_NTITY_2_TX,
+		WLS.LIST_NTITY_3_TX,
+		WLS.LIST_NTITY_4_TX,
+		WLS.LEVEL_NB
+	)
+	SELECT
+     		IFNW.LIST_NTITY_TYPE_CD,
+     		IFNW.LIST_NTITY_TX,
+     		IFNW.LIST_SRC_CD,
+     		IFNW.ACTION_CD,
+     		IFNW.ACTION_DT,
+     		IFNW.LIST_NTITY_1_TX,
+     		IFNW.LIST_NTITY_2_TX,
+     		IFNW.LIST_NTITY_3_TX,
+     		IFNW.LIST_NTITY_4_TX,
+     		IFNW.LIST_SRC_TYPE_CD,
+     		IFNW.LEVEL_NB,
+     		IFNW.LIST_NTITY_STAT_TX,
+     		IFNW.LEVEL_NB EFCTV_RISK_NB, 
+     		IFNW.FUZZY_MTCHD_NM,
+     		IFNW.CUST_INTRL_ID,
+     		IFNW.LIST_DESC_TX
+	FROM 
+     		INS_FUZZY_NM_WLS2 IFNW
+	WHERE 
+     		/*take the highest risk record record*/
+     		IFNW.DUP = 1
+     ]]>
+    </Query>
+    <Field name="WatchListMatchType" type="STRING" column="LIST_NTITY_TYPE_CD"/>
+    <Field name="WatchListEntityText" type="STRING" column="LIST_NTITY_TX"/>
+    <Field name="WatchListIdentifier" type="STRING" column="LIST_SRC_CD"/>
+    <Field name="ActionType" type="STRING" column="ACTION_CD"/>
+    <Field name="ActionDate" type="DATE" column="ACTION_DT"/>
+    <Field name="EntityIdentifier1Text" type="STRING" column="LIST_NTITY_1_TX"/>
+    <Field name="EntityIdentifier2Text" type="STRING" column="LIST_NTITY_2_TX"/>
+    <Field name="EntityIdentifier3Text" type="STRING" column="LIST_NTITY_3_TX"/>
+    <Field name="EntityIdentifier4Text" type="STRING" column="LIST_NTITY_4_TX"/>
+    <Field name="WatchListType" type="STRING" column="LIST_SRC_TYPE_CD"/>
+    <Field name="DegreeofRisk" type="INTEGER" column="LEVEL_NB"/>
+    <Field name="WatchListEntityStatusText" type="STRING" column="LIST_NTITY_STAT_TX"/>
+    <Field name="EffectiveRisk" type="INTEGER" column="EFCTV_RISK_NB" default="0"/>
+    <Field name="FuzzyMatchedName" type="STRING" column="FUZZY_MTCHD_NM"/>
+    <Field name="CustomerIdentifier" type="STRING" column="CUST_INTRL_ID"/>
+    <Field name="WatchListEntityDescriptionText" type="STRING" column="LIST_DESC_TX"/>
+    <Field name="SubmissionDate" type="DATE" column="DATA_DUMP_DT" derivation="PROCESSING_DATE"/>
+    <Field name="ProcessingBatch" type="STRING" column="PRCSNG_BATCH_NM" derivation="PROCESSING_BATCH"/>  
+</DataMap>

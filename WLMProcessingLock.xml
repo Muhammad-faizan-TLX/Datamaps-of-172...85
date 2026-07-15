@@ -1,0 +1,14 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="ProcessingLock" table="KDD_PRCSNG_LOCK" businessKey="ProcessingLockName" loadOperation="InsertOrUpdate">
+    <Query>
+      <![CDATA[
+      select 'WATCH_LIST' LOCK_NM,SYSDATE AS CREAT_TS, PRCSNG_BATCH_ID as PRCSNG_BATCH_ID,'Y' AS LOCK_PROC_NM
+ from kdd_prcsng_batch_control
+      ]]>
+    </Query>
+    <Field name="ProcessingLockName" type="STRING" column="LOCK_NM"/>
+    <Field name="CreatedTimestamp" type="DATE" column="CREAT_TS"/>
+    <Field name="ProcessingBatchIdentifier" type="STRING" column="PRCSNG_BATCH_ID" />
+    <Field name="LockProcessingName" type="STRING" column="LOCK_PROC_NM"/>
+    
+</DataMap>

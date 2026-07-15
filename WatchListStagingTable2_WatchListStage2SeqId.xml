@@ -1,0 +1,58 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="WatchListStagingTable2" table="WATCH_LIST_STAGE2" businessKey="EntitySequenceIdentifier,EntityTableName" loadOperation="Update">
+<Query>
+<![CDATA[
+/*
+Source(s):Watch_list_stage2
+Target:WatchListStage2
+Mode:Update based on Seq Id
+Load Operation Type:Update
+Description:Updates the entity effective risk in the Watch List Stage2 table for ID-based entities for current day.
+*/
+
+WITH MAIN_QRY AS
+(
+SELECT
+     WLS2.LIST_NTITY_TYPE_CD,
+     WLS2.LIST_NTITY_TX,
+     WLS2.LIST_SRC_CD,
+     WLS2.DATA_DUMP_DT,
+     WLS2.NTITY_SEQ_ID,
+     WLS2.LIST_RISK_NB,
+     WLS2.FUZZY_MTCHD_NM,
+     WLS2.NTITY_TAB_NM,
+     WLS2.LIST_MATCH_SRC_CD,
+     WLS2.LIST_MATCH_TYPE_CD,
+     WLS2.LIST_MATCH_TX,
+     COALESCE(LIST_RISK_NB,0,LIST_RISK_NB) O_RECORD_RISK_NB,
+     RANK() OVER (PARTITION BY WLS2.NTITY_SEQ_ID ORDER BY COALESCE(LIST_RISK_NB,0,LIST_RISK_NB)) RNK,
+     ROW_NUMBER() OVER (PARTITION BY WLS2.NTITY_SEQ_ID ORDER BY COALESCE(LIST_RISK_NB,0,LIST_RISK_NB)) DUP
+FROM
+     WATCH_LIST_STAGE2 WLS2 
+     INNER JOIN KDD_PRCSNG_BATCH_CONTROL KPBC ON WLS2.ACTION_DT = KPBC.DATA_DUMP_DT
+WHERE
+     WLS2.LIST_NTITY_STAT_TX NOT LIKE 'ERROR%'
+     AND WLS2.ACTION_CD IN ('A','N','R')
+     AND WLS2.NTITY_SEQ_ID IS NOT NULL
+)
+SELECT
+     NTITY_SEQ_ID,
+     NTITY_TAB_NM,
+     LIST_MATCH_SRC_CD,
+     LIST_MATCH_TYPE_CD,
+     LIST_MATCH_TX,
+     O_RECORD_RISK_NB EFCTV_RISK_NB
+FROM MAIN_QRY M
+WHERE 
+     M.DUP=1
+     AND O_RECORD_RISK_NB IS NOT NULL
+]]>
+</Query> 
+    <Field name="EntitySequenceIdentifier" type="INTEGER" column="NTITY_SEQ_ID"/> 
+    <Field name="EntityTableName" type="STRING" column="NTITY_TAB_NM"/>
+    <Field name="WatchListMatchSource" type="STRING" column="LIST_MATCH_SRC_CD"/>
+    <Field name="WatchListMatchType" type="STRING" column="LIST_MATCH_TYPE_CD"/>
+    <Field name="WatchListMatchText" type="STRING" column="LIST_MATCH_TX"/>
+    <Field name="EffectiveRisk" type="INTEGER" column="EFCTV_RISK_NB" default="0"/>
+    <Field name="SubmissionDate" type="DATE" column="DATA_DUMP_DT" derivation="PROCESSING_DATE"/>
+</DataMap>

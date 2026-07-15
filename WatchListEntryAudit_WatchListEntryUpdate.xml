@@ -1,0 +1,63 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="WatchListEntryAudit" table="WATCH_LIST_AUDIT"    businessKey="MantasWatchListEntryAuditIdentifier"  loadOperation="Update">
+    <Query>
+      <![CDATA[
+      /*
+      WorkFlow    : w_ph3000_Adjust_WL_WLS
+      Mapping Name: m_p0405_Adjust_WL
+      Source(s)   : WATCH_LIST_AUDIT,WATCH_LIST,KDD_PRCSNG_BATCH_CONTROL
+      Mode        : UPDATE
+      Target      : WATCH_LIST_AUDIT
+      
+      Description: 
+      Update the watch list audit when the change type is add or update and Entity Identifier is not null
+      */
+      --update_audit_table
+      
+  
+with AUDITWATCHLIST  as (SELECT  WLA.NTITY_TYPE_CD,WLA.NTITY_TX,WLA.LIST_SRC_CD  ,max(WLA.CREATD_TS) dt
+ from watch_list_audit wla
+join kdd_prcsng_batch_control kpbc
+on 1=1
+left outer join Watch_List WL
+on wla.ntity_tx = wl.list_ntity_tx
+and wla.list_src_cd = wl.list_src_cd
+and wla.ntity_type_cd = wl.list_ntity_type_cd
+and wl.data_dump_dt = kpbc.data_dump_dt
+Group by   WLA.NTITY_TYPE_CD,WLA.NTITY_TX,WLA.LIST_SRC_CD)                                     
+, WatchListADT AS (
+SELECT wla.watch_list_audit_seq_id, wla.NTITY_TYPE_CD, wla.NTITY_TX, wla.LIST_SRC_CD, wla.LIST_DESC_TX, wla.CHG_TYPE_CD, 
+
+wla.CREATR_ID, 
+wla.LIST_NTITY_1_TX,
+wla.LIST_NTITY_2_TX,
+wla.LIST_NTITY_3_TX,
+wla.LIST_NTITY_4_TX,
+kpbc.PRCSNG_BATCH_NM, kpbc.DATA_DUMP_DT, wl.list_ntity_tx,WLA.STATUS_CD
+from watch_list_audit wla
+join kdd_prcsng_batch_control kpbc
+on 1=1
+left outer join Watch_List WL
+on wla.ntity_tx = wl.list_ntity_tx
+and wla.list_src_cd = wl.list_src_cd
+and wla.ntity_type_cd = wl.list_ntity_type_cd
+and wl.data_dump_dt = kpbc.data_dump_dt
+inner join AUDITWATCHLIST AWL on  WLA.NTITY_TYPE_CD=AWL.NTITY_TYPE_CD
+                                           and WLA.NTITY_TX= AWL.NTITY_TX
+                                           and WLA.LIST_SRC_CD=AWL.LIST_SRC_CD
+                                           and WLA.CREATD_TS   =AWL.dt
+where (wla.status_cd in( 'DAC' ) and wl.LIST_NTITY_TX is not null) OR wla.CHG_TYPE_CD in ('ADD')
+order by wla.NTITY_TYPE_CD, 
+wla.NTITY_TX, 
+wla.LIST_SRC_CD,
+wla.creatd_ts,
+wla.revwd_ts  )
+
+SELECT     WatchListADT .WATCH_LIST_AUDIT_SEQ_ID    AS  WATCH_LIST_AUDIT_SEQ_ID
+FROM       WatchListADT WatchListADT 
+      ]]>
+    </Query>
+    <Field name="MantasWatchListEntryAuditIdentifier" type="INTEGER" column="WATCH_LIST_AUDIT_SEQ_ID" />
+    <Field name="LastProcessingBatch" type="STRING" column="LAST_PRCSNG_BATCH_NM" derivation="PROCESSING_BATCH"/>
+    <Field name="LastProcessingDate" type="DATE" column="LAST_DATA_DUMP_DT" derivation="PROCESSING_DATE"/>
+</DataMap>

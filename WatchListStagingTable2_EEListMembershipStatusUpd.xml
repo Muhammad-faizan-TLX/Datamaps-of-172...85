@@ -1,0 +1,233 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="WatchListStagingTable2" table="WATCH_LIST_STAGE2" businessKey="WatchListMatchType,WatchListEntityText,WatchListIdentifier,SubmissionDate,EntityTableName,EntitySequenceIdentifier" loadOperation="Update">
+
+<Query>
+      <![CDATA[
+
+WITH MBRSTSEE AS
+(
+/*Name*/
+SELECT
+WLS2.LIST_NTITY_TYPE_CD,
+WLS2.LIST_NTITY_TX,
+WLS2.LIST_SRC_CD,
+WLS2.LIST_DESC_TX,
+WLS2.ACTION_CD,
+WLS2.ACTION_DT,
+WLS2.DATA_DUMP_DT,
+WLS2.LIST_NTITY_STAT_TX,
+NT.EXTRL_NTITY_SEQ_ID AS NT_SEQ_ID,
+NTLM.EXTRL_NTITY_SEQ_ID AS NTLM_SEQ_ID,
+CASE WHEN NT.EXTRL_NTITY_SEQ_ID IS NOT NULL THEN 'Y'
+            ELSE 'N' END AS O_NTITY_EXIST_FL,
+CASE WHEN NTLM.EXTRL_NTITY_SEQ_ID IS NOT NULL THEN 'Y'
+            ELSE 'N' END AS O_NTITY_MBRSHP_EXIST_FL,
+'EXTERNAL_ENTITY' AS NTITY_TABLE_NM,
+WLS2.PRCSNG_BATCH_NM
+FROM
+WATCH_LIST_STAGE2 WLS2
+INNER JOIN KDD_PRCSNG_BATCH_CONTROL KPBC ON
+   WLS2.ACTION_DT = KPBC.DATA_DUMP_DT
+INNER JOIN EXTERNAL_ENTITY NT ON
+   WLS2.FUZZY_MTCHD_NM = NT.EXTRL_NTITY_NM AND
+    WLS2.ACTION_DT > NT.LAST_ACTVY_DT
+LEFT OUTER JOIN EXTERNAL_NTITY_LIST_MEMBERSHIP NTLM ON
+   NTLM.EXTRL_NTITY_SEQ_ID = NT.EXTRL_NTITY_SEQ_ID AND 
+   NTLM.LIST_SRC_CD = WLS2.LIST_SRC_CD AND 
+   NTLM.LIST_NTITY_TYPE_CD IN ('NM','PN','BN')
+WHERE WLS2.LIST_NTITY_TYPE_CD IN ('NM','PN','BN')
+/*Process only those records not found based on a Last Activity Date equal to the current day*/
+AND WLS2.NTITY_SEQ_ID IS NULL
+AND WLS2.ACTION_CD IN ('A','N','R')
+/*Exclude records with previously generated parsing errors.*/
+AND WLS2.LIST_NTITY_STAT_TX NOT LIKE 'ERROR%'
+
+UNION
+/*External Accounts*/
+SELECT
+WLS2.LIST_NTITY_TYPE_CD,
+WLS2.LIST_NTITY_TX,
+WLS2.LIST_SRC_CD,
+WLS2.LIST_DESC_TX,
+WLS2.ACTION_CD,
+WLS2.ACTION_DT,
+WLS2.DATA_DUMP_DT,
+WLS2.LIST_NTITY_STAT_TX,
+NT.EXTRL_NTITY_SEQ_ID AS NT_SEQ_ID,
+NTLM.EXTRL_NTITY_SEQ_ID AS NTLM_SEQ_ID,
+CASE WHEN NT.EXTRL_NTITY_SEQ_ID IS NOT NULL THEN 'Y'
+            ELSE 'N' END AS O_NTITY_EXIST_FL,
+CASE WHEN NTLM.EXTRL_NTITY_SEQ_ID IS NOT NULL THEN 'Y'
+            ELSE 'N' END AS O_NTITY_MBRSHP_EXIST_FL,
+'EXTERNAL_ENTITY' AS NTITY_TABLE_NM,
+WLS2.PRCSNG_BATCH_NM
+FROM
+WATCH_LIST_STAGE2 WLS2
+JOIN KDD_PRCSNG_BATCH_CONTROL KPBC ON
+   WLS2.ACTION_DT = KPBC.DATA_DUMP_DT
+JOIN EXTERNAL_ENTITY NT ON
+   NT.INSTN_SEQ_ID = WLS2.INSTN_SEQ_ID AND 
+   NT.EXTRL_NTITY_ID = WLS2.LIST_NTITY_3_TX AND 
+   NT.EXTRL_NTITY_TYPE_CD = WLS2.LIST_NTITY_TYPE_CD AND 
+   WLS2.ACTION_DT > NT.LAST_ACTVY_DT
+LEFT OUTER JOIN EXTERNAL_NTITY_LIST_MEMBERSHIP NTLM ON
+   NTLM.EXTRL_NTITY_SEQ_ID = NT.EXTRL_NTITY_SEQ_ID AND 
+   NTLM.LIST_SRC_CD = WLS2.LIST_SRC_CD AND 
+   NTLM.LIST_NTITY_TYPE_CD = WLS2.LIST_NTITY_TYPE_CD
+WHERE WLS2.LIST_NTITY_TYPE_CD = 'XA'
+/*Process only those records not found based on a Last Activity Date equal to the current day*/
+AND WLS2.NTITY_SEQ_ID IS NULL
+AND WLS2.ACTION_CD IN ('A','N','R')
+/*Exclude records with previously generated parsing errors.*/
+AND WLS2.LIST_NTITY_STAT_TX NOT LIKE 'ERROR%'
+
+UNION
+
+/*Institution ID*/
+SELECT
+WLS2.LIST_NTITY_TYPE_CD,
+WLS2.LIST_NTITY_TX,
+WLS2.LIST_SRC_CD,
+WLS2.LIST_DESC_TX,
+WLS2.ACTION_CD,
+WLS2.ACTION_DT,
+WLS2.DATA_DUMP_DT,
+WLS2.LIST_NTITY_STAT_TX,
+NT.EXTRL_NTITY_SEQ_ID AS NT_SEQ_ID,
+NTLM.EXTRL_NTITY_SEQ_ID AS NTLM_SEQ_ID,
+CASE WHEN NT.EXTRL_NTITY_SEQ_ID IS NOT NULL THEN 'Y'
+            ELSE 'N' END AS O_NTITY_EXIST_FL,
+CASE WHEN NTLM.EXTRL_NTITY_SEQ_ID IS NOT NULL THEN 'Y'
+            ELSE 'N' END AS O_NTITY_MBRSHP_EXIST_FL,
+'EXTERNAL_ENTITY' AS NTITY_TABLE_NM,
+WLS2.PRCSNG_BATCH_NM
+FROM
+WATCH_LIST_STAGE2 WLS2
+JOIN KDD_PRCSNG_BATCH_CONTROL KPBC ON
+   WLS2.ACTION_DT = KPBC.DATA_DUMP_DT
+JOIN EXTERNAL_ENTITY NT ON
+   NT.INSTN_SEQ_ID = WLS2.INSTN_SEQ_ID AND 
+   NT.EXTRL_NTITY_TYPE_CD ='INST' AND 
+   WLS2.ACTION_DT > NT.LAST_ACTVY_DT
+LEFT OUTER JOIN EXTERNAL_NTITY_LIST_MEMBERSHIP NTLM ON
+   NTLM.EXTRL_NTITY_SEQ_ID = NT.EXTRL_NTITY_SEQ_ID AND 
+   NTLM.LIST_SRC_CD = WLS2.LIST_SRC_CD AND 
+   NTLM.LIST_NTITY_TYPE_CD = WLS2.LIST_NTITY_TYPE_CD
+WHERE WLS2.LIST_NTITY_TYPE_CD IN ('BIC','FED','CHP','CHU','DTC','CDL','EPN','KID', 'CBI', 'CSN', 'OTF', 'BLZ', 'IBAN', 'ABLZ', 'BSB', 'CPAP', 'SDIC', 'HEBIC', 'BCHH', 'NSC', 'IFSC', 'IDIC', 'PNCC', 'RCBIC', 'UKDSC', 'Swiss BC', 'Swiss SIC')
+/*Process only those records not found based on a Last Activity Date equal to the current day*/
+AND WLS2.NTITY_SEQ_ID IS NULL
+AND WLS2.ACTION_CD IN ('A','N','R')
+/*Exclude records with previously generated parsing errors.*/
+AND WLS2.LIST_NTITY_STAT_TX NOT LIKE 'ERROR%'
+
+UNION
+
+/*Other ID*/
+SELECT
+WLS2.LIST_NTITY_TYPE_CD,
+WLS2.LIST_NTITY_TX,
+WLS2.LIST_SRC_CD,
+WLS2.LIST_DESC_TX,
+WLS2.ACTION_CD,
+WLS2.ACTION_DT,
+WLS2.DATA_DUMP_DT,
+WLS2.LIST_NTITY_STAT_TX,
+NT.EXTRL_NTITY_SEQ_ID AS NT_SEQ_ID,
+NTLM.EXTRL_NTITY_SEQ_ID AS NTLM_SEQ_ID,
+CASE WHEN NT.EXTRL_NTITY_SEQ_ID IS NOT NULL THEN 'Y'
+            ELSE 'N' END AS O_NTITY_EXIST_FL,
+CASE WHEN NTLM.EXTRL_NTITY_SEQ_ID IS NOT NULL THEN 'Y'
+            ELSE 'N' END AS O_NTITY_MBRSHP_EXIST_FL,
+'EXTERNAL_ENTITY' AS NTITY_TABLE_NM,
+WLS2.PRCSNG_BATCH_NM
+FROM
+WATCH_LIST_STAGE2 WLS2
+JOIN KDD_PRCSNG_BATCH_CONTROL KPBC ON
+   WLS2.ACTION_DT = KPBC.DATA_DUMP_DT
+JOIN EXTERNAL_ENTITY NT ON
+   NT.EXTRL_NTITY_ID = WLS2.LIST_NTITY_TX AND 
+   NT.EXTRL_NTITY_TYPE_CD = WLS2.LIST_NTITY_TYPE_CD AND 
+   WLS2.ACTION_DT > NT.LAST_ACTVY_DT
+LEFT OUTER JOIN EXTERNAL_NTITY_LIST_MEMBERSHIP NTLM ON
+   NTLM.EXTRL_NTITY_SEQ_ID = NT.EXTRL_NTITY_SEQ_ID AND 
+   NTLM.LIST_SRC_CD = WLS2.LIST_SRC_CD AND 
+   NTLM.LIST_NTITY_TYPE_CD = WLS2.LIST_NTITY_TYPE_CD
+WHERE WLS2.LIST_NTITY_TYPE_CD IN ('CC','CO','DL','GM','GP','LE','MC','ND','NR','PP','SS','TX','AR','OT')
+/*Process only those records not found based on a Last Activity Date equal to the current day*/
+AND WLS2.NTITY_SEQ_ID IS NULL
+AND WLS2.ACTION_CD IN ('A','N','R')
+/*Exclude records with previously generated parsing errors.*/
+AND WLS2.LIST_NTITY_STAT_TX NOT LIKE 'ERROR%'
+)
+,FINAL_QRY AS
+(
+SELECT   CASE WHEN MS.ACTION_CD = 'N' and MS.O_NTITY_MBRSHP_EXIST_FL = 'N'
+                              THEN 'A'
+                              WHEN MS.ACTION_CD = 'R' and MS.O_NTITY_MBRSHP_EXIST_FL = 'N'
+                              THEN 'N'
+                              WHEN MS.ACTION_CD = 'A' and MS.O_NTITY_MBRSHP_EXIST_FL = 'Y'
+                              THEN 'N'
+                              ELSE MS.ACTION_CD END AS ACTION_CD,
+                    MS.O_NTITY_MBRSHP_EXIST_FL NTITY_MBRSHP_EXIST_FL, 
+                    MS.O_NTITY_EXIST_FL NTITY_EXIST_FL,
+                    CASE WHEN MS.ACTION_CD   = 'R' and MS.O_NTITY_MBRSHP_EXIST_FL= 'N' 
+                              THEN 'WARNING : Unable to retire missing list membership record:  '||TO_CHAR(MS.ACTION_DT,'DD-MON-YY HH:MI:SS')||' : '||MS.LIST_NTITY_TYPE_CD||' : '||MS.LIST_NTITY_TX||' : '||MS.LIST_SRC_CD
+                              WHEN MS.ACTION_CD = 'A' and MS.O_NTITY_MBRSHP_EXIST_FL = 'Y'
+                              THEN 'WARNING : Unable to add already existing list membership record:  '||TO_CHAR(MS.ACTION_DT,'DD-MON-YY HH:MI:SS')||' : '||MS.LIST_NTITY_TYPE_CD||' : '||MS.LIST_NTITY_TX||' : '||MS.LIST_SRC_CD
+                              WHEN MS.ACTION_CD = 'N' and MS.O_NTITY_MBRSHP_EXIST_FL = 'N'
+                              THEN 'WARNING : List membership record expected but not found:  '||TO_CHAR(MS.ACTION_DT,'DD-MON-YY HH:MI:SS')||' : '||MS.LIST_NTITY_TYPE_CD||' : '||MS.LIST_NTITY_TX||' : '||MS.LIST_SRC_CD
+                              WHEN MS.NT_SEQ_ID IS NOT NULL 
+                              THEN 'INFO : External Entity or Derived Address record found on a previous day:  '||TO_CHAR(MS.ACTION_DT,'DD-MON-YY HH:MI:SS')||' : '||MS.LIST_NTITY_TYPE_CD||' : '||MS.LIST_NTITY_TX||' : '||MS.LIST_SRC_CD
+                              ELSE MS.LIST_NTITY_STAT_TX END AS LIST_NTITY_STAT_TX,
+                     CASE WHEN MS.ACTION_CD = 'R' and MS.O_NTITY_MBRSHP_EXIST_FL = 'N'
+                              THEN  -5
+                              ELSE NULL END AS LIST_RISK_NB,  
+                     MS.LIST_NTITY_TYPE_CD,
+                     MS.LIST_NTITY_TX,
+                     MS.LIST_SRC_CD,
+                     MS.NTITY_TABLE_NM  NTITY_TAB_NM,
+                     DATA_DUMP_DT,
+                     CASE WHEN MS.NTLM_SEQ_ID IS NULL THEN MS.NT_SEQ_ID
+                              ELSE MS.NTLM_SEQ_ID END AS NTITY_SEQ_ID
+				
+ FROM MBRSTSEE MS
+ )
+ SELECT 
+ ACTION_CD,
+ NTITY_MBRSHP_EXIST_FL,
+ NTITY_EXIST_FL,
+ LIST_NTITY_STAT_TX,
+ LIST_RISK_NB,
+ LIST_NTITY_TYPE_CD,
+ LIST_NTITY_TX,
+ LIST_SRC_CD,
+ NTITY_TAB_NM,
+ NTITY_SEQ_ID,
+ DATA_DUMP_DT
+ FROM FINAL_QRY MS
+ WHERE EXISTS (SELECT 1
+ 		FROM WATCH_LIST_STAGE2 WLS2
+ 		WHERE LIST_NTITY_TYPE_CD = MS.LIST_NTITY_TYPE_CD
+    			AND LIST_NTITY_TX = MS.LIST_NTITY_TX
+    			AND LIST_SRC_CD = MS.LIST_SRC_CD
+    			AND DATA_DUMP_DT = MS.DATA_DUMP_DT
+    			AND NTITY_TAB_NM = MS.NTITY_TAB_NM
+    			AND NTITY_SEQ_ID = MS.NTITY_SEQ_ID)
+
+
+   ]]>
+     </Query>
+    <Field name="ActionType" type="STRING" column="ACTION_CD"/>
+    <Field name="EntityMembershipExistFlag" type="STRING" column="NTITY_MBRSHP_EXIST_FL"/>
+    <Field name="EntityExistFlag" type="STRING" column="NTITY_EXIST_FL"/>
+    <Field name="WatchListEntityStatusText" type="STRING" column="LIST_NTITY_STAT_TX"/>
+    <Field name="WatchListRisk" type="INTEGER" column="LIST_RISK_NB" default="0"/>
+    <Field name="WatchListMatchType" type="STRING" column="LIST_NTITY_TYPE_CD"/>
+    <Field name="WatchListEntityText" type="STRING" column="LIST_NTITY_TX"/>
+    <Field name="WatchListIdentifier" type="STRING" column="LIST_SRC_CD"/>    
+    <Field name="EntityTableName" type="STRING" column="NTITY_TAB_NM"/>
+    <Field name="EntitySequenceIdentifier" type="INTEGER" column="NTITY_SEQ_ID"/>
+    <Field name="SubmissionDate" type="DATE" column="DATA_DUMP_DT" />
+    <Field name="ProcessingBatch" type="STRING" column="PRCSNG_BATCH_NM" derivation="PROCESSING_BATCH"/>
+   
+</DataMap>

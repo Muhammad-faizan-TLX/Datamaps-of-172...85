@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="WireTransaction" table="WIRE_TRXN" businessKey="TransactionReferenceIdentifier" loadOperation="Update" partition="MONTHLY">
+    <Query>
+      <![CDATA[
+	/*
+	Mapping Name: 
+	m_p0708_FOT_ReversedAdjusted_u
+	
+	Source(s): FO_TRXN_STAGE
+	Mode: UPDATE
+	Target: WIRE_TRXN
+	
+	Description: 
+	Select the set of information from todays Front Office Transaction
+	to update records with columns CXL_PAIR_TRXN_INTRL_ID, REBKD_TRXN_INTRL_ID
+	in Wire Transaction table
+	
+	Note: we need to update records using TRXN_INTRL_REF_ID rather than FO_TRXN_SEQ_ID
+	*/
+	SELECT 
+	        /*Get The Original Trxn Id*/
+	        (CASE 
+	              WHEN FOT.CXL_PAIR_TRXN_INTRL_ID IS NULL
+	              THEN FOT.REBKD_TRXN_INTRL_ID 
+	              ELSE FOT.CXL_PAIR_TRXN_INTRL_ID 
+	        END) AS TRXN_INTRL_REF_ID,
+	        /*Get The Canceling Tranx Id (If Any)*/
+	        (CASE WHEN FOT.CXL_PAIR_TRXN_INTRL_ID IS NULL
+	        THEN NULL ELSE FOT.TRXN_INTRL_ID END) AS CXL_PAIR_TRXN_INTRL_ID,
+	        /*Get The Rebooking Tranx Id (If Any)*/
+	        (CASE WHEN FOT.REBKD_TRXN_INTRL_ID IS NULL
+	        THEN NULL ELSE FOT.TRXN_INTRL_ID END) AS REBKD_TRXN_INTRL_ID
+	FROM FO_TRXN_STAGE FOT
+	          /*Processing Batch Control*/
+	          INNER JOIN KDD_PRCSNG_BATCH_CONTROL KPBC ON
+	          /*Processing EOD Flag*/
+	          KPBC.EOD_PRCSNG_BATCH_FL = 'Y'
+	WHERE 
+	          /*Wire_Trxn Categories*/
+	          (FOT.MANTAS_TRXN_PRDCT_CD LIKE ('EFT%') OR FOT.MANTAS_TRXN_PRDCT_CD IN ('AUTO-BILL-PAY','PAYROLL-DEDUCTION','EST')) AND
+	          /*Adjustment Or Reversal Codes*/
+	          FOT.MANTAS_TRXN_ADJST_CD IN ('ADJ-CORR' , 'REV','CANCEL') AND
+	          (FOT.CXL_PAIR_TRXN_INTRL_ID IS NOT NULL OR FOT.REBKD_TRXN_INTRL_ID IS NOT NULL)
+      ]]>
+    </Query>
+    <Field name="TransactionReferenceIdentifier" type="STRING" column="TRXN_INTRL_REF_ID"/>
+    <Field name="CanceledPairingTransactionIdentifier" type="STRING" column="CXL_PAIR_TRXN_INTRL_ID"/>
+    <Field name="RebookedTransactionIdentifier" type="STRING" column="REBKD_TRXN_INTRL_ID"/>        
+</DataMap>

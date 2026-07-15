@@ -1,0 +1,113 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="WireTransactionInstitutionLeg" table="WIRE_TRXN_INSTN_LEG" businessKey="InstitutionRoleCode,MantasWireTransactionInstitutionLegIdentifier" loadOperation="Append" partition="MONTHLY">
+    <Query>
+      <![CDATA[
+      /*
+      Mapping Name: m_p0440_FOTPS_to_TrxnTables
+      Source(s): FO_TRXN_STAGE, FO_TRXN_PARTY_STAGE
+      Mode: INSERT
+      Target: WIRE_TRXN_INSTN_LEG
+      
+      Description: 
+      Select the set of information from todays Front Office Transaction
+      and Front Office Transaction Party to Insert records In Wire Transaction Institution Leg Table
+      */
+      /*Wire Transaction Leg Query*/
+      WITH FrontOfficeWireTrxnInstnLeg AS (
+      SELECT 
+            FOTS.FO_TRXN_SEQ_ID,
+                FOTPS.FO_TRXN_PARTY_ROLE_CD, 
+                FOTPS.PARTY_SEQ_NB, 
+                FOTPS.PARTY_NM, 
+                FOTPS.PARTY_AUG_NM, 
+                FOTPS.PARTY_ID, 
+                FOTPS.PARTY_ID_TYPE_CD,                
+                (CASE WHEN FOTPS.PARTY_ID_TYPE_CD IS NULL THEN NULL ELSE FOTPS.INSTN_SEQ_ID END) INSTN_SEQ_ID,
+                /*Acct_Id*/
+                (CASE 
+                     WHEN (CASE 
+                               WHEN (FOTPS.PARTY_ID_TYPE_CD = 'XA' OR FOTPS.PARTY_ID_TYPE_CD = 'IA') 
+                               THEN 'Y' ELSE 'N' END) = 'Y' 
+                     THEN FOTPS.PARTY_ID ELSE NULL
+                END) ACCT_ID,
+                FOTPS.PARTY_ADDR_MSTR_SEQ_ID, 
+                FOTPS.TRXN_ACTVY_AM, 
+                FOTPS.RPTNG_CRNCY_CD, 
+                FOTPS.FEE_ACTVY_AM,
+                FOSR.FO_PARTY_NTITY_RISK_NB,
+                FOSR.FO_PARTY_ACTVY_RISK_NB,
+                FOSR.FO_PARTY_NTITY_RISK_FACTR_TX ,
+                FOSR.FO_PARTY_NTITY_LIST_SRC_CD,
+                FOSR.FO_PARTY_NTITY_LIST_MATCH_TX    
+      FROM
+                /*Front Office Transaction*/
+                FO_TRXN_STAGE FOTS
+                /*Front Office Transaction Party*/
+                INNER JOIN FO_TRXN_PARTY_STAGE FOTPS ON
+                FOTPS.FO_TRXN_INTRL_ID = FOTS.TRXN_INTRL_ID             
+                /*Front Office Transaction Party Stage Risk*/
+                INNER JOIN FO_TRXN_PARTY_STAGE_RISK FOSR ON 
+                FOSR.FO_TRXN_INTRL_ID = FOTPS.FO_TRXN_INTRL_ID
+                AND FOSR.FO_TRXN_PARTY_ROLE_CD = FOTPS.FO_TRXN_PARTY_ROLE_CD
+                /*Processing Batch Control*/
+                INNER JOIN KDD_PRCSNG_BATCH_CONTROL KPBC ON
+                KPBC.PRCSNG_BATCH_NM = FOTPS.PRCSNG_BATCH_NM
+                /*Processing Date*/
+                AND KPBC.DATA_DUMP_DT = FOTPS.DATA_DUMP_DT
+                WHERE 
+                /*Wire_Trxn Categories*/
+               (FOTS.MANTAS_TRXN_PRDCT_CD='EFT-SWIFT' OR 
+		FOTS.MANTAS_TRXN_PRDCT_CD='EFT-ACH' OR 
+		FOTS.MANTAS_TRXN_PRDCT_CD='EFT-FEDWIRE' OR 
+		FOTS.MANTAS_TRXN_PRDCT_CD='EFT-OTHER' OR 
+		FOTS.MANTAS_TRXN_PRDCT_CD = 'AUTO-BILL-PAY' OR 
+		FOTS.MANTAS_TRXN_PRDCT_CD= 'EFT-TREASURY' OR
+		FOTS.MANTAS_TRXN_PRDCT_CD = 'PAYROLL-DEDUCTION' OR
+		FOTS.MANTAS_TRXN_PRDCT_CD = 'EST')
+                AND FOTPS.PARTY_SEQ_NB != 0
+      )
+      /*Main Select Clause For Insertion, All Nulls Are Handled To 0, Y, N Accordingly*/
+      SELECT
+                FT.FO_TRXN_SEQ_ID FO_TRXN_SEQ_ID,
+                FT.FO_TRXN_PARTY_ROLE_CD INSTN_LEG_ROLE_CD,
+                FT.PARTY_SEQ_NB LEG_SEQ_NB,
+                FT.PARTY_ID INSTN_ID,
+                FT.PARTY_NM INSTN_NM,
+                FT.PARTY_AUG_NM INSTN_AUG_NM,
+                FT.PARTY_ID_TYPE_CD INSTN_ID_TYPE_CD,
+                FT.INSTN_SEQ_ID INSTN_SEQ_ID,
+                FT.ACCT_ID INSTN_ACCT_ID,
+                FT.PARTY_ADDR_MSTR_SEQ_ID INSTN_ADDR_MSTR_SEQ_ID,
+                FT.RPTNG_CRNCY_CD CRNCY_CD,
+                FT.TRXN_ACTVY_AM TRXN_ACTVY_AM,
+                FT.FEE_ACTVY_AM FEE_ACTVY_AM,
+                FT.FO_PARTY_NTITY_RISK_NB INSTN_NTITY_RISK_NB,
+                FT.FO_PARTY_ACTVY_RISK_NB INSTN_ACTVY_RISK_NB,
+                FT.FO_PARTY_NTITY_RISK_FACTR_TX INSTN_NTITY_RISK_FACTR_TX,
+                FT.FO_PARTY_NTITY_LIST_SRC_CD INSTN_NTITY_LIST_SRC_CD,
+                FT.FO_PARTY_NTITY_LIST_MATCH_TX INSTN_NTITY_LIST_MATCH_TX
+      FROM 
+              FRONTOFFICEWIRETRXNINSTNLEG FT
+      ]]>
+    </Query>
+    <Field name="ProcessingBatch" type="STRING" column="PRCSNG_BATCH_NM" derivation="PROCESSING_BATCH"/>
+    <Field name="SubmissionDate" type="DATE" column="DATA_DUMP_DT" derivation="PROCESSING_DATE"/>
+    <Field name="InstitutionActivityRisk" type="INTEGER" column="INSTN_ACTVY_RISK_NB" default="0"/>
+    <Field name="InstitutionEntityRisk" type="INTEGER" column="INSTN_NTITY_RISK_NB" default="0"/>
+    <Field name="InstitutionFee-Activity" type="REAL" column="FEE_ACTVY_AM"/>
+    <Field name="TransactionAmount-Activity" type="REAL" column="TRXN_ACTVY_AM"/>
+    <Field name="CurrencyCode" type="STRING" column="CRNCY_CD"/>
+    <Field name="MantasInstitutionAddressIdentifier" type="INTEGER" column="INSTN_ADDR_MSTR_SEQ_ID"/>
+    <Field name="InstitutionAccount" type="STRING" column="INSTN_ACCT_ID"/>
+    <Field name="MantasInstitutionIdentifier" type="INTEGER" column="INSTN_SEQ_ID"/>
+    <Field name="InstitutionIdentifierType" type="STRING" column="INSTN_ID_TYPE_CD"/>
+    <Field name="InstitutionNormalizedName" type="STRING" column="INSTN_AUG_NM"/>
+    <Field name="InstitutionName" type="STRING" column="INSTN_NM"/>
+    <Field name="InstitutionIdentifier" type="STRING" column="INSTN_ID"/>
+    <Field name="InstitutionOrder" type="INTEGER" column="LEG_SEQ_NB"/>
+    <Field name="InstitutionRoleCode" type="STRING" column="INSTN_LEG_ROLE_CD"/>
+    <Field name="MantasWireTransactionInstitutionLegIdentifier" type="INTEGER" column="FO_TRXN_SEQ_ID"/>
+    <Field name="InstitutionEntityRiskFactor" type="STRING" column="INSTN_NTITY_RISK_FACTR_TX"/>
+    <Field name="InstitutionWatchListIdentifier" type="STRING" column="INSTN_NTITY_LIST_SRC_CD"/>
+    <Field name="InstitutionWatchListMatchText" type="STRING" column="INSTN_NTITY_LIST_MATCH_TX"/>
+</DataMap>

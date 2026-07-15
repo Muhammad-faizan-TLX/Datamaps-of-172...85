@@ -1,0 +1,63 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="WatchList" table="WATCH_LIST_SOURCE" businessKey="WatchListIdentifier" loadOperation="Update" >
+    <Query>
+      <![CDATA[
+      /*
+      WorkFlow    : w_ph3000_Adjust_WL_WLS
+      Mapping Name: m_p0404_Adjust_WLS
+      Source(s)   : KDD_PRCSNG_BATCH_CONTROL,WATCH_LIST_SRC_AUDIT,WATCH_LIST_SOURCE
+      Mode        : UPDATE
+      Target      : WATCH_LIST_SOURCE
+      Description: 
+      Update WATCH_LIST_SOURCE by getting all the records that are active from audit table. Order by created time And take the latest change for each LIST_SRC_CD Watch List.Watch List Identifier
+      */
+      
+        WITH AuditTbl AS ( 
+ SELECT   
+                WLSA.LIST_SRC_CD  , 
+                MAX(WLSA.CREATD_TS) AS DT 
+        FROM    WATCH_LIST_SRC_AUDIT WLSA
+                INNER JOIN KDD_PRCSNG_BATCH_CONTROL KPBC     ON 1 = 1
+                LEFT OUTER JOIN WATCH_LIST_SOURCE WLS        ON WLS.LIST_SRC_CD   = WLSA.LIST_SRC_CD
+        GROUP BY         WLSA.LIST_SRC_CD
+        )
+       
+ ,AUDIT_TB AS (     -- Get all the records that are active from audit table. Order by created time
+        SELECT  WLSA.WATCH_LIST_SRC_AUDIT_SEQ_ID,  -- Unique identifier for watch list audit record
+                WLSA.LIST_SRC_CD  AS  WLSA_LIST_SRC_CD, -- Watch List Identifier
+                WLSA.LIST_SRC_NM,
+                WLSA.LIST_DESC_TX,
+                WLSA.LIST_SRC_TYPE_CD,
+                WLSA.LEVEL_NB,
+                WLSA.PUBLC_PRIVT_CD,
+                WLSA.CHG_TYPE_CD,
+                WLSA.STATUS_CD,
+                WLSA.CREATD_TS AS WLSA_CREATR_TS,
+                WLSA.CREATR_ID,
+                WLS.LIST_SRC_CD AS WLS_LIST_SRC_CD,
+                KPBC.PRCSNG_BATCH_NM,
+                KPBC.DATA_DUMP_DT,WLS.LIST_SRC_CD 
+        FROM    WATCH_LIST_SRC_AUDIT WLSA
+                INNER JOIN KDD_PRCSNG_BATCH_CONTROL KPBC     ON 1 = 1
+                LEFT OUTER JOIN WATCH_LIST_SOURCE WLS        ON WLS.LIST_SRC_CD   = WLSA.LIST_SRC_CD
+                INNER  JOIN AuditTbl A  ON A.LIST_SRC_CD =WLSA.LIST_SRC_CD
+                AND A.DT =WLSA.CREATD_TS
+             
+        WHERE   WLS.LIST_SRC_CD IS NOT NULL    AND WLSA.STATUS_CD IN ('DAC')
+       ORDER BY WLSA.LIST_SRC_CD, WLSA.CREATD_TS
+  )
+SELECT 
+                AUDIT_TB.LIST_SRC_CD	    AS	LIST_SRC_CD,
+                AUDIT_TB.STATUS_CD          AS	STATUS_CD,
+                SYSDATE                     AS	STATUS_TS,
+                AUDIT_TB.CREATR_ID	        AS	CREATR_ID 
+      FROM      AUDIT_TB AUDIT_TB
+      WHERE     AUDIT_TB.WLS_LIST_SRC_CD IS NOT NULL
+      ]]>
+    </Query>
+    <Field name="WatchListIdentifier" type="STRING" length="3" column="LIST_SRC_CD"/>
+    <Field name="WatchListStatus" type="STRING" column="STATUS_CD"/>
+    <Field name="StatusTimestamp" type="DATE" column="STATUS_TS"/>
+    <Field name="CreatorIdentifier" type="INTEGER" column="CREATR_ID"/>
+</DataMap>
+

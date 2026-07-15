@@ -1,0 +1,303 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="WatchListStagingTable2" table="WATCH_LIST_STAGE2" businessKey="WatchListMatchType,WatchListEntityText,WatchListIdentifier,SubmissionDate,EntityTableName,EntitySequenceIdentifier" loadOperation="Append">
+<Query>
+<![CDATA[
+WITH CBADDR AS
+(
+SELECT  WLS.LIST_NTITY_TYPE_CD,
+                  WLS.LIST_NTITY_TX,
+                  WLS.LIST_SRC_CD,
+                  WLS.LIST_DESC_TX,
+                  WLS.ACTION_CD,
+                  WLS.ACTION_DT,
+                  WLS.LIST_NTITY_1_TX,
+                  WLS.LIST_NTITY_2_TX,
+                  WLS.LIST_NTITY_3_TX,
+                  WLS.LIST_NTITY_4_TX,
+                  WLS.DATA_DUMP_DT,
+                  WLS.LIST_SRC_TYPE_CD,
+                  WLS.LEVEL_NB,
+                  WLS.LIST_NTITY_STAT_TX,
+                  WLS.INSTN_SEQ_ID,
+                  NULL AS FUZZY_MATCHED_NM,
+                  NULL AS NTITY_INTRL_ID,
+                  NT.INSTN_SEQ_ID AS NTITY_SEQ_ID,
+                  CASE WHEN (NT.INSTN_SEQ_ID IS NOT NULL ) THEN 'Y'
+                              ELSE 'N' END AS V_NTITY_EXISTS_FL,
+                  NULL AS CSTM1_RISK_NB,
+                  NULL AS CSTM2_RISK_NB,
+                  NULL AS BUS_RISK_NB,
+                  NULL AS GEO_RISK_NB,
+                  NULL AS CUST_INTRL_ID,
+                  'CLIENT_BANK' AS NTITY_TAB_NM,
+                  KPBC.PRCSNG_BATCH_NM
+FROM
+WATCH_LIST_STAGE WLS
+LEFT OUTER JOIN INSTN_MASTER NT ON
+  WLS.LIST_NTITY_1_TX = NT.ADDR_CNTRY_CD AND 
+  WLS.LIST_NTITY_2_TX = NT.ADDR_CITY_NM AND 
+  WLS.LIST_NTITY_3_TX = NT.ADDR_ST_TX AND 
+  NVL(WLS.LIST_NTITY_4_TX,'~') = NVL(NT.ADDR_STATE_CD,'~')
+JOIN KDD_PRCSNG_BATCH_CONTROL KPBC ON
+   WLS.ACTION_DT = KPBC.DATA_DUMP_DT
+WHERE WLS.LIST_NTITY_TYPE_CD = 'AD'
+AND WLS.ACTION_CD IN ('A','N','R')
+/*Process only those records not previously processed in an earlier batch*/
+AND WLS.NTITY_INTRL_ID IS NULL
+AND WLS.NTITY_SEQ_ID IS NULL
+/*Exclude records with previously generated parsing errors.*/
+AND WLS.LIST_NTITY_STAT_TX NOT LIKE 'ERROR%'
+),
+
+
+GEOLKP AS
+(
+SELECT GEOGRAPHY.GEO_SEQ_ID as GEO_SEQ_ID,
+                 GEOGRAPHY.GEO_TYPE_CD as GEO_TYPE_CD,
+                 CASE GEOGRAPHY.GEO_TYPE_CD WHEN 'CNT' 
+                      THEN NULL
+                      ELSE GEOGRAPHY.GEO_NM END AS GEO_NM,
+                 GEOGRAPHY.GEO_CNTRY_CD as GEO_CNTRY_CD,
+                 GEOGRAPHY.GEO_STATE_PRVNC_ISO_CD as GEO_STATE_PRVNC_ISO_CD
+FROM GEOGRAPHY
+),
+    
+CBEXIST AS
+(  
+SELECT  LIST_NTITY_TYPE_CD,
+                  LIST_NTITY_TX,
+                  LIST_SRC_CD,
+                  LIST_DESC_TX,
+                  ACTION_CD,
+                  ACTION_DT,
+                  LIST_NTITY_1_TX,
+                  LIST_NTITY_2_TX,
+                  LIST_NTITY_3_TX,
+                  LIST_NTITY_4_TX,
+                  DATA_DUMP_DT,
+                  LIST_SRC_TYPE_CD,
+                  LEVEL_NB,
+                  LIST_NTITY_STAT_TX,
+                  INSTN_SEQ_ID,
+                   FUZZY_MATCHED_NM,
+                  NTITY_INTRL_ID,
+                  NTITY_SEQ_ID,
+                  V_NTITY_EXISTS_FL,
+                  CSTM1_RISK_NB,
+                  CSTM2_RISK_NB,
+                  BUS_RISK_NB,
+                  GEO_RISK_NB,
+                  CUST_INTRL_ID,
+                  NTITY_TAB_NM,
+                  PRCSNG_BATCH_NM,
+                  (CASE WHEN CBA.LIST_NTITY_1_TX = GL.GEO_CNTRY_CD AND 
+                                             GL.GEO_TYPE_CD = 'CNT'  AND 
+                                             GL.GEO_NM IS NULL  AND 
+                                             GL.GEO_STATE_PRVNC_ISO_CD IS NULL THEN 'Y'
+                              ELSE 'N' END) AS V_PARENT_COUNTRY_EXISTS_FL
+FROM CBADDR CBA  
+LEFT OUTER JOIN GEOLKP GL ON 
+CBA.LIST_NTITY_1_TX =GL.GEO_CNTRY_CD AND 
+GEO_TYPE_CD = 'CNT'  AND 
+GEO_NM IS NULL  AND 
+GEO_STATE_PRVNC_ISO_CD IS NULL
+
+UNION
+/*CLIENT BANK : ACCT ID*/
+
+SELECT  WLS.LIST_NTITY_TYPE_CD,
+                  WLS.LIST_NTITY_TX,
+                  WLS.LIST_SRC_CD,
+                  WLS.LIST_DESC_TX,
+                  WLS.ACTION_CD,
+                  WLS.ACTION_DT,
+                  WLS.LIST_NTITY_1_TX,
+                  WLS.LIST_NTITY_2_TX,
+                  WLS.LIST_NTITY_3_TX,
+                  WLS.LIST_NTITY_4_TX,
+                  WLS.DATA_DUMP_DT,
+                  WLS.LIST_SRC_TYPE_CD,
+                  WLS.LEVEL_NB,
+                  WLS.LIST_NTITY_STAT_TX,
+                  WLS.INSTN_SEQ_ID,
+                 NULL AS FUZZY_MATCHED_NM,
+                  NULL AS NTITY_INTRL_ID,
+                  WLS.INSTN_SEQ_ID AS NTITY_SEQ_ID,
+                  CASE WHEN (WLS.INSTN_SEQ_ID IS NOT NULL ) THEN 'Y'
+                              ELSE 'N' END AS V_NTITY_EXISTS_FL,
+                  NT.CSTM_RISK1_NB AS CSTM1_RISK_NB,
+                  NT.CSTM_RISK2_NB AS CSTM2_RISK_NB,
+                  NT.ACCT_BUS_RISK_NB AS BUS_RISK_NB,
+                  NT.ACCT_GEO_RISK_NB AS GEO_RISK_NB,
+                  NT.PRMRY_CUST_INTRL_ID AS CUST_INTRL_ID,
+                  'CLIENT_BANK' AS NTITY_TAB_NM,
+                  KPBC.PRCSNG_BATCH_NM,
+                  NULL V_PARENT_COUNTRY_EXISTS_FL
+FROM
+WATCH_LIST_STAGE WLS
+LEFT OUTER JOIN ACCT NT ON
+   WLS.LIST_NTITY_TX = NT.ACCT_INTRL_ID
+JOIN KDD_PRCSNG_BATCH_CONTROL KPBC ON
+   WLS.ACTION_DT = KPBC.DATA_DUMP_DT
+WHERE WLS.LIST_NTITY_TX = NT.ACCT_INTRL_ID AND 
+WLS.LIST_NTITY_TYPE_CD = 'IA' AND 
+WLS.INSTN_SEQ_ID IS NOT NULL
+AND WLS.ACTION_CD IN ('A','N','R')
+/*Process only those records not previously processed in an earlier batch*/
+AND WLS.NTITY_INTRL_ID IS NULL
+AND WLS.NTITY_SEQ_ID IS NULL
+/*Exclude records with previously generated parsing errors.*/
+AND WLS.LIST_NTITY_STAT_TX NOT LIKE 'ERROR%'
+
+UNION
+
+/*CLIENT BANK : CLIENT BANK  ID*/
+SELECT  WLS.LIST_NTITY_TYPE_CD,
+                  WLS.LIST_NTITY_TX,
+                  WLS.LIST_SRC_CD,
+                  WLS.LIST_DESC_TX,
+                  WLS.ACTION_CD,
+                  WLS.ACTION_DT,
+                  WLS.LIST_NTITY_1_TX,
+                  WLS.LIST_NTITY_2_TX,
+                  WLS.LIST_NTITY_3_TX,
+                  WLS.LIST_NTITY_4_TX,
+                  WLS.DATA_DUMP_DT,
+                  WLS.LIST_SRC_TYPE_CD,
+                  WLS.LEVEL_NB,
+                  WLS.LIST_NTITY_STAT_TX,
+                  WLS.INSTN_SEQ_ID,
+                  NULL AS FUZZY_MATCHED_NM,
+                  NULL AS NTITY_INTRL_ID,
+                  NT.INSTN_SEQ_ID AS NTITY_SEQ_ID,
+                  CASE WHEN (NT.INSTN_SEQ_ID IS NOT NULL ) THEN 'Y'
+                               ELSE 'N' END AS V_NTITY_EXISTS_FL,
+                  NULL AS CSTM1_RISK_NB,
+                  NULL AS CSTM2_RISK_NB,
+                  NULL AS BUS_RISK_NB,
+                  NULL AS GEO_RISK_NB,
+                  NULL AS CUST_INTRL_ID,
+                  'CLIENT_BANK' AS NTITY_TAB_NM,
+                  KPBC.PRCSNG_BATCH_NM,
+                  NULL V_PARENT_COUNTRY_EXISTS_FL
+FROM
+WATCH_LIST_STAGE WLS
+LEFT OUTER JOIN CLIENT_BANK NT ON
+   WLS.INSTN_SEQ_ID = NT.INSTN_SEQ_ID
+JOIN KDD_PRCSNG_BATCH_CONTROL KPBC ON
+   WLS.ACTION_DT = KPBC.DATA_DUMP_DT
+WHERE WLS.INSTN_SEQ_ID = NT.INSTN_SEQ_ID AND 
+WLS.LIST_NTITY_TYPE_CD IN ('BIC','FED','CHP','CHU','DTC','CDL','EPN','KID', 'CBI', 'CSN', 'OTF', 'BLZ', 'IBAN', 'ABLZ', 'BSB', 'CPAP', 'SDIC', 'HEBIC', 'BCHH', 'NSC', 'IFSC', 'IDIC', 'PNCC', 'RCBIC', 'UKDSC', 'SWISS BC', 'SWISS SIC')
+AND WLS.ACTION_CD IN ('A','N','R')
+/*Process only those records not previously processed in an earlier batch*/
+AND WLS.NTITY_INTRL_ID IS NULL
+AND WLS.NTITY_SEQ_ID IS NULL
+/*Exclude records with previously generated parsing errors.*/
+AND WLS.LIST_NTITY_STAT_TX NOT LIKE 'ERROR%'
+
+
+UNION
+
+/*CLIENT BANK : CLIENT BANK  NAME*/
+SELECT distinct  WLS.LIST_NTITY_TYPE_CD,
+                  WLS.LIST_NTITY_TX,
+                  WLS.LIST_SRC_CD,
+                  WLS.LIST_DESC_TX,
+                  WLS.ACTION_CD,
+                  WLS.ACTION_DT,
+                  WLS.LIST_NTITY_1_TX,
+                  WLS.LIST_NTITY_2_TX,
+                  WLS.LIST_NTITY_3_TX,
+                  WLS.LIST_NTITY_4_TX,
+                  WLS.DATA_DUMP_DT,
+                  WLS.LIST_SRC_TYPE_CD,
+                  WLS.LEVEL_NB,
+                  WLS.LIST_NTITY_STAT_TX,
+                  WLS.INSTN_SEQ_ID,
+                  CASE WHEN WLS.CUST_INTRL_ID=  'Y' THEN WLS.FUZZY_MTCHD_NM
+                              ELSE  WLS.LIST_NTITY_TX END AS FUZZY_MATCHED_NM,
+                  NULL AS NTITY_INTRL_ID,
+                  NT.INSTN_SEQ_ID AS NTITY_SEQ_ID,
+                  CASE WHEN (NT.INSTN_SEQ_ID IS NOT NULL ) THEN 'Y'
+                              ELSE 'N' END AS V_NTITY_EXISTS_FL,
+                  NULL AS CSTM1_RISK_NB,
+                  NULL AS CSTM2_RISK_NB,
+                  NULL AS BUS_RISK_NB,
+                  NULL AS GEO_RISK_NB,
+                  NULL AS CUST_INTRL_ID,
+                  'CLIENT_BANK' AS NTITY_TAB_NM,
+                  KPBC.PRCSNG_BATCH_NM,
+                  NULL V_PARENT_COUNTRY_EXISTS_FL
+FROM
+WATCH_LIST_STAGE WLS
+LEFT OUTER JOIN INSTN_MASTER NT ON
+  CASE WLS.CUST_INTRL_ID WHEN 'Y' THEN WLS.FUZZY_MTCHD_NM ELSE WLS.LIST_NTITY_TX END = NT.INSTN_NM 
+  LEFT OUTER JOIN CLIENT_BANK CB ON CB.INSTN_SEQ_ID = NT.INSTN_SEQ_ID AND 
+  WLS.ACTION_DT = CASE WHEN WLS.ACTION_CD != 'R' THEN CB.LAST_ACTVY_DT ELSE WLS.ACTION_DT END
+JOIN KDD_PRCSNG_BATCH_CONTROL KPBC ON
+   WLS.ACTION_DT = KPBC.DATA_DUMP_DT
+WHERE WLS.LIST_NTITY_TYPE_CD IN ('BN','NM')
+AND WLS.ACTION_CD IN ('A','N','R')
+/*Process only those records not previously processed in an earlier batch*/
+AND WLS.NTITY_INTRL_ID IS NULL
+AND WLS.NTITY_SEQ_ID IS NULL
+/*Exclude records with previously generated parsing errors.*/
+AND WLS.LIST_NTITY_STAT_TX NOT LIKE 'ERROR%'
+)
+
+SELECT  CBE.LIST_NTITY_TYPE_CD,
+                 CBE.LIST_NTITY_TX,
+                 CBE.LIST_SRC_CD,                 
+                 CBE.ACTION_CD,
+                 CBE.ACTION_DT,
+                 CBE.LIST_NTITY_1_TX,
+                 CBE.LIST_NTITY_2_TX,
+                 CBE.LIST_NTITY_3_TX,
+                 CBE.LIST_NTITY_4_TX,
+                 CBE.LIST_SRC_TYPE_CD,
+                 CBE.LEVEL_NB,
+                 CBE.V_PARENT_COUNTRY_EXISTS_FL PARNT_GEO_EXIST_FL,
+                 CBE.V_NTITY_EXISTS_FL NTITY_EXIST_FL,
+                 CBE.NTITY_INTRL_ID,
+                 CBE.NTITY_SEQ_ID,
+                 CBE.INSTN_SEQ_ID,
+                 CASE WHEN (CBE.V_NTITY_EXISTS_FL = 'N' AND CBE.LIST_NTITY_TYPE_CD != 'IA' AND CBE.LIST_NTITY_TYPE_CD != 'CU')
+                             THEN 'INFO : No matching external entity found: '||TO_CHAR(CBE.ACTION_DT,'DD-MON-YY HH:MI:SS')||' : '||CBE.LIST_NTITY_TYPE_CD||' : '||CBE.LIST_NTITY_TX||' : '||CBE.LIST_SRC_CD
+                             ELSE CBE.LIST_NTITY_STAT_TX END AS LIST_NTITY_STAT_TX,
+                 CBE.FUZZY_MATCHED_NM FUZZY_MTCHD_NM,
+                 CBE.BUS_RISK_NB,
+                 CBE.GEO_RISK_NB,
+                 CBE.CUST_INTRL_ID,
+                 CBE.NTITY_TAB_NM,
+                 CBE.LIST_DESC_TX
+                 
+FROM CBEXIST CBE                 
+]]>
+</Query>
+ <Field name="WatchListMatchType" type="STRING" column="LIST_NTITY_TYPE_CD"/>
+ <Field name="WatchListEntityText" type="STRING" column="LIST_NTITY_TX"/>
+ <Field name="WatchListIdentifier" type="STRING" column="LIST_SRC_CD"/>
+ <Field name="ActionType" type="STRING" column="ACTION_CD"/>
+ <Field name="ActionDate" type="DATE" column="ACTION_DT"/>
+ <Field name="EntityIdentifier1Text" type="STRING" column="LIST_NTITY_1_TX"/>
+ <Field name="EntityIdentifier2Text" type="STRING" column="LIST_NTITY_2_TX"/>
+ <Field name="EntityIdentifier3Text" type="STRING" column="LIST_NTITY_3_TX"/>
+ <Field name="EntityIdentifier4Text" type="STRING" column="LIST_NTITY_4_TX"/>
+ <Field name="WatchListType" type="STRING" column="LIST_SRC_TYPE_CD"/>
+ <Field name="DegreeofRisk" type="INTEGER" column="LEVEL_NB"/>
+ <Field name="ParentGeographyExistFlag" type="STRING" column="PARNT_GEO_EXIST_FL"/>
+ <Field name="EntityExistFlag" type="STRING" column="NTITY_EXIST_FL"/>
+ <Field name="EntityInternalIdentifier" type="STRING" column="NTITY_INTRL_ID"/>
+ <Field name="EntitySequenceIdentifier" type="INTEGER" column="NTITY_SEQ_ID"/>
+ <Field name="InstitutionSequenceIdentifier" type="INTEGER" column="INSTN_SEQ_ID"/>
+ <Field name="WatchListEntityStatusText" type="STRING" column="LIST_NTITY_STAT_TX"/>
+ <Field name="FuzzyMatchedName" type="STRING" column="FUZZY_MTCHD_NM"/>
+ <Field name="BusinessRisk" type="INTEGER" column="BUS_RISK_NB" default="0"/>
+ <Field name="GeographyRisk" type="INTEGER" column="GEO_RISK_NB" default="0"/>
+ <Field name="CustomerIdentifier" type="STRING" column="CUST_INTRL_ID"/>
+ <Field name="EntityTableName" type="STRING" column="NTITY_TAB_NM"/>
+ <Field name="WatchListEntityDescriptionText" type="STRING" column="LIST_DESC_TX"/>
+ <Field name="SubmissionDate" type="DATE" column="DATA_DUMP_DT" derivation="PROCESSING_DATE"/>
+ <Field name="ProcessingBatch" type="STRING" column="PRCSNG_BATCH_NM" derivation="PROCESSING_BATCH"/> 
+</DataMap>
+

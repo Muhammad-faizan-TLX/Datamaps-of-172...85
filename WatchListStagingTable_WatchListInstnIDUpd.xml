@@ -1,0 +1,123 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="WatchListStagingTable" table="WATCH_LIST_STAGE" businessKey="WatchListMatchType,WatchListEntityText,WatchListIdentifier,SubmissionDate"  loadOperation="Update">
+    <Query>
+      <![CDATA[
+	/*
+	WorkFlow    : w_ph3070_load_watch_list_staging_table
+	Mapping Name: m_p0410_WLS_to_WLS_U_InstnID
+	Source(s)   : WATCH_LIST_STAGE,KDD_PRCSNG_BATCH_CONTROL,ACCT_ID_INSTN_ID_MAP
+	Mode        : UPDATE
+	Target      : WATCH_LIST_STAGE
+	Description: 
+	This mapping only processes watch list entries that are External Accounts, Financial Institutions, and Internal Accounts. 
+	It updates the Watch List Stage table with the corresponding Institution Sequence ID of the institution or account. 
+	This institution sequence ID is a unique Mantas-generated identifier that groups various types of business identifiers (BIC, FED, etc) 
+	
+	[s_m_p0410_WLS_to_WLS_U_InstnID]
+	$$BANK_CD_LIST = ('BIC','FED','CHP','CHU','DTC','CDL','EPN','KID', 'CBI', 'CSN', 'OTF', 'BLZ', 'IBAN', 'ABLZ', 'BSB', 'CPAP', 'SDIC', 'HEBIC', 'BCHH', 'NSC', 'IFSC', 'IDIC', 'PNCC', 'RCBIC', 'UKDSC', 'Swiss BC', 'Swiss SIC')
+	*/
+	 
+	-- Directs update of matching Watch List Stage records
+with Main_Query as (
+SELECT   WLS.LIST_NTITY_TYPE_CD,
+         WLS.LIST_NTITY_TX,
+         WLS.LIST_SRC_CD,
+         WLS.ACTION_DT,
+         WLS.DATA_DUMP_DT,
+         WLS.LIST_NTITY_STAT_TX,
+         WLS.ACTION_CD,
+               WLS.LIST_NTITY_1_TX,
+               WLS.LIST_NTITY_2_TX,
+                                            (CASE WHEN WLS.LIST_NTITY_TYPE_CD = 'BIC'  THEN SUBSTR(WLS.LIST_NTITY_2_TX,1,6) ELSE WLS.LIST_NTITY_2_TX  END) LIST_NTITY_2_TX_1,
+        (CASE WHEN WLS.LIST_NTITY_1_TX = 'BIC' THEN SUBSTR(WLS.LIST_NTITY_2_TX,1,6) ELSE WLS.LIST_NTITY_2_TX  END) LIST_NTITY_2_TX_2,
+        WLS.PRCSNG_BATCH_NM
+
+FROM    WATCH_LIST_STAGE WLS      INNER JOIN        KDD_PRCSNG_BATCH_CONTROL KPBC   ON  WLS.ACTION_DT = KPBC.DATA_DUMP_DT
+WHERE   WLS.LIST_NTITY_TYPE_CD IN ('IA','XA' , @BankCodeList) 
+AND 	WLS.LIST_NTITY_STAT_TX = 'GOOD'
+AND 	WLS.ACTION_CD IN ('A', 'N', 'R')        
+)
+,  final AS    (
+        SELECT   
+                           Main_Query. LIST_NTITY_TYPE_CD  AS  LIST_NTITY_TYPE_CD,
+                           Main_Query.LIST_NTITY_TX        AS  LIST_NTITY_TX,
+                            Main_Query.LIST_SRC_CD          AS  LIST_SRC_CD,
+                           Main_Query.LIST_NTITY_STAT_TX     ,
+                           AIIM.INSTN_SEQ_ID         AS  INSTN_SEQ_ID,
+                Main_Query.ACTION_CD,
+                Main_Query.ACTION_DT,
+                Main_Query.DATA_DUMP_DT
+
+        FROM    Main_Query Main_Query
+                LEFT OUTER JOIN   ACCT_ID_INSTN_ID_MAP AIIM ON  Main_Query.LIST_NTITY_2_TX_1 = AIIM.INSTN_ID 
+                                                           AND  Main_Query.LIST_NTITY_TYPE_CD = AIIM.INSTN_ID_TYPE_CD
+        WHERE    Main_Query.LIST_NTITY_TYPE_CD IN ( @BankCodeList ) 
+        
+      UNION ALL
+         SELECT      
+                      Main_Query.LIST_NTITY_TYPE_CD  AS  LIST_NTITY_TYPE_CD,
+                           Main_Query.LIST_NTITY_TX        AS  LIST_NTITY_TX,
+                           Main_Query.LIST_SRC_CD          AS  LIST_SRC_CD,
+                        Main_Query.LIST_NTITY_STAT_TX     ,  
+                           AIIM.INSTN_SEQ_ID      AS  INSTN_SEQ_ID,
+                Main_Query.ACTION_CD,
+                Main_Query.ACTION_DT,
+                Main_Query.DATA_DUMP_DT
+         FROM   Main_Query Main_Query
+         LEFT OUTER JOIN   ACCT_ID_INSTN_ID_MAP AIIM     ON  LIST_NTITY_2_TX_2  = AIIM.INSTN_ID
+                                                         AND Main_Query.LIST_NTITY_1_TX = AIIM.INSTN_ID_TYPE_CD
+         WHERE    Main_Query.LIST_NTITY_TYPE_CD = 'XA'
+         
+      UNION all
+  
+        SELECT             
+                           Main_Query.LIST_NTITY_TYPE_CD   AS  LIST_NTITY_TYPE_CD,
+                           Main_Query.LIST_NTITY_TX        AS  LIST_NTITY_TX,
+                           Main_Query.LIST_SRC_CD          AS  LIST_SRC_CD,
+             Main_Query.LIST_NTITY_STAT_TX     ,
+                           AIIM.INSTN_SEQ_ID      AS  INSTN_SEQ_ID,
+                Main_Query.ACTION_CD,
+                Main_Query.ACTION_DT,
+                Main_Query.DATA_DUMP_DT
+         FROM              Main_Query Main_Query
+         INNER JOIN        ACCT_ID_INSTN_ID_MAP AIIM       ON  Main_Query.LIST_NTITY_1_TX = AIIM.ACCT_INTRL_ID
+          WHERE    Main_Query.LIST_NTITY_TYPE_CD = 'IA' 
+        
+       
+        )
+  
+       
+             
+       
+        SELECT 
+          
+          distinct 
+          M.LIST_NTITY_TYPE_CD,
+            M.LIST_NTITY_TX,
+            M.LIST_SRC_CD,
+             CASE
+                    WHEN (M.INSTN_SEQ_ID IS NULL AND M.LIST_NTITY_TYPE_CD != 'IA')
+                    THEN 'WARNING : Unable to resolve Financial Institution ID to universal identifier: '||TO_CHAR(M.ACTION_DT,'DD-MON-YY HH:MI:SS')||' : '||M.LIST_NTITY_TYPE_CD||' : '||M.LIST_NTITY_TX||' : '||M.LIST_SRC_CD
+                    ELSE M.LIST_NTITY_STAT_TX
+                END     AS   LIST_NTITY_STAT_TX     ,
+            M.INSTN_SEQ_ID,
+            M.ACTION_CD,
+            M.ACTION_DT,
+			M.DATA_DUMP_DT
+            
+
+        FROM 
+        final M
+        
+      ]]>
+    </Query>
+    <Field name="ProcessingBatch" type="STRING" column="PRCSNG_BATCH_NM" derivation="PROCESSING_BATCH"/>
+    <Field name="WatchListEntityStatusText" type="STRING" column="LIST_NTITY_STAT_TX"/>
+    <Field name="InstitutionSequenceIdentifier" type="INTEGER" column="INSTN_SEQ_ID"/>
+    <Field name="SubmissionDate" type="DATE" column="DATA_DUMP_DT"/>
+    <Field name="WatchListIdentifier" type="STRING" column="LIST_SRC_CD"/>
+    <Field name="WatchListEntityText" type="STRING" column="LIST_NTITY_TX"/>
+    <Field name="WatchListMatchType" type="STRING" column="LIST_NTITY_TYPE_CD"/>
+    <Field name="ActionType" type="STRING" column="ACTION_CD"/>
+   <Field name="ActionDate" type="DATE" column="ACTION_DT"/>
+</DataMap>

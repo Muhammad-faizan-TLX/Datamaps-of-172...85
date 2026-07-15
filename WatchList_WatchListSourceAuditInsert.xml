@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="WatchList" table="WATCH_LIST_SOURCE" businessKey="WatchListIdentifier" loadOperation="Append">
+    <Query>
+      <![CDATA[
+       /*
+      WorkFlow    : w_ph3000_Adjust_WL_WLS
+      Mapping Name: m_p0404_Adjust_WLS
+      Source(s)   : KDD_PRCSNG_BATCH_CONTROL,WATCH_LIST_SRC_AUDIT,WATCH_LIST_SOURCE
+      Mode        : INSERT
+      Target      : WATCH_LIST_SOURCE
+      Description: 
+      EXIST in WLS?            Code           Action
+      NO                        ADD            insert
+      NO                        UPD            insert
+      */
+      WITH LKP AS ( 
+ SELECT   
+                WLSA.LIST_SRC_CD  , -- Watch List Identifier
+                MAX(WLSA.CREATD_TS) AS DT 
+        FROM    WATCH_LIST_SRC_AUDIT WLSA
+                INNER JOIN KDD_PRCSNG_BATCH_CONTROL KPBC     ON 1 = 1
+                LEFT OUTER JOIN WATCH_LIST_SOURCE WLS        ON WLS.LIST_SRC_CD   = WLSA.LIST_SRC_CD
+        GROUP BY         WLSA.LIST_SRC_CD
+        )
+        
+, AuditTbl AS
+      ( -- Get all the records that are active from audit table. Order by created time
+        SELECT  WLSA.WATCH_LIST_SRC_AUDIT_SEQ_ID,  -- Unique identifier for watch list audit record
+                WLSA.LIST_SRC_CD  AS  WLSA_LIST_SRC_CD, -- Watch List Identifier
+                WLSA.LIST_SRC_NM,
+                WLSA.LIST_DESC_TX,
+                WLSA.LIST_SRC_TYPE_CD,
+                WLSA.LEVEL_NB,
+                WLSA.PUBLC_PRIVT_CD,
+                WLSA.CHG_TYPE_CD,
+                WLSA.CREATD_TS  AS WLSA_CREATD_TS,
+                WLSA.STATUS_CD,
+                WLSA.CREATR_ID,
+                WLS.LIST_SRC_CD WLS_LIST_SRC_CD,
+                KPBC.PRCSNG_BATCH_NM,
+                KPBC.DATA_DUMP_DT,
+				WLSA.BUS_DMN_LIST_TX,
+				WLSA.JRSDCN_CD,
+				WLSA.ORIG_DATA_DUMP_DT,
+				WLSA.ORIG_CREATR_ID
+        FROM    WATCH_LIST_SRC_AUDIT WLSA
+                INNER JOIN KDD_PRCSNG_BATCH_CONTROL KPBC     ON 1 = 1 
+                LEFT OUTER JOIN WATCH_LIST_SOURCE WLS        ON WLS.LIST_SRC_CD   = WLSA.LIST_SRC_CD
+                INNER  JOIN LKP LKP  ON LKP.LIST_SRC_CD =WLSA.LIST_SRC_CD
+                AND LKP.DT =WLSA.CREATD_TS
+        WHERE   WLSA.STATUS_CD in ( 'ACT','DAC') /* Change Status: Pick all active records */     
+        ORDER BY WLSA.LIST_SRC_CD, WLSA.CREATD_TS
+      )
+SELECT          AUDIT_TB1.WLSA_LIST_SRC_CD      AS  LIST_SRC_CD ,
+                AUDIT_TB1.LIST_SRC_NM       AS  LIST_SRC_NM ,
+                AUDIT_TB1.LIST_DESC_TX      AS  LIST_DESC_TX ,
+                AUDIT_TB1.LIST_SRC_TYPE_CD  AS  LIST_SRC_TYPE_CD ,
+                AUDIT_TB1.LEVEL_NB          AS  LEVEL_NB ,
+                AUDIT_TB1.PUBLC_PRIVT_CD    AS  PUBLC_PRIVT_CD ,
+                NULL                        AS  SRC_SYS_CD,
+                AUDIT_TB1.STATUS_CD         AS  STATUS_CD ,
+                SYSDATE                     AS  STATUS_TS ,
+                AUDIT_TB1.CREATR_ID         AS  CREATR_ID ,
+				BUS_DMN_LIST_TX AS BUS_DMN_LIST_TX,
+				JRSDCN_CD AS JRSDCN_CD,
+				ORIG_DATA_DUMP_DT AS ORIG_DATA_DUMP_DT,
+				ORIG_CREATR_ID AS ORIG_CREATR_ID
+FROM AuditTbl  AUDIT_TB1
+WHERE      AUDIT_TB1.WLS_LIST_SRC_CD  IS NULL 
+       AND AUDIT_TB1.CHG_TYPE_CD IN('ADD','UPD','DAC')        
+      ]]>
+    </Query>
+    <Field name="WatchListIdentifier" type="STRING" column="LIST_SRC_CD"/>
+    <Field name="WatchListName" type="STRING" column="LIST_SRC_NM"/>
+    <Field name="WatchListDescription" type="STRING" column="LIST_DESC_TX"/>
+    <Field name="WatchListType" type="STRING" column="LIST_SRC_TYPE_CD"/>
+    <Field name="DegreeofRisk" type="INTEGER" column="LEVEL_NB"/>
+    <Field name="PublicorPrivateCode" type="STRING"  column="PUBLC_PRIVT_CD"/>
+    <Field name="SourceSystem" type="STRING"  column="SRC_SYS_CD"/>
+    <Field name="ProcessingBatch" type="STRING" column="PRCSNG_BATCH_NM" derivation="PROCESSING_BATCH"/>
+    <Field name="SubmissionDate" type="DATE" column="DATA_DUMP_DT" derivation="PROCESSING_DATE"/>
+    <Field name="WatchListStatus" type="STRING" column="STATUS_CD"/>
+    <Field name="StatusTimestamp" type="DATE" column="STATUS_TS"/>
+    <Field name="CreatorIdentifier" type="INTEGER" column="CREATR_ID"/>
+	<Field name="BusinessDomains" type="STRING" column="BUS_DMN_LIST_TX"/>
+	<Field name="Jurisdiction" type="STRING" column="JRSDCN_CD"/>
+	<Field name="OriginalSubmissionDate" type="DATE" column="ORIG_DATA_DUMP_DT"/>
+    <Field name="OriginalCreatorID" type="INTEGER" column="ORIG_CREATR_ID"/>
+</DataMap>
+

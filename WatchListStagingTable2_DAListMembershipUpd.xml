@@ -1,0 +1,75 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="WatchListStagingTable2" table="WATCH_LIST_STAGE2" businessKey="WatchListMatchType,WatchListEntityText,WatchListIdentifier,SubmissionDate,EntityTableName,EntitySequenceIdentifier" loadOperation="Update">
+
+<Query>
+      <![CDATA[
+
+WITH MBRDERADDR AS
+(
+SELECT
+WLS2.LIST_NTITY_TYPE_CD,
+WLS2.LIST_NTITY_TX,
+WLS2.LIST_SRC_CD,
+WLS2.LIST_DESC_TX,
+WLS2.ACTION_CD,
+WLS2.ACTION_DT,
+WLS2.DATA_DUMP_DT,
+WLS2.NTITY_SEQ_ID,
+'DERIVED_ADDRESS' AS NTITY_TABLE_NM,
+WLS2.PRCSNG_BATCH_NM,
+CASE WHEN NTLM.DERVD_ADDR_SEQ_ID IS NOT NULL THEN 'Y'
+            ELSE 'N' END AS O_NTITY_MBRSHP_EXIST_FL
+FROM
+WATCH_LIST_STAGE2 WLS2
+LEFT OUTER JOIN DERIVED_ADDR_LIST_MEMBERSHIP NTLM ON
+   WLS2.NTITY_SEQ_ID = NTLM.DERVD_ADDR_SEQ_ID AND 
+   WLS2.LIST_SRC_CD = NTLM.LIST_SRC_CD AND 
+   WLS2.LIST_NTITY_TYPE_CD = NTLM.LIST_NTITY_TYPE_CD AND 
+   NTLM.LIST_RMVL_DT IS NULL
+JOIN KDD_PRCSNG_BATCH_CONTROL KPBC ON
+   WLS2.ACTION_DT = KPBC.DATA_DUMP_DT
+WHERE WLS2.NTITY_TAB_NM = 'DERIVED_ADDRESS'
+AND WLS2.ACTION_CD IN ('A','N','R')
+AND WLS2.LIST_NTITY_STAT_TX NOT LIKE 'ERROR%'
+AND WLS2.NTITY_SEQ_ID  IS NOT NULL
+)
+
+
+SELECT MDA.LIST_SRC_CD, 
+                  MDA.O_NTITY_MBRSHP_EXIST_FL NTITY_MBRSHP_EXIST_FL,
+                   (CASE WHEN (MDA.ACTION_CD = 'R' AND MDA.O_NTITY_MBRSHP_EXIST_FL = 'N')  
+                           THEN 'WARNING : Unable to retire missing list membership record:  '||TO_CHAR(MDA.ACTION_DT,'DD-MON-YY HH:MI:SS')||' : '||MDA.LIST_NTITY_TYPE_CD||' : '||MDA.LIST_NTITY_TX||' : '||MDA.LIST_SRC_CD
+                            WHEN (MDA.ACTION_CD = 'A' AND MDA.O_NTITY_MBRSHP_EXIST_FL = 'Y') 
+                            THEN 'WARNING : Unable to add already existing list membership record:  '||TO_CHAR(MDA.ACTION_DT,'DD-MON-YY HH:MI:SS')||' : '||MDA.LIST_NTITY_TYPE_CD||' : '||MDA.LIST_NTITY_TX||' : '||MDA.LIST_SRC_CD
+                            WHEN  (MDA.ACTION_CD = 'N' AND MDA.O_NTITY_MBRSHP_EXIST_FL = 'N')
+                            THEN 'WARNING : List membership record expected but not found:  '||TO_CHAR(MDA.ACTION_DT,'DD-MON-YY HH:MI:SS')||' : '||MDA.LIST_NTITY_TYPE_CD||' : '||MDA.LIST_NTITY_TX||' : '||MDA.LIST_SRC_CD
+                            ELSE 'GOOD' END) AS LIST_NTITY_STAT_TX,
+                   CASE WHEN (MDA.ACTION_CD = 'R' AND MDA.O_NTITY_MBRSHP_EXIST_FL = 'N' ) THEN -5
+                            ELSE NULL END AS LIST_RISK_NB,
+                  MDA.LIST_NTITY_TYPE_CD,
+                 MDA.LIST_NTITY_TX,                
+                 CASE WHEN (MDA.ACTION_CD = 'N' AND MDA.O_NTITY_MBRSHP_EXIST_FL = 'N') THEN 'A' 
+                            WHEN (MDA.ACTION_CD = 'R' AND MDA.O_NTITY_MBRSHP_EXIST_FL = 'N') THEN 'N' 
+                            WHEN (MDA.ACTION_CD = 'A' AND MDA.O_NTITY_MBRSHP_EXIST_FL = 'Y') THEN 'N'
+                            ELSE MDA.ACTION_CD END AS ACTION_CD,
+                 MDA.NTITY_TABLE_NM NTITY_TAB_NM,
+                 MDA.NTITY_SEQ_ID,
+                 MDA.DATA_DUMP_DT				 
+FROM MBRDERADDR MDA
+
+
+   ]]>
+     </Query>
+    <Field name="WatchListIdentifier" type="STRING" column="LIST_SRC_CD"/>
+    <Field name="EntityMembershipExistFlag" type="STRING" column="NTITY_MBRSHP_EXIST_FL"/>
+    <Field name="WatchListEntityStatusText" type="STRING" column="LIST_NTITY_STAT_TX"/>
+    <Field name="WatchListRisk" type="INTEGER" column="LIST_RISK_NB" default="0"/>
+    <Field name="WatchListMatchType" type="STRING" column="LIST_NTITY_TYPE_CD"/>
+    <Field name="WatchListEntityText" type="STRING" column="LIST_NTITY_TX"/>
+    <Field name="ActionType" type="STRING" column="ACTION_CD"/>
+    <Field name="EntityTableName" type="STRING" column="NTITY_TAB_NM"/>
+    <Field name="EntitySequenceIdentifier" type="INTEGER" column="NTITY_SEQ_ID"/>
+    <Field name="SubmissionDate" type="DATE" column="DATA_DUMP_DT"/>
+    <Field name="ProcessingBatch" type="STRING" column="PRCSNG_BATCH_NM" derivation="PROCESSING_BATCH"/>
+	
+</DataMap>

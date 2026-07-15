@@ -1,0 +1,23 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="WatchListEntry" table="WATCH_LIST" businessKey="EntityIdentifierType,EntityIdentifier,WatchListIdentifier,SubmissionDate" loadOperation="Overwrite" sourceTable="STG_WATCHLIST_MEMBER_ENTRY">
+    <Field name="EntityIdentifierType" type="STRING" length="20" column="LIST_NTITY_TYPE_CD" DIS="true" requirement="M" domain="PN|BN|NM|PNA|BNA|NMA|XA|BIC|CC|CHU|CO|CHP|DL|FED|GM|GP|LE|MC|ND|NR|PP|SS|AR|TX|CNT|CTY|CU|GL|IA|PST|ST|AD|CDL|DTC|EPN|KID|CBI|CSN|BLZ|IBAN|ABLZ|BCHH|BSB|CPAP|HEBIC|IDIC|IFSC|NSC|PNCC|RCBIC|SDIC|Swiss BC|Swiss SIC|UKDSC|OTF|OT|DUNS|EMPL|DPOB|GS1G|PROP|NIDN" sourceColumn="V_WATCHLIST_MEMBER_TYPE"/>
+    <Field name="EntityIdentifier" type="STRING" length="2000" column="LIST_NTITY_TX" DIS="true" requirement="M" sourceColumn="V_WATCHLIST_MEMBER_ID"/>
+    <Field name="WatchListIdentifier" type="STRING" length="3" column="LIST_SRC_CD" DIS="true" requirement="M" sourceColumn="V_WATCHLIST_ID"/>
+    <Field name="WatchListEntryDescriptionText" type="STRING" length="255" column="LIST_DESC_TX" DIS="true" requirement="O" sourceColumn="V_WATCH_LIST_ENTRY_DESC"/>
+    <Field name="ReasonAdded" type="STRING" length="25" column="ADD_REASN_CD" DIS="true" requirement="O" sourceColumn="V_WATCH_LIST_REASON_CD"/>
+    <Field name="Source" type="STRING" length="25" column="SRC_SYS_CD" DIS="true" requirement="O" sourceColumn="V_WATCH_LIST_SOURCE_CD" sourceCodeset="FSDF_SRC_SYS_CD"/>
+    <Field name="BusinessCluster" type="STRING" length="25" column="BUS_CLSTR_CD" DIS="true" requirement="O" sourceColumn="V_BUSINESS_CLUSTER"/>
+    <Field name="BusinessDomains" type="STRING" length="65" column="BUS_DMN_LIST_TX" DIS="true" requirement="O" sourceColumn="V_BUSINESS_DOMAIN"/>
+    <Field name="Jurisdiction" type="STRING" length="4" column="JRSDCN_CD" DIS="true" requirement="O" sourceColumn="V_DATA_JURISDICTION"/>
+    <Field name="ProcessingBatch" type="STRING" column="PRCSNG_BATCH_NM" derivation="PROCESSING_BATCH"/>
+    <Field name="SubmissionDate" type="DATE" column="DATA_DUMP_DT" derivation="PROCESSING_DATE"/>
+    <Field name="WatchListEntryStatus" type="STRING" column="STATUS_CD" default="ACT" derivation="CONSTANT"/>
+    <Field name="StatusTimestamp" type="DATE" column="STATUS_TS" derivation="PROCESSING_DATE"/>
+    <Field name="CreatorIdentifier" type="INTEGER" column="CREATR_ID" default="1" derivation="CONSTANT"/>
+	<Field name="OriginalSubmissionDate" type="DATE" column="ORIG_DATA_DUMP_DT" derivation="PROCESSING_DATE"/>
+    <Field name="OriginalCreatorID" type="INTEGER" column="ORIG_CREATR_ID" default="1" derivation="CONSTANT"/>
+    <Field name="EntityIdentifier1Text" type="STRING" column="LIST_NTITY_1_TX"/>
+    <Field name="EntityIdentifier2Text" type="STRING" column="LIST_NTITY_2_TX"/>
+    <Field name="EntityIdentifier3Text" type="STRING" column="LIST_NTITY_3_TX"/>
+    <Field name="EntityIdentifier4Text" type="STRING" column="LIST_NTITY_4_TX"/>
+</DataMap>

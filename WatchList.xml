@@ -1,0 +1,19 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="WatchList" table="WATCH_LIST_SOURCE" businessKey="WatchListIdentifier" loadOperation="Overwrite" sourceTable="STG_WATCHLIST_MASTER">
+    <Field name="WatchListIdentifier" type="STRING" length="3" column="LIST_SRC_CD" DIS="true" requirement="M" sourceColumn="V_WATCH_LIST_ID"/>
+    <Field name="WatchListName" type="STRING" length="50" column="LIST_SRC_NM" DIS="true" requirement="M" sourceColumn="V_WATCH_LIST_NAME"/>
+    <Field name="WatchListDescription" type="STRING" length="255" column="LIST_DESC_TX" DIS="true" requirement="O" sourceColumn="V_WATCH_LIST_DESC"/>
+    <Field name="WatchListType" type="STRING" length="3" column="LIST_SRC_TYPE_CD" DIS="true" requirement="M" domain="XMT|TRS|RSK" sourceColumn="V_WATCH_LIST_TYPE"/>
+    <Field name="DegreeofRisk" type="INTEGER" length="3" column="LEVEL_NB" DIS="true" requirement="M" default="0" sourceColumn="N_WATCH_LIST_DEGREE_OF_RISK"/>
+    <Field name="PublicorPrivateCode" type="STRING" length="3" column="PUBLC_PRIVT_CD" DIS="true" requirement="O" domain="PUB|PVT" sourceColumn="V_WATCH_LIST_PUB_PVT_CODE"/>
+    <Field name="SourceSystem" type="STRING" length="3" column="SRC_SYS_CD" DIS="true" requirement="O" sourceColumn="V_DATA_ORIGIN" sourceCodeset="FSDF_SRC_SYS_CD"/>
+    <Field name="BusinessDomains" type="STRING" length="65" column="BUS_DMN_LIST_TX" DIS="true" requirement="O" sourceColumn="V_BUSINESS_DOMAIN"/>
+    <Field name="Jurisdiction" type="STRING" length="4" column="JRSDCN_CD" DIS="true" requirement="O" sourceColumn="V_DATA_JURISDICTION"/>
+    <Field name="ProcessingBatch" type="STRING" column="PRCSNG_BATCH_NM" derivation="PROCESSING_BATCH"/>
+    <Field name="SubmissionDate" type="DATE" column="DATA_DUMP_DT" derivation="PROCESSING_DATE"/>
+	<Field name="OriginalSubmissionDate" type="DATE" column="ORIG_DATA_DUMP_DT" derivation="PROCESSING_DATE"/>
+    <Field name="OriginalCreatorID" type="INTEGER" column="ORIG_CREATR_ID" default="1" derivation="CONSTANT"/>
+    <Field name="WatchListStatus" type="STRING" column="STATUS_CD" default="ACT" derivation="CONSTANT"/>
+    <Field name="StatusTimestamp" type="DATE" column="STATUS_TS" derivation="PROCESSING_DATE"/>
+    <Field name="CreatorIdentifier" type="INTEGER" column="CREATR_ID" default="1" derivation="CONSTANT"/>
+</DataMap>

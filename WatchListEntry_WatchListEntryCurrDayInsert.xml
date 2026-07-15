@@ -1,0 +1,273 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="WatchListEntry" table="WATCH_LIST" businessKey="EntityIdentifierType,EntityIdentifier,WatchListIdentifier,SubmissionDate" loadOperation="InsertOrUpdate">
+    <Query>
+      <![CDATA[
+      /*
+      WorkFlow    : w_ph3000_Adjust_WL_WLS
+      Mapping Name: m_p0403_load_wl_from_wlp
+      Source(s)   : WATCH_LIST_AUDIT,WATCH_LIST,KDD_PRCSNG_BATCH_CONTROL
+      Mode        : INSERT
+      Target      : WATCH_LIST
+      Description: 
+      If there were no records loaded into watch list from source files for the day, create the current day watch list records from the previous day.
+      */
+      
+	   WITH PREVWATCHLIST AS
+      ( -- Get all records from prev_watch_list table. Also determine whether or not current day watch_list records exist
+        SELECT    PWL.LIST_NTITY_TYPE_CD,
+                  PWL.LIST_NTITY_TX,
+                  PWL.LIST_SRC_CD,
+                  PWL.LIST_DESC_TX,
+                  PWL.STATUS_CD,
+                  PWL.STATUS_TS,
+                  PWL.CREATR_ID,
+                  PWL.LIST_NTITY_1_TX,
+                  PWL.LIST_NTITY_2_TX,
+                  PWL.LIST_NTITY_3_TX,
+                  PWL.LIST_NTITY_4_TX,
+                  K.CLNDR_DT          AS YESTERDAY_DT,
+                  PWL.PRCSNG_BATCH_NM AS PWL_PRCSNG_BATCH_NM,
+                  KPBC.DATA_DUMP_DT,
+                  KPBC.PRCSNG_BATCH_NM KPBC_PRCSNG_BATCH_NM,
+                  CASE WHEN WL_COUNT > 0 THEN 'Y' ELSE NULL END AS WLEXISTS
+        FROM      PREVIOUS_WATCH_LIST PWL
+                  INNER JOIN KDD_PRCSNG_BATCH_CONTROL KPBC  ON 1=1
+                  LEFT OUTER JOIN ( -- Determine whether or not current day watch_list records exist
+                                  SELECT COUNT(1) AS WL_COUNT 
+                                  FROM   WATCH_LIST WL,KDD_PRCSNG_BATCH_CONTROL KPBC2    
+                                  WHERE  F_TRUNC_DATE(WL.DATA_DUMP_DT,'DD')    = KPBC2.DATA_DUMP_DT AND
+                                         WL.PRCSNG_BATCH_NM = KPBC2.PRCSNG_BATCH_NM  AND
+										 ROWNUM<2
+                                 ) WLE  ON 1=1
+                LEFT OUTER JOIN (
+                                  SELECT KC.CLNDR_DT
+                                  FROM   KDD_CAL KC
+                                  WHERE  KC.BUS_DAY_AGE = 1 AND
+                                         KC.CLNDR_NM    = 'SYSCAL' AND
+                                         KC.BUS_DAY_FL  = 'Y'
+                                ) K ON 1=1
+      )
+      ,PREVWATCHLIST1 as(
+      select      ALL_PWL.CREATR_ID             AS  CREATR_ID,
+                  ALL_PWL.DATA_DUMP_DT          AS  DATA_DUMP_DT,
+                  ALL_PWL.LIST_DESC_TX          AS LIST_DESC_TX,
+                  ALL_PWL.LIST_NTITY_1_TX       AS  LIST_NTITY_1_TX,
+                  ALL_PWL.LIST_NTITY_2_TX       AS  LIST_NTITY_2_TX,
+                  ALL_PWL.LIST_NTITY_3_TX       AS  LIST_NTITY_3_TX,
+                  ALL_PWL.LIST_NTITY_4_TX       AS  LIST_NTITY_4_TX,
+                  ALL_PWL.LIST_NTITY_TX         AS  LIST_NTITY_TX,
+                  ALL_PWL.LIST_NTITY_TYPE_CD    AS LIST_NTITY_TYPE_CD,
+                  ALL_PWL.LIST_SRC_CD           AS LIST_SRC_CD,
+                  ALL_PWL.KPBC_PRCSNG_BATCH_NM  AS  PRCSNG_BATCH_NM,
+                  ALL_PWL.STATUS_CD             AS  STATUS_CD,
+                  ALL_PWL.STATUS_TS             AS  STATUS_TS
+      FROM        PREVWATCHLIST ALL_PWL
+      WHERE       ALL_PWL.WLEXISTS IS NULL 
+      ) 
+,LKP as (
+	SELECT  WLA.NTITY_TYPE_CD,WLA.NTITY_TX,WLA.LIST_SRC_CD  ,max(WLA.CREATD_TS) dt
+
+       FROM      WATCH_LIST_AUDIT WLA
+                INNER JOIN KDD_PRCSNG_BATCH_CONTROL KPBC ON 1=1 
+                LEFT OUTER JOIN WATCH_LIST WL ON WLA.NTITY_TX      = WL.LIST_NTITY_TX AND 
+                                                 WLA.LIST_SRC_CD   = WL.LIST_SRC_CD AND 
+                                                 WLA.NTITY_TYPE_CD = WL.LIST_NTITY_TYPE_CD AND 
+                                                 WL.DATA_DUMP_DT   = KPBC.DATA_DUMP_DT
+	Group by   WLA.NTITY_TYPE_CD,WLA.NTITY_TX,WLA.LIST_SRC_CD     
+      )       
+      ,MainQuery AS (  /* WorkFlow : w_ph3000_Adjust_WL_WLS / Mapping : m_p0405_Adjust_WL / Table : WATCH_LIST   / Operation : INSERT  */
+      -- Start with the audit table. Get all the records that are active. Order by created time and reviewed time.
+      SELECT  WLA.WATCH_LIST_AUDIT_SEQ_ID, 
+              WLA.NTITY_TYPE_CD, 
+              WLA.NTITY_TX, 
+              WLA.LIST_SRC_CD, 
+              WLA.LIST_DESC_TX, 
+              WLA.CHG_TYPE_CD,
+              WLA.CREATD_TS            AS  WLA_CREATD_TS, 
+              WLA.CREATR_ID, 
+              WLA.LIST_NTITY_1_TX,
+              WLA.LIST_NTITY_2_TX,
+              WLA.LIST_NTITY_3_TX,
+              WLA.LIST_NTITY_4_TX,
+			  WLA.BUS_DMN_LIST_TX,
+			  WLA.JRSDCN_CD,
+			  WLA.ORIG_DATA_DUMP_DT,
+			  WLA.ORIG_CREATR_ID,
+              KPBC.PRCSNG_BATCH_NM, 
+              KPBC.DATA_DUMP_DT, 
+              WL.LIST_NTITY_TX AS WL_LIST_NTITY_TX,
+			  WLA.STATUS_CD
+      FROM WATCH_LIST_AUDIT WLA INNER JOIN KDD_PRCSNG_BATCH_CONTROL KPBC ON 1=1
+      LEFT OUTER JOIN WATCH_LIST WL ON  WLA.NTITY_TX = WL.LIST_NTITY_TX
+                                    AND WLA.LIST_SRC_CD = WL.LIST_SRC_CD
+                                    AND WLA.NTITY_TYPE_CD = WL.LIST_NTITY_TYPE_CD
+                                    AND WL.DATA_DUMP_DT = KPBC.DATA_DUMP_DT
+     INNER JOIN LKP on  WLA.NTITY_TYPE_CD=LKP.NTITY_TYPE_CD
+                    AND WLA.NTITY_TX= LKP.NTITY_TX
+                    AND WLA.LIST_SRC_CD=LKP.LIST_SRC_CD
+                    AND WLA.CREATD_TS  =LKP.dt 
+      WHERE WLA.STATUS_CD IN ( 'ACT','DAC')
+      ORDER BY  WLA.NTITY_TYPE_CD, 
+                WLA.NTITY_TX, 
+                WLA.LIST_SRC_CD,
+                WLA.CREATD_TS,
+                WLA.REVWD_TS
+      )          
+     
+      ,WatchList2 AS(
+            SELECT      DATA_DUMP_DT ,
+                  NTITY_TYPE_CD AS  LIST_NTITY_TYPE_CD,
+                  NTITY_TX      AS  LIST_NTITY_TX ,
+                  LIST_SRC_CD ,
+                  PRCSNG_BATCH_NM ,
+                  LIST_DESC_TX ,
+                  STATUS_CD   AS STATUS_CD ,
+                  SYSDATE    AS STATUS_TS ,
+                  CREATR_ID ,
+                  LIST_NTITY_1_TX ,
+                  LIST_NTITY_2_TX ,
+                  LIST_NTITY_3_TX ,
+                  LIST_NTITY_4_TX,
+				  BUS_DMN_LIST_TX,
+				  JRSDCN_CD,
+				  ORIG_DATA_DUMP_DT,
+				  ORIG_CREATR_ID
+      FROM        MainQuery WATCHLISTAUDIT
+      WHERE       WATCHLISTAUDIT.CHG_TYPE_CD in( 'ADD','DAC') AND
+                  WATCHLISTAUDIT.WL_LIST_NTITY_TX IS NULL 
+      )
+	  
+	,WATCHLISTAUDIT3 AS(
+       /* WorkFlow : w_ph3000_Adjust_WL_WLS / Mapping : m_p0405_Adjust_WL / Table : WATCH_LIST   / Operation : INSERT  */
+      --Get all of the records that are in WATCH_LIST_AUDIT but not WATCH_lIST that are Pending and Add them to WATCH_LIST. This only picks up ADD records.
+      SELECT    WLA.NTITY_TYPE_CD       AS  LIST_NTITY_TYPE_CD,
+                WLA.NTITY_TX            AS  LIST_NTITY_TX,
+                WLA.LIST_SRC_CD         AS  LIST_SRC_CD,
+                WLA.LIST_DESC_TX        AS  LIST_DESC_TX,
+                --WLA.STATUS_CD           AS  STATUS_CD,
+                WLA.CREATR_ID           AS  CREATR_ID,
+                WLA.LIST_NTITY_1_TX     AS  LIST_NTITY_1_TX, 
+                WLA.LIST_NTITY_2_TX     AS  LIST_NTITY_2_TX,
+                WLA.LIST_NTITY_3_TX     AS  LIST_NTITY_3_TX,
+                WLA.LIST_NTITY_4_TX     AS  LIST_NTITY_4_TX,
+                KPBC.PRCSNG_BATCH_NM    AS  PRCSNG_BATCH_NM,
+                KPBC.DATA_DUMP_DT       AS  DATA_DUMP_DT,
+                CURRENT_TIMESTAMP       AS STATUS_TS,
+				WLA.BUS_DMN_LIST_TX,
+				WLA.JRSDCN_CD,
+                WLA.CREATD_TS ,
+                WLA.CHG_TYPE_CD	,
+                WLA.STATUS_CD ,
+				WLA.ORIG_DATA_DUMP_DT,
+			    WLA.ORIG_CREATR_ID
+                --WL.STATUS_CD 
+
+      FROM      WATCH_LIST_AUDIT WLA
+                INNER JOIN KDD_PRCSNG_BATCH_CONTROL KPBC ON 1=1 
+                LEFT OUTER JOIN WATCH_LIST WL ON WLA.NTITY_TX      = WL.LIST_NTITY_TX AND 
+                                                 WLA.LIST_SRC_CD   = WL.LIST_SRC_CD AND 
+                                                 WLA.NTITY_TYPE_CD = WL.LIST_NTITY_TYPE_CD AND 
+                                                 WL.DATA_DUMP_DT   = KPBC.DATA_DUMP_DT  
+                                           INNER JOIN LKP on  WLA.NTITY_TYPE_CD=LKP.NTITY_TYPE_CD
+                                           and WLA.NTITY_TX= LKP.NTITY_TX
+                                           and WLA.LIST_SRC_CD=LKP.LIST_SRC_CD
+                                           and WLA.CREATD_TS  =LKP.dt  
+                                     where   WLA.STATUS_CD      = 'PND'  
+					 and WLA.CHG_TYPE_CD = 'ADD'  
+					 and wl.LIST_NTITY_TX is null
+      )
+	  
+      ,UNN AS (
+        (SELECT DATA_DUMP_DT ,
+                LIST_NTITY_TYPE_CD ,
+                LIST_NTITY_TX ,
+                LIST_SRC_CD
+        FROM    PREVWATCHLIST1
+        )
+      UNION
+        (SELECT DATA_DUMP_DT ,
+                LIST_NTITY_TYPE_CD ,
+                LIST_NTITY_TX ,
+                LIST_SRC_CD
+        FROM    WATCHLIST2
+        )
+		UNION
+        (SELECT DATA_DUMP_DT ,
+                LIST_NTITY_TYPE_CD ,
+                LIST_NTITY_TX ,
+                LIST_SRC_CD 
+        FROM    WATCHLISTAUDIT3
+        )
+       ) 
+        
+        SELECT  UNN.DATA_DUMP_DT        AS  DATA_DUMP_DT,
+                UNN.LIST_NTITY_TYPE_CD  AS  LIST_NTITY_TYPE_CD,
+                UNN.LIST_NTITY_TX       AS  LIST_NTITY_TX,
+                UNN.LIST_SRC_CD         AS  LIST_SRC_CD,
+               -- PRCSNG_BATCH_NM     AS  PRCSNG_BATCH_NM,
+                CASE WHEN WLA1.NTITY_TX IS NOT NULL THEN  WLA1.LIST_DESC_TX
+                     ELSE PREVWATCHLIST1.LIST_DESC_TX
+                END AS  LIST_DESC_TX,
+                CASE WHEN WLA1.NTITY_TX IS NOT NULL THEN  WLA1.STATUS_CD
+                     ELSE PREVWATCHLIST1.STATUS_CD
+                END AS  STATUS_CD,
+                CASE WHEN WLA1.NTITY_TX IS NOT NULL THEN  LKP.dt
+                     ELSE PREVWATCHLIST1.STATUS_TS
+                END AS  STATUS_TS,
+                CASE WHEN WLA1.NTITY_TX IS NOT NULL THEN  WLA1.CREATR_ID
+                     ELSE PREVWATCHLIST1.CREATR_ID
+                END AS  CREATR_ID,
+                CASE WHEN WLA1.NTITY_TX IS NOT NULL THEN  WLA1.LIST_NTITY_1_TX
+                     ELSE PREVWATCHLIST1.LIST_NTITY_1_TX
+                END AS  LIST_NTITY_1_TX,
+                CASE WHEN WLA1.NTITY_TX IS NOT NULL THEN  WLA1.LIST_NTITY_2_TX
+                     ELSE PREVWATCHLIST1.LIST_NTITY_2_TX
+                END AS  LIST_NTITY_2_TX,
+                CASE WHEN WLA1.NTITY_TX IS NOT NULL THEN  WLA1.LIST_NTITY_3_TX
+                     ELSE PREVWATCHLIST1.LIST_NTITY_3_TX
+                END AS  LIST_NTITY_3_TX,
+                CASE WHEN WLA1.NTITY_TX IS NOT NULL THEN  WLA1.LIST_NTITY_4_TX
+                     ELSE PREVWATCHLIST1.LIST_NTITY_4_TX
+                END AS  LIST_NTITY_4_TX,
+
+--Added for Bug 22929792
+				CASE WHEN WLA1.BUS_DMN_LIST_TX IS NULL THEN  WLS.BUS_DMN_LIST_TX  ELSE WLA1.BUS_DMN_LIST_TX END AS BUS_DMN_LIST_TX,
+                CASE WHEN WLA1.JRSDCN_CD IS NULL THEN WLS.JRSDCN_CD ELSE WLA1.JRSDCN_CD END AS JRSDCN_CD,        
+				CASE WHEN WLA1.ORIG_DATA_DUMP_DT IS NULL THEN WLS.ORIG_DATA_DUMP_DT ELSE WLA1.ORIG_DATA_DUMP_DT END AS ORIG_DATA_DUMP_DT,
+                CASE WHEN WLA1.ORIG_CREATR_ID IS NULL THEN  WLS.ORIG_CREATR_ID ELSE WLA1.ORIG_CREATR_ID END AS ORIG_CREATR_ID
+         FROM   UNN 
+         LEFT OUTER JOIN LKP ON UNN.LIST_NTITY_TYPE_CD = LKP.NTITY_TYPE_CD
+                                AND UNN.LIST_NTITY_TX = LKP.NTITY_TX 
+                                AND UNN.LIST_SRC_CD = LKP.LIST_SRC_CD
+         LEFT OUTER JOIN PREVWATCHLIST1 ON UNN.LIST_NTITY_TYPE_CD = PREVWATCHLIST1.LIST_NTITY_TYPE_CD
+                                AND UNN.LIST_NTITY_TX = PREVWATCHLIST1.LIST_NTITY_TX 
+                                AND UNN.LIST_SRC_CD = PREVWATCHLIST1.LIST_SRC_CD
+         LEFT OUTER JOIN WATCH_LIST_AUDIT WLA1 ON WLA1.NTITY_TYPE_CD = LKP.NTITY_TYPE_CD
+                                AND WLA1.NTITY_TX = LKP.NTITY_TX
+                                AND WLA1.LIST_SRC_CD = LKP.LIST_SRC_CD
+                                AND WLA1.Creatd_Ts = LKP.dt
+
+--Added for Bug 22929792 
+LEFT OUTER JOIN WATCH_LIST_Source WLS
+                                on WLS.LIST_SRC_CD = UNN.LIST_SRC_CD
+      
+      ]]>
+    </Query>
+    <Field name="EntityIdentifierType" type="STRING" column="LIST_NTITY_TYPE_CD"/>
+    <Field name="EntityIdentifier" type="STRING" column="LIST_NTITY_TX"/>
+    <Field name="WatchListIdentifier" type="STRING" column="LIST_SRC_CD"/>
+    <Field name="WatchListEntryDescriptionText" type="STRING"   column="LIST_DESC_TX"/>
+    <Field name="ProcessingBatch" type="STRING" column="PRCSNG_BATCH_NM" derivation="PROCESSING_BATCH"/>
+    <Field name="SubmissionDate" type="DATE" column="DATA_DUMP_DT" />
+    <Field name="WatchListStatus" type="STRING" column="STATUS_CD"/>
+    <Field name="StatusTimestamp" type="DATE" column="STATUS_TS"/>
+    <Field name="CreatorIdentifier" type="INTEGER" column="CREATR_ID"/>
+    <Field name="EntityIdentifier1Text" type="STRING" column="LIST_NTITY_1_TX"/>
+    <Field name="EntityIdentifier2Text" type="STRING" column="LIST_NTITY_2_TX"/>
+    <Field name="EntityIdentifier3Text" type="STRING" column="LIST_NTITY_3_TX"/>
+    <Field name="EntityIdentifier4Text" type="STRING" column="LIST_NTITY_4_TX"/>
+	<Field name="BusinessDomains" type="STRING" column="BUS_DMN_LIST_TX"/>
+	<Field name="Jurisdiction" type="STRING" column="JRSDCN_CD"/>
+	<Field name="OriginalSubmissionDate" type="DATE" column="ORIG_DATA_DUMP_DT"/>
+    <Field name="OriginalCreatorID" type="INTEGER" column="ORIG_CREATR_ID"/>
+</DataMap>
