@@ -1,0 +1,64 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="Account" table="ACCT" businessKey="AccountIdentifier" loadOperation="Update">
+<Query>
+<![CDATA[
+/*
+Source(s):Watch_list_stage2
+Target:Acct
+Mode:Update
+Load Operation Type:Update
+Description:Updates a Accts list risk and effective risk for current day.This mapping needs to be run after mapping 421b.
+*/
+
+WITH MAIN_QRY AS
+(
+SELECT
+     WLS2.LIST_NTITY_TYPE_CD,
+     WLS2.LIST_NTITY_TX,
+     WLS2.LIST_SRC_CD,
+     WLS2.DATA_DUMP_DT,
+     WLS2.NTITY_INTRL_ID,
+     WLS2.NTITY_SEQ_ID,
+     WLS2.LIST_RISK_NB,
+     WLS2.FUZZY_MTCHD_NM,
+     WLS2.NTITY_TAB_NM,
+     WLS2.LIST_MATCH_SRC_CD,
+     WLS2.LIST_MATCH_TYPE_CD,
+     WLS2.LIST_MATCH_TX,
+     COALESCE(LIST_RISK_NB,0,LIST_RISK_NB) O_RECORD_RISK_NB,
+     CASE WHEN COALESCE(LIST_RISK_NB,0,LIST_RISK_NB) = 0
+          THEN NULL
+          ELSE 'ACCT'
+     END O_ACCT_EFCTV_RISK_FACTR_TX,
+     RANK() OVER (PARTITION BY WLS2.NTITY_INTRL_ID,WLS2.NTITY_SEQ_ID ORDER BY COALESCE(LIST_RISK_NB,0)) RNK,
+     ROW_NUMBER() OVER (PARTITION BY WLS2.NTITY_INTRL_ID,WLS2.NTITY_SEQ_ID ORDER BY COALESCE(LIST_RISK_NB,0)) DUP
+FROM
+     WATCH_LIST_STAGE2 WLS2 
+     INNER JOIN KDD_PRCSNG_BATCH_CONTROL KPBC ON WLS2.ACTION_DT = KPBC.DATA_DUMP_DT
+WHERE
+     WLS2.LIST_NTITY_STAT_TX NOT LIKE 'ERROR%'
+     AND WLS2.ACTION_CD IN ('A','N','R')
+     /*EXCLUDE ENTRIES HAVING NO CORRESPONDING ENTITY*/
+     AND WLS2.NTITY_TAB_NM = 'ACCT' and WLS2.ACTION_CD<>'R'
+     AND (WLS2.NTITY_INTRL_ID IS NOT NULL OR WLS2.NTITY_SEQ_ID IS NOT NULL)
+)
+SELECT
+     NTITY_INTRL_ID ACCT_INTRL_ID,
+     LIST_RISK_NB ACCT_LIST_RISK_NB,
+     LIST_MATCH_SRC_CD ACCT_LIST_SRC_CD,
+     LIST_MATCH_TYPE_CD ACCT_MATCH_TYPE_CD,
+     LIST_MATCH_TX ACCT_MATCH_TX,
+     O_RECORD_RISK_NB ACCT_EFCTV_RISK_NB,
+     O_ACCT_EFCTV_RISK_FACTR_TX ACCT_EFCTV_RISK_FACTR_TX
+FROM MAIN_QRY M
+WHERE M.DUP=1
+]]>
+</Query>  
+    <Field name="AccountIdentifier" type="STRING" length="50" column="ACCT_INTRL_ID"/>
+    <Field name="WatchListRisk" type="INTEGER" column="ACCT_LIST_RISK_NB"/>
+    <Field name="WatchListIdentifier" type="STRING" column="ACCT_LIST_SRC_CD"/>
+    <Field name="WatchListMatchType" type="STRING" column="ACCT_MATCH_TYPE_CD"/>
+    <Field name="WatchListMatchText" type="STRING" column="ACCT_MATCH_TX"/>
+    <Field name="AccountEffectiveRisk" type="INTEGER" length="50" column="ACCT_EFCTV_RISK_NB" />   
+    <Field name="AccountEffectiveRiskFactor" type="STRING" column="ACCT_EFCTV_RISK_FACTR_TX"/> 
+</DataMap>

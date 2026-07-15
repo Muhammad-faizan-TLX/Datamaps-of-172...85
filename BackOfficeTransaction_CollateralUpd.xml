@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="BackOfficeTransaction" table="BACK_OFFICE_TRXN" businessKey="MantasBackOfficeTransactionIdentifier" loadOperation="Update" partition="MONTHLY">
+<Query>
+<![CDATA[
+
+WITH PRD_CLTRL_PT AS  
+(
+SELECT 
+       B.BO_TRXN_SEQ_ID,
+(CASE  
+      WHEN PRDCT_CLTRL_PT IS NULL THEN NULL
+      WHEN PRDCT_CLTRL_PT  > 0 THEN PRDCT_CLTRL_PT
+      ELSE -1
+      END
+     ) PRD_CLTRL_PT,
+     B.NOTNL_CRNCY_AM,
+     B.PYMNT_CRNCY_CD,
+     B.RCVD_CRNCY_CD
+     
+FROM BACK_OFFICE_TRXN  B
+INNER JOIN KDD_PRCSNG_BATCH_CONTROL KPBC
+ON KPBC.DATA_DUMP_DT = B.DATA_DUMP_DT
+LEFT JOIN PRDCT_CLTRL P
+ON ASSET_SUB_CD = B.ASSET_SUB_CLASS_CD
+AND ASSET_SUB_SUB_CD = B.ASSET_SUB_SUB_CLASS_CD
+), 
+
+
+CRNCY_CLTRL_PT AS
+(
+SELECT
+      (CASE WHEN MAX(C.CRNCY_CLTRL_PT) IS NULL THEN 100 ELSE MAX(C.CRNCY_CLTRL_PT) END) CRNCY_CLTRL_PT,
+      PT.BO_TRXN_SEQ_ID
+FROM CRNCY_CLTRL C
+INNER JOIN PRD_CLTRL_PT PT
+ON C.CRNCY_CD IN (PT.PYMNT_CRNCY_CD,PT.RCVD_CRNCY_CD)
+WHERE PT.PRD_CLTRL_PT = -1
+GROUP BY PT.BO_TRXN_SEQ_ID
+)
+
+SELECT 
+PT.BO_TRXN_SEQ_ID,
+COALESCE(CRNCY_CLTRL_PT,PRD_CLTRL_PT) CLTRL_PT,
+(PT.NOTNL_CRNCY_AM * COALESCE(CRNCY_CLTRL_PT,PRD_CLTRL_PT))/100 AS  CLTRL_VAL_AM
+
+
+FROM PRD_CLTRL_PT PT
+LEFT JOIN CRNCY_CLTRL_PT C ON PT.BO_TRXN_SEQ_ID = C.BO_TRXN_SEQ_ID
+WHERE PT.PRD_CLTRL_PT IS NOT NULL
+      
+      
+      
+     
+
+]]>
+</Query> 
+
+<Field  name="MantasBackOfficeTransactionIdentifier"  type="INTEGER" column="BO_TRXN_SEQ_ID"/>
+<Field  name="CollateralPercentage"  type="INTEGER" column="CLTRL_PT" />
+<Field  name="CollateralValue"  type="REAL" column="CLTRL_VAL_AM" />
+</DataMap>

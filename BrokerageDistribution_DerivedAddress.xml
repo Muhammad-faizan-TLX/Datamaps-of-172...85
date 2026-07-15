@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8" ?> 
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="TradeFinanceBrokerageDistribution" table="TRADE_FIN_BRKRGE_DISTR" businessKey="TradeFinanceBrokerageIdentifier,BrokerIdentifier" loadOperation="Update">
+<Query>
+ <![CDATA[       
+    SELECT  
+	TFBDS.TRD_FIN_BRKRGE_INTRL_ID,
+	TFBDS.BRKR_INTRL_ID,
+	DA.DERVD_ADDR_SEQ_ID AS BA_FI_DERVD_ADDR_SEQ_ID
+	FROM
+	TRADE_FIN_BRKRGE_DISTR TFBD
+	INNER JOIN TRADE_FIN_BRKRGE_DISTR_STG TFBDS
+	    ON TFBD.TRD_FIN_BRKRGE_INTRL_ID = TFBDS.TRD_FIN_BRKRGE_INTRL_ID
+		   AND TFBD.BRKR_INTRL_ID = TFBDS.BRKR_INTRL_ID
+	INNER JOIN DERIVED_ADDRESS DA 
+		ON NVL(TFBDS.ADDR_STRT_LINE1_TX, '*') = NVL(DA.ADDR_STRT_LINE1_TX, '*')
+		   AND NVL(TFBDS.ADDR_STRT_LINE2_TX, '*') =NVL(DA.ADDR_STRT_LINE2_TX, '*')
+		   AND NVL(TFBDS.ADDR_CITY_NM, '*') =NVL(DA.ADDR_CITY_NM, '*')
+		   AND NVL(TFBDS.ADDR_STATE_CD, '*') =NVL(DA.ADDR_STATE_CD, '*')
+		   AND TFBDS.ADDR_CNTRY_CD = DA.ADDR_CNTRY_CD
+	INNER JOIN KDD_PRCSNG_BATCH_CONTROL KPBC 
+		ON TFBD.PRCSNG_BATCH_NM =  KPBC.PRCSNG_BATCH_NM
+			AND TFBD.DATA_DUMP_DT = KPBC.DATA_DUMP_DT
+			AND DA.LAST_ACTVY_DT =KPBC.DATA_DUMP_DT
+			AND TFBD.BA_FI_DERVD_ADDR_SEQ_ID IS NULL
+			AND TFBDS.ADDR_CNTRY_CD IS NOT NULL
+  ]]> 
+  </Query>
+  <Field name="TradeFinanceBrokerageIdentifier" type="STRING" length="50" column="TRD_FIN_BRKRGE_INTRL_ID" /> 
+  <Field name="BrokerIdentifier" type="STRING" length="60" column="BRKR_INTRL_ID" /> 
+  <Field name="BrokerageDistribtionAddressMasterSequenceIdentifier" type="INTEGER" column="BA_FI_DERVD_ADDR_SEQ_ID" /> 
+  </DataMap>

@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="CorrespondentBank" table="CLIENT_BANK" businessKey="MantasFinancialInstitutionIdentifier" loadOperation="Append">
+<Query>
+<![CDATA[
+/*
+Source(s):fo_trxn_party_stage
+Target:ClientBank
+Mode:Insert and Update
+Load Operation Type:Update
+Description:Insert if there doesnt exist a record else update the records if there is an existing record in the Client Bank table.
+*/
+
+WITH MAIN_QRY AS
+(
+SELECT
+     FOTPS.INSTN_SEQ_ID,
+     MAX(FOTPS.DATA_DUMP_DT) DATA_DUMP_DT,
+     MAX(FOTPS.PRCSNG_BATCH_NM) PRCSNG_BATCH_NM
+FROM
+     FO_TRXN_PARTY_STAGE FOTPS
+     INNER JOIN KDD_PRCSNG_BATCH_CONTROL KPBC ON KPBC.PRCSNG_BATCH_NM = FOTPS.PRCSNG_BATCH_NM AND 
+                                                  FOTPS.DATA_DUMP_DT=KPBC.DATA_DUMP_DT
+WHERE 
+     FOTPS.HOLDG_INSTN_SEQ_ID = 1
+     AND FOTPS.INSTN_SEQ_ID IS NOT NULL 
+     /*only where the instituition is involved get that recod */
+     AND FOTPS.INSTN_SEQ_ID != 2
+     /*Check if the record already does not exists, only then Insert*/
+     AND NOT EXISTS
+  	(SELECT 1 FROM CLIENT_BANK CB
+  	WHERE FOTPS.INSTN_SEQ_ID = CB.INSTN_SEQ_ID)
+GROUP BY
+     FOTPS.INSTN_SEQ_ID
+)
+SELECT
+     INSTN_SEQ_ID,
+     0 CB_EFCTV_RISK_NB,
+     DATA_DUMP_DT LAST_ACTVY_DT
+FROM MAIN_QRY
+
+]]>
+</Query>
+<Field name="MantasFinancialInstitutionIdentifier" type="INTEGER" column="INSTN_SEQ_ID"/>
+<Field name="EffectiveRisk" type="INTEGER" column="CB_EFCTV_RISK_NB" default="0"/>
+<Field name="LastUpdateDate" type="DATE" column="LAST_ACTVY_DT"/>
+<Field name="LastProcessingBatch" type="STRING" column="PRCSNG_BATCH_NM" derivation="PROCESSING_BATCH"/>
+<Field name="SubmissionDate" type="DATE" column="DATA_DUMP_DT" derivation="PROCESSING_DATE"/>
+</DataMap>

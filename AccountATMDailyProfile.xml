@@ -1,0 +1,154 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="AccountATMDailyProfile" table="ACCT_ATM_SMRY_DAILY" businessKey="AccountInternalIdentifier,ExecutionDate" loadOperation="InsertOrUpdate">
+    <Query>
+      <![CDATA[
+       
+      --MAPPING NAME: m_p0212_FOTPSR_to_AASD_IU
+      --MODE: INSERT AND UPDATE
+      --TAGET TABLE: ACCT_ATM_SMRY_DAILY
+      
+      /*
+      	To Calculate the total Transaction Ammount for Account ATM Daily Profile
+      	Select infromation from Front Office Transaction, Account and  Account ATM Daily Profile
+      	and insert or update (if record exist) into ACCT_ATM_SMRY_DAILY
+      */
+      WITH FOTRXN AS
+      (
+       SELECT FOSR.FO_TRXN_INTRL_ID,
+              FOSR.ACCT_INTRL_ID AS ACCT_ID,
+              COALESCE(FTS.TRXN_EXCTN_DT, FTS.DATA_DUMP_DT) AS TRXN_EXCTN_DT,
+              CASE
+                WHEN FOSR.FO_TRXN_PARTY_ROLE_CD IN
+                     ('ORG', 'SEND', 'FBO', 'ISSU', 'REM') THEN
+                 'O'
+                WHEN FOSR.FO_TRXN_PARTY_ROLE_CD IN ('BENE', 'RCV', 'DEP', 'SCND') THEN
+                 'I'
+                ELSE
+                 'X'
+              END AS TRXN_DIRECTION_FL,
+              FTS.STD_TRXN_AM,
+              FTS.TRXN_FUNC_AM,
+              FTS.FRGN_TRXN_FL,
+              FTS.PASS_THRU_FL,
+              --   FTS.DATA_DUMP_DT,
+              FTS.MANTAS_TRXN_ASSET_CLASS_CD,
+              FTS.MANTAS_TRXN_PURP_CD,
+              FTS.MANTAS_TRXN_PRDCT_CD,
+              FTS.MANTAS_TRXN_ADJST_CD,
+              FTS.MANTAS_TRXN_CHANL_CD,
+              FOSR.GEO_RISK_IN_NB,
+              FOSR.GEO_RISK_OUT_NB,
+              FOSR.FO_PARTY_ACTVY_RISK_NB,
+              AASD.ACCT_INTRL_ID,
+              AASD.EXCTN_DT,
+              AASD.ACCT_ATM_SMRY_SEQ_ID,
+              AASD.ATM_TRXN_OUT_CT,
+              AASD.ATM_TRXN_OUT_AM,
+              AASD.LAST_UPDT_DT,
+              AASD.LAST_PRCSNG_BATCH_NM,
+              KPBC.PRCSNG_BATCH_NM,
+              KPBC.DATA_DUMP_DT DATA_DUMP_DT,
+              (CASE
+                WHEN MANTAS_TRXN_ASSET_CLASS_CD = 'FUNDS' AND
+                     MANTAS_TRXN_PURP_CD = 'GENERAL' AND
+                     MANTAS_TRXN_CHANL_CD = 'ATM' THEN
+                 'Y'
+                ELSE
+                 'N'
+              END) V_ATM,
+              
+              (CASE
+                WHEN MANTAS_TRXN_ADJST_CD = 'REV' THEN
+                 -1
+                WHEN MANTAS_TRXN_ADJST_CD = 'ADJ-CORR' THEN
+                 0
+                ELSE
+                 1
+              END) V_CT_FACTOR,
+              
+			  FTS.FUNC_CRNCY_CD,
+        AASD.ATM_TRXN_OUT_FUNC_AM
+       
+         FROM FO_TRXN_STAGE FTS
+         INNER JOIN FO_TRXN_PARTY_STAGE_RISK FOSR ON FOSR.FO_TRXN_INTRL_ID =
+                                               FTS.TRXN_INTRL_ID
+         INNER JOIN ACCT ON FOSR.ACCT_INTRL_ID = ACCT.ACCT_INTRL_ID
+         INNER JOIN KDD_PRCSNG_BATCH_CONTROL KPBC ON FTS.DATA_DUMP_DT =
+                                               KPBC.DATA_DUMP_DT
+         LEFT OUTER JOIN ACCT_ATM_SMRY_DAILY AASD ON FOSR.ACCT_INTRL_ID =
+                                                     AASD.ACCT_INTRL_ID
+                                                 AND FTS.TRXN_EXCTN_DT = AASD.EXCTN_DT
+        WHERE FOSR.ACCT_INTRL_ID IS NOT NULL
+          AND ACCT.MANTAS_ACCT_HOLDR_TYPE_CD IN ('EE', 'CI', 'CR', 'CO')
+          AND ACCT.MANTAS_ACCT_BUS_TYPE_CD != 'PRP'
+          AND FOSR.FO_TRXN_PARTY_ROLE_CD = 'ORG'
+      ),
+      
+      AGGFOTRXN AS
+      (
+        SELECT
+              ACCT_ID,
+              TRXN_EXCTN_DT,
+              MAX(F.LAST_UPDT_DT) LAST_UPDT_DT,
+              MAX(F.DATA_DUMP_DT) DATA_DUMP_DT,
+              MAX(F.ACCT_ATM_SMRY_SEQ_ID) ACCT_ATM_SMRY_SEQ_ID,
+              MAX(PRCSNG_BATCH_NM)LAST_PRCSNG_BATCH_NM,
+              SUM(CASE
+                         WHEN V_ATM = 'Y' AND TRXN_DIRECTION_FL = 'O' THEN
+                          STD_TRXN_AM
+                         ELSE
+                          0
+                       END) IO_ATM_TRXN_OUT_AM,
+                       
+               SUM(CASE
+                         WHEN V_ATM = 'Y' AND TRXN_DIRECTION_FL = 'O' THEN
+                          TRXN_FUNC_AM
+                         ELSE
+                          0
+                       END) IO_ATM_TRXN_OUT_FUNC_AM,
+             
+             SUM(CASE
+                         WHEN V_ATM = 'Y' AND TRXN_DIRECTION_FL = 'O' THEN
+                          V_CT_FACTOR
+                         ELSE
+                          0
+                       END)  IO_ATM_TRXN_OUT_CT,
+              MAX(ATM_TRXN_OUT_CT) ATM_TRXN_OUT_CT,
+              MAX(ATM_TRXN_OUT_AM) ATM_TRXN_OUT_AM,
+              MAX(ATM_TRXN_OUT_FUNC_AM) ATM_TRXN_OUT_FUNC_AM,
+              MAX(FUNC_CRNCY_CD) FUNC_CRNCY_CD
+              
+        FROM FOTRXN F
+        GROUP BY ACCT_ID,TRXN_EXCTN_DT
+      )
+      
+      SELECT ACCT_ID AS ACCT_INTRL_ID,
+             TRXN_EXCTN_DT EXCTN_DT,
+             FUNC_CRNCY_CD FUNC_CRNCY_CD,
+             (IO_ATM_TRXN_OUT_AM + COALESCE(ATM_TRXN_OUT_AM,0)) ATM_TRXN_OUT_AM,
+             (IO_ATM_TRXN_OUT_CT + COALESCE(ATM_TRXN_OUT_CT,0)) ATM_TRXN_OUT_CT,
+             (IO_ATM_TRXN_OUT_FUNC_AM + COALESCE(ATM_TRXN_OUT_FUNC_AM,0)) ATM_TRXN_OUT_FUNC_AM
+             
+        FROM AGGFOTRXN
+        WHERE 
+        (
+        --Insert only incase of Null Acct_Intrl_Id
+        ACCT_ATM_SMRY_SEQ_ID IS NULL
+        OR
+        --Update only if Acct_Intrl_Id is not null and AASD_LAST_UPDT_DT != KPBC_DATA_DUMP_DT
+        (ACCT_ATM_SMRY_SEQ_ID IS NOT NULL AND LAST_UPDT_DT != DATA_DUMP_DT)
+        )
+		
+      ]]>
+    </Query>
+    <Field name="AccountInternalIdentifier" type="STRING" column="ACCT_INTRL_ID"/>
+    <Field name="ExecutionDate" type="DATE" column="EXCTN_DT"/>
+	<Field name="LastProcessingBatch" type="STRING" column="LAST_PRCSNG_BATCH_NM" derivation="PROCESSING_BATCH"/>
+    <Field name="MantasAccountATMProfileIdentifier" type="INTEGER" column="ACCT_ATM_SMRY_SEQ_ID" derivation="SEQUENCE_ID"/>
+    <Field name="ATMWithdrawalCount" type="INTEGER" column="ATM_TRXN_OUT_CT" default="0"/>
+	<Field name="LastUpdateDate" type="DATE" column="LAST_UPDT_DT" derivation="PROCESSING_DATE"/>
+    <Field name="ATMWithdrawalAmount" type="REAL" column="ATM_TRXN_OUT_AM" default="0"/>
+	<Field name="FunctionalCurrency" type="STRING"  column="FUNC_CRNCY_CD"/>
+	<Field name="ATMWithdrawalAmount-ReportingAmount" type="REAL" column="ATM_TRXN_OUT_FUNC_AM" default="0"/>
+   
+</DataMap>

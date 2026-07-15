@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="AccountPosition" table="ACCT_POSN" businessKey="SubmissionDate,AccountIdentifier,SecurityIdentifier,AccountingRuleCode"  loadOperation="Update" >
+    <Query>
+      <![CDATA[
+      --MODE: UPDATE
+      --TAGET TABLE: ACCT_POSN
+      /*This mapping processes account option position pair data and updates the corresponding account position records.
+         Updates are made to attributes relating to uncovered option contracts..*/
+      WITH ACC_POS_QUERY AS
+(
+SELECT 
+       ACCT_INTRL_ID,
+       SCRTY_INTRL_ID,
+       POSN_PAIR_TYPE_CD,
+	    DATA_DUMP_DT,
+       ACCTG_RULE_CD,
+       ROW_NUMBER() OVER (PARTITION BY ACCT_INTRL_ID,SCRTY_INTRL_ID,ACCTG_RULE_CD,DATA_DUMP_DT ORDER BY ACCT_INTRL_ID,SCRTY_INTRL_ID,ACCTG_RULE_CD,DATA_DUMP_DT,POSN_PAIR_TYPE_CD) DUP,
+       SUM(UNIT_QT) OVER (PARTITION BY ACCT_INTRL_ID,SCRTY_INTRL_ID,ACCTG_RULE_CD,DATA_DUMP_DT,POSN_PAIR_TYPE_CD) AS UNIT_QT
+FROM
+(
+SELECT 
+       APP.ACCT_INTRL_ID,
+       APP.SCRTY_INTRL_ID,
+       APP.POSN_PAIR_TYPE_CD, 
+       APP.UNIT_QT,
+       APP.DATA_DUMP_DT,
+       APP.ACCTG_RULE_CD
+FROM 
+     ACCT_POSN_PAIR APP, 
+     ACCT_POSN AP,
+     KDD_PRCSNG_BATCH_CONTROL KPBC
+WHERE 
+      APP.ACCT_INTRL_ID = AP.ACCT_INTRL_ID
+      AND APP.SCRTY_INTRL_ID = AP.SCRTY_INTRL_ID
+      AND APP.DATA_DUMP_DT =   KPBC.DATA_DUMP_DT
+      AND AP.DATA_DUMP_DT =  KPBC.DATA_DUMP_DT
+      AND APP.PRCSNG_BATCH_NM = KPBC.PRCSNG_BATCH_NM
+UNION
+SELECT 
+       APP.ACCT_INTRL_ID, 
+       OFFST_SCRTY_INTRL_ID AS SCRTY_INTRL_ID,
+       APP.POSN_PAIR_TYPE_CD,
+       APP.OFFST_UNIT_QT AS UNIT_QT,
+       APP.DATA_DUMP_DT,
+       APP.ACCTG_RULE_CD
+FROM 
+     ACCT_POSN_PAIR APP, 
+     ACCT_POSN AP, 
+     KDD_PRCSNG_BATCH_CONTROL KPBC
+WHERE 
+      APP.POSN_PAIR_TYPE_CD = 'STDL'
+      AND APP.ACCT_INTRL_ID = AP.ACCT_INTRL_ID
+      AND APP.OFFST_SCRTY_INTRL_ID = AP.SCRTY_INTRL_ID
+      AND APP.DATA_DUMP_DT =   KPBC.DATA_DUMP_DT
+      AND AP.DATA_DUMP_DT =  KPBC.DATA_DUMP_DT
+      AND APP.PRCSNG_BATCH_NM = KPBC.PRCSNG_BATCH_NM  
+      AND KPBC.EOD_PRCSNG_BATCH_FL = 'Y'
+)
+/*GROUP BY 
+      POSN_PAIR_TYPE_CD,
+      ACCT_INTRL_ID,
+      SCRTY_INTRL_ID,
+      ACCTG_RULE_CD,
+      DATA_DUMP_DT*/
+)  
+
+SELECT
+      ACCT_INTRL_ID,
+      SCRTY_INTRL_ID,
+      DATA_DUMP_DT,
+      ACCTG_RULE_CD,
+      RTRIM(SUBSTR((TO_CHAR( -1 * UNIT_QT) || ' ') || (POSN_PAIR_TYPE_CD || ' '),0,30)) AS POSN_PAIR_DSCR_TX
+FROM   
+       ACC_POS_QUERY   
+WHERE 
+      DUP=1    
+      ]]>
+    </Query>
+    <Field name="AccountIdentifier" type="STRING" column="ACCT_INTRL_ID" />
+    <Field name="SecurityIdentifier" type="STRING"  column="SCRTY_INTRL_ID" />
+	<Field name="PositionPairDescription" type="STRING" column="POSN_PAIR_DSCR_TX" />
+    <Field name="ProcessingBatch" type="STRING" column="PRCSNG_BATCH_NM" derivation="PROCESSING_BATCH"/>
+	<Field name="MantasPositionIdentifier" type="INTEGER" column="ACCT_POSN_SEQ_ID" derivation="SEQUENCE_ID"/>
+    <Field name="SubmissionDate" type="DATE" column="DATA_DUMP_DT"/>
+   <Field name="AccountingRuleCode" type="STRING"  column="ACCTG_RULE_CD" />
+</DataMap>

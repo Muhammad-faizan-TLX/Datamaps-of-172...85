@@ -1,0 +1,292 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="CorrespondentBankProfile" table="CLIENT_BANK_SMRY_MNTH" businessKey="MantasCorrespondentBankIdentifier,SummaryStartDate" loadOperation="Stage">
+    <Query>
+      <![CDATA[
+      /*
+      Mapping Name: m_p2201_ASM_to_CBSM_I
+      Source(s): ACCT_SMRY_MNTH,ACCT_ID_INSTN_ID_MAP
+      Mode: STAGE
+      Target: CLIENT_BANK_SMRY_MNTH
+      
+      Description: 
+      This mapping updates Client Bank Summary 
+      Month from Account Summary Month
+      */
+      
+      SELECT
+      	AIIIM.INSTN_SEQ_ID, 
+      	ASM.MNTH_SMRY_START_DT,
+      	/* seq id need to be generated at later stage*/
+      	--CB_SMRY_SEQ_ID,
+      	SUM(ASM.THRD_PARTY_WDRWL_CT) AS THRD_PARTY_WDRWL_CT ,
+      	SUM(ASM.THRD_PARTY_WDRWL_AM) AS THRD_PARTY_WDRWL_AM,
+		SUM(ASM.THRD_PARTY_WDRWL_FUNC_AM) AS THRD_PARTY_WDRWL_FUNC_AM,
+      	SUM(ASM.THRD_PARTY_CHK_DSBMT_CT) AS THRD_PARTY_CHK_DSBMT_CT,
+      	SUM(ASM.THRD_PARTY_CHK_DSBMT_AM) AS THRD_PARTY_CHK_DSBMT_AM,
+		SUM(ASM.THRD_PARTY_CHK_DSBMT_FUNC_AM) AS THRD_PARTY_CHK_DSBMT_FUNC_AM,
+      	SUM(ASM.THRD_PARTY_WIRES_OUT_CT) AS THRD_PARTY_WIRE_OUT_CT, 
+      	SUM(ASM.THRD_PARTY_WIRES_OUT_AM) AS THRD_PARTY_WIRE_OUT_AM, 
+		SUM(ASM.THRD_PARTY_WIRES_OUT_FUNC_AM) AS THRD_PARTY_WIRE_OUT_FUNC_AM,
+      	SUM(ASM.TOT_WDRWL_AM) AS TOT_WDRWL_AM,
+		SUM(ASM.TOT_WDRWL_FUNC_AM) AS TOT_WDRWL_FUNC_AM,
+      	SUM(ASM.TOT_CHK_IN_AM) AS CHK_TRXN_IN_AM,
+		SUM(ASM.TOT_CHK_IN_FUNC_AM) AS CHK_TRXN_IN_FUNC_AM,
+      	SUM(ASM.TOT_CHK_IN_CT) AS CHK_TRXN_IN_CT, 
+      	SUM(ASM.CASH_EQUIV_TRXN_IN_CT) AS CASH_EQUIV_TRXN_IN_CT, 
+      	SUM(ASM.CASH_EQUIV_TRXN_OUT_CT) AS CASH_EQUIV_TRXN_OUT_CT,
+      	SUM(ASM.CASH_EQUIV_TRXN_IN_AM) AS CASH_EQUIV_TRXN_IN_AM,
+		SUM(ASM.CASH_EQUIV_TRXN_IN_FUNC_AM) AS CASH_EQUIV_TRXN_IN_FUNC_AM,
+      	SUM(ASM.CASH_EQUIV_TRXN_OUT_AM) AS CASH_EQUIV_TRXN_OUT_AM, 
+		SUM(ASM.CASH_EQUIV_TRXN_OUT_FUNC_AM) AS CASH_EQUIV_TRXN_OUT_FUNC_AM,
+      	SUM(ASM.CASH_TRXN_IN_AM) AS CASH_TRXN_IN_AM, 
+		SUM(ASM.CASH_TRXN_IN_FUNC_AM) AS CASH_TRXN_IN_FUNC_AM,
+      	SUM(ASM.CASH_TRXN_OUT_AM) AS CASH_TRXN_OUT_AM,
+		SUM(ASM.CASH_TRXN_OUT_FUNC_AM) AS CASH_TRXN_OUT_FUNC_AM,
+      	SUM(ASM.CASH_TRXN_IN_CT) AS CASH_TRXN_IN_CT, 
+      	SUM(ASM.CASH_TRXN_OUT_CT) AS CASH_TRXN_OUT_CT,
+      	SUM(ASM.TOT_DEPST_CT) AS TOT_DEPST_CT, 
+      	SUM(ASM.TOT_WDRWL_CT) AS TOT_WDRWL_CT, 
+      	SUM(ASM.TOT_DEPST_AM) AS TOT_DEPST_AM,
+		SUM(ASM.TOT_DEPST_FUNC_AM) AS TOT_DEPST_FUNC_AM,
+      	SUM(ASM.JRNL_TRXN_IN_CT) AS JRNL_TRXN_IN_CT,
+      	SUM(ASM.JRNL_TRXN_IN_AM) AS JRNL_TRXN_IN_AM,
+		SUM(ASM.JRNL_TRXN_IN_FUNC_AM) AS JRNL_TRXN_IN_FUNC_AM,
+      	SUM(ASM.JRNL_TRXN_OUT_CT) AS JRNL_TRXN_OUT_CT, 
+      	SUM(ASM.JRNL_TRXN_OUT_AM) AS JRNL_TRXN_OUT_AM,
+		SUM(ASM.JRNL_TRXN_OUT_FUNC_AM) AS JRNL_TRXN_OUT_FUNC_AM,
+      	SUM(ASM.FRGN_WIRE_TRXN_IN_CT) AS FRGN_WIRE_TRXN_IN_CT,
+      	SUM(ASM.FRGN_WIRE_TRXN_IN_AM) AS FRGN_WIRE_TRXN_IN_AM,
+		SUM(ASM.FRGN_WIRE_TRXN_IN_FUNC_AM) AS FRGN_WIRE_TRXN_IN_FUNC_AM,
+      	SUM(ASM.FRGN_WIRE_TRXN_OUT_CT) AS FRGN_WIRE_TRXN_OUT_CT, 
+      	SUM(ASM.FRGN_WIRE_TRXN_OUT_AM) AS FRGN_WIRE_TRXN_OUT_AM,
+		SUM(ASM.FRGN_WIRE_TRXN_OUT_FUNC_AM) AS FRGN_WIRE_TRXN_OUT_FUNC_AM,
+      	SUM(ASM.TOT_CHK_OUT_CT) AS CHK_TRXN_OUT_CT, 
+      	SUM(ASM.TOT_CHK_OUT_AM) AS CHK_TRXN_OUT_AM, 
+		SUM(ASM.TOT_CHK_OUT_FUNC_AM) AS CHK_TRXN_OUT_FUNC_AM,
+      	SUM(ASM.DOM_WIRE_TRXN_IN_CT) AS DOM_WIRE_TRXN_IN_CT, 
+      	SUM(ASM.DOM_WIRE_TRXN_IN_AM) AS DOM_WIRE_TRXN_IN_AM,
+		SUM(ASM.DOM_WIRE_TRXN_IN_FUNC_AM) AS DOM_WIRE_TRXN_IN_FUNC_AM,
+      	SUM(ASM.DOM_WIRE_TRXN_OUT_CT) AS DOM_WIRE_TRXN_OUT_CT,
+      	SUM(ASM.DOM_WIRE_TRXN_OUT_AM) AS DOM_WIRE_TRXN_OUT_AM, 
+		SUM(ASM.DOM_WIRE_TRXN_OUT_FUNC_AM) AS DOM_WIRE_TRXN_OUT_FUNC_AM, 
+      	SUM(ASM.EI_TRXN_IN_CT) AS EI_TRXN_IN_CT,
+      	SUM(ASM.EI_TRXN_IN_AM) AS EI_TRXN_IN_AM, 
+		SUM(ASM.EI_TRXN_IN_FUNC_AM) AS EI_TRXN_IN_FUNC_AM,
+      	SUM(ASM.EI_TRXN_OUT_CT) AS EI_TRXN_OUT_CT, 
+      	SUM(ASM.EI_TRXN_OUT_AM) AS EI_TRXN_OUT_AM, 
+		SUM(ASM.EI_TRXN_OUT_FUNC_AM) AS EI_TRXN_OUT_FUNC_AM, 
+      	SUM(ASM.ATM_TRXN_IN_CT) AS ATM_TRXN_IN_CT, 
+      	SUM(ASM.ATM_TRXN_IN_AM) AS ATM_TRXN_IN_AM,
+		SUM(ASM.ATM_TRXN_IN_FUNC_AM) AS ATM_TRXN_IN_FUNC_AM,
+      	SUM(ASM.ATM_TRXN_OUT_CT) AS ATM_TRXN_OUT_CT, 
+      	SUM(ASM.ATM_TRXN_OUT_AM) AS ATM_TRXN_OUT_AM,
+		SUM(ASM.ATM_TRXN_OUT_FUNC_AM) AS ATM_TRXN_OUT_FUNC_AM,
+      	SUM(ASM.THRD_PARTY_WIRE_IN_CT) AS THRD_PARTY_WIRE_IN_CT, 
+      	SUM(ASM.THRD_PARTY_WIRE_IN_AM) AS THRD_PARTY_WIRE_IN_AM,
+		SUM(ASM.THRD_PARTY_WIRE_IN_FUNC_AM) AS THRD_PARTY_WIRE_IN_FUNC_AM,
+      	SUM(ASM.HRG_WIRE_TRXN_IN_CT) AS HRG_WIRE_TRXN_IN_CT, 
+      	SUM(ASM.HRG_WIRE_TRXN_IN_AM) AS HRG_WIRE_TRXN_IN_AM, 
+		SUM(ASM.HRG_WIRE_TRXN_IN_FUNC_AM) AS HRG_WIRE_TRXN_IN_FUNC_AM,
+      	SUM(ASM.HRG_WIRE_TRXN_OUT_CT) AS HRG_WIRE_TRXN_OUT_CT, 
+      	SUM(ASM.HRG_WIRE_TRXN_OUT_AM) AS HRG_WIRE_TRXN_OUT_AM,
+		SUM(ASM.HRG_WIRE_TRXN_OUT_FUNC_AM) AS HRG_WIRE_TRXN_OUT_FUNC_AM,
+      	SUM(ASM.HRG_CHK_TRXN_IN_CT) AS HRG_CHK_TRXN_IN_CT,
+      	SUM(ASM.HRG_CHK_TRXN_IN_AM) AS HRG_CHK_TRXN_IN_AM,
+		SUM(ASM.HRG_CHK_TRXN_IN_FUNC_AM) AS HRG_CHK_TRXN_IN_FUNC_AM,
+      	SUM(ASM.HRG_CHK_TRXN_OUT_CT) AS HRG_CHK_TRXN_OUT_CT,
+      	SUM(ASM.HRG_CHK_TRXN_OUT_AM) AS HRG_CHK_TRXN_OUT_AM,
+		SUM(ASM.HRG_CHK_TRXN_OUT_FUNC_AM) AS HRG_CHK_TRXN_OUT_FUNC_AM,		
+      	SUM(ASM.HRG_CL_TRXN_IN_CT) AS HRG_CL_TRXN_IN_CT, 
+      	SUM(ASM.HRG_CL_TRXN_IN_AM) AS HRG_CL_TRXN_IN_AM, 
+		SUM(ASM.HRG_CL_TRXN_IN_FUNC_AM) AS HRG_CL_TRXN_IN_FUNC_AM,
+      	SUM(ASM.HRG_CL_TRXN_OUT_CT) AS HRG_CL_TRXN_OUT_CT, 
+      	SUM(ASM.HRG_CL_TRXN_OUT_AM) AS HRG_CL_TRXN_OUT_AM, 
+		SUM(ASM.HRG_CL_TRXN_OUT_FUNC_AM) AS HRG_CL_TRXN_OUT_FUNC_AM,
+      	SUM(ASM.FRGN_CHK_TRXN_IN_CT) AS FRGN_CHK_TRXN_IN_CT, 
+      	SUM(ASM.FRGN_CHK_TRXN_IN_AM) AS FRGN_CHK_TRXN_IN_AM, 
+		SUM(ASM.FRGN_CHK_TRXN_IN_FUNC_AM) AS FRGN_CHK_TRXN_IN_FUNC_AM,
+      	SUM(ASM.FRGN_CHK_TRXN_OUT_CT) AS FRGN_CHK_TRXN_OUT_CT, 
+      	SUM(ASM.FRGN_CHK_TRXN_OUT_AM) AS FRGN_CHK_TRXN_OUT_AM,
+		SUM(ASM.FRGN_CHK_TRXN_OUT_FUNC_AM) AS FRGN_CHK_TRXN_OUT_FUNC_AM,
+      	MAX(ASM.MAX_WIRE_ACTVY_RISK_IN_NB) AS MAX_WIRE_ACTVY_RISK_IN_NB,
+      	MAX(ASM.MAX_WIRE_ACTVY_RISK_OUT_NB) AS MAX_WIRE_ACTVY_RISK_OUT_NB,
+      	MAX(ASM.MAX_MI_ACTVY_RISK_IN_NB) AS MAX_MI_ACTVY_RISK_IN_NB,
+      	MAX(ASM.MAX_MI_ACTVY_RISK_OUT_NB) AS MAX_MI_ACTVY_RISK_OUT_NB,
+      	MAX(ASM.MAX_CASH_ACTVY_RISK_IN_NB) AS MAX_CASH_ACTVY_RISK_IN_NB,
+      	MAX(ASM.MAX_CASH_ACTVY_RISK_OUT_NB) AS MAX_CASH_ACTVY_RISK_OUT_NB,
+      	MAX(ASM.MAX_CHECK_ACTVY_RISK_IN_NB) AS MAX_CHECK_ACTVY_RISK_IN_NB,
+      	MAX(ASM.MAX_CHECK_ACTVY_RISK_OUT_NB) AS MAX_CHECK_ACTVY_RISK_OUT_NB,
+      	MAX(ASM.MAX_JRNL_ACTVY_RISK_IN_NB) AS MAX_JRNL_ACTVY_RISK_IN_NB,
+      	MAX(ASM.MAX_JRNL_ACTVY_RISK_OUT_NB) AS MAX_JRNL_ACTVY_RISK_OUT_NB,
+		/*RDC Columns */
+        SUM(RDC_ALL_IN_AM) AS RDC_ALL_IN_AM,
+        SUM(RDC_ALL_IN_CT) AS RDC_ALL_IN_CT,
+        SUM(RDC_MOBILE_IN_AM) AS RDC_MOBILE_IN_AM,
+        SUM(RDC_MOBILE_IN_CT) AS RDC_MOBILE_IN_CT,
+        SUM(RDC_PC_IN_AM) AS RDC_PC_IN_AM,
+        SUM(RDC_PC_IN_CT) AS RDC_PC_IN_CT,
+        SUM(RDC_TERMINAL_IN_AM) AS RDC_TERMINAL_IN_AM,
+        SUM(RDC_TERMINAL_IN_CT) AS RDC_TERMINAL_IN_CT,
+        SUM(RDC_MERCHANT_IN_AM) AS RDC_MERCHANT_IN_AM,
+        SUM(RDC_MERCHANT_IN_CT) AS RDC_MERCHANT_IN_CT,
+        SUM(RDC_LOCK_BOX_IN_AM) AS RDC_LOCK_BOX_IN_AM,
+        SUM(RDC_LOCK_BOX_IN_CT) AS RDC_LOCK_BOX_IN_CT,
+        SUM(RDC_REDEPOSIT_IN_AM) AS RDC_REDEPOSIT_IN_AM,
+        SUM(RDC_REDEPOSIT_IN_CT) AS RDC_REDEPOSIT_IN_CT,
+        SUM(RDC_KLIK_IN_AM) AS RDC_KLIK_IN_AM,
+        SUM(RDC_KLIK_IN_CT) AS RDC_KLIK_IN_CT,
+        SUM(RDC_CLIENT_IN_AM) AS RDC_CLIENT_IN_AM,
+        SUM(RDC_CLIENT_IN_CT) AS RDC_CLIENT_IN_CT,
+        SUM(RDC_VENDOR_IN_AM) AS RDC_VENDOR_IN_AM,
+        SUM(RDC_VENDOR_IN_CT) AS RDC_VENDOR_IN_CT,
+        SUM(RDC_OTHER_IN_AM) AS RDC_OTHER_IN_AM,
+        SUM(RDC_OTHER_IN_CT) AS RDC_OTHER_IN_CT,
+		    MAX(FUNC_CRNCY_CD) FUNC_CRNCY_CD
+      	--,KPBC.DATA_DUMP_DT AS LAST_UPDT_DT
+      	--KPBC.PRCSNG_BATCH_NM AS LAST_PRCSNG_BATCH_NM
+      FROM
+      	-- Account Summary Month
+      	ACCT_SMRY_MNTH ASM,
+      	--Processing Batch Control
+      	KDD_PRCSNG_BATCH_CONTROL KPBC,
+      	(SELECT DISTINCT INSTN_SEQ_ID, ACCT_INTRL_ID
+      	FROM ACCT_ID_INSTN_ID_MAP) AIIIM
+      WHERE
+      	AIIIM.INSTN_SEQ_ID IS NOT NULL
+      	AND KPBC.EOD_PRCSNG_BATCH_FL = 'Y'
+      	AND AIIIM.ACCT_INTRL_ID = ASM.ACCT_INTRL_ID
+      GROUP BY
+      	AIIIM.INSTN_SEQ_ID,
+      	ASM.MNTH_SMRY_START_DT
+      
+      ]]>
+    </Query>
+    <Field name="MantasCorrespondentBankIdentifier" type="INTEGER" column="INSTN_SEQ_ID"/>
+    <Field name="SummaryStartDate" type="DATE" column="MNTH_SMRY_START_DT"/>
+    <Field name="LastProcessingBatch" type="STRING" column="LAST_PRCSNG_BATCH_NM" derivation="PROCESSING_BATCH"/>
+    <Field name="OutgoingForeignCheckAmount" type="REAL" column="FRGN_CHK_TRXN_OUT_AM" default="0"/>
+	<Field name="OutgoingForeignCheckAmount-Functional" type="REAL" column="FRGN_CHK_TRXN_OUT_FUNC_AM" default="0"/>
+    <Field name="OutgoingForeignCheckCount" type="INTEGER" column="FRGN_CHK_TRXN_OUT_CT" default="0"/>
+    <Field name="IncomingForeignCheckAmount" type="REAL" column="FRGN_CHK_TRXN_IN_AM" default="0"/>
+	<Field name="IncomingForeignCheckAmount-Functional" type="REAL" column="FRGN_CHK_TRXN_IN_FUNC_AM" default="0"/>
+    <Field name="IncomingForeignCheckCount" type="INTEGER" column="FRGN_CHK_TRXN_IN_CT" default="0"/>
+    <Field name="OutgoingHighRiskCashLetterAmount" type="REAL" column="HRG_CL_TRXN_OUT_AM" default="0"/>
+	<Field name="OutgoingHighRiskCashLetterAmount-Functional" type="REAL" column="HRG_CL_TRXN_OUT_FUNC_AM" default="0"/>
+    <Field name="OutgoingHighRiskCashLetterCount" type="INTEGER" column="HRG_CL_TRXN_OUT_CT" default="0"/>
+    <Field name="IncomingHighRiskCashLetterAmount" type="REAL" column="HRG_CL_TRXN_IN_AM" default="0"/>
+	<Field name="IncomingHighRiskCashLetterAmount-Functional" type="REAL" column="HRG_CL_TRXN_IN_FUNC_AM" default="0"/>
+    <Field name="IncomingHighRiskCashLetterCount" type="INTEGER" column="HRG_CL_TRXN_IN_CT" default="0"/>
+    <Field name="OutgoingHighRiskCheckAmount" type="REAL" column="HRG_CHK_TRXN_OUT_AM" default="0"/>
+	<Field name="OutgoingHighRiskCheckAmount-Functional" type="REAL" column="HRG_CHK_TRXN_OUT_FUNC_AM" default="0"/>
+    <Field name="OutgoingHighRiskCheckCount" type="INTEGER" column="HRG_CHK_TRXN_OUT_CT" default="0"/>
+    <Field name="IncomingHighRiskCheckAmount" type="REAL" column="HRG_CHK_TRXN_IN_AM" default="0"/>
+	<Field name="IncomingHighRiskCheckAmount-Functional" type="REAL" column="HRG_CHK_TRXN_IN_FUNC_AM" default="0"/>
+    <Field name="IncomingHighRiskCheckCount" type="INTEGER" column="HRG_CHK_TRXN_IN_CT" default="0"/>
+    <Field name="OutgoingHighRiskWireAmount" type="REAL" column="HRG_WIRE_TRXN_OUT_AM" default="0"/>
+	<Field name="OutgoingHighRiskWireAmount-Functional" type="REAL" column="HRG_WIRE_TRXN_OUT_FUNC_AM" default="0"/>
+    <Field name="OutgoingHighRiskWireCount" type="INTEGER" column="HRG_WIRE_TRXN_OUT_CT" default="0"/>
+    <Field name="IncomingHighRiskWireAmount" type="REAL" column="HRG_WIRE_TRXN_IN_AM" default="0"/>
+	<Field name="IncomingHighRiskWireAmount-Functional" type="REAL" column="HRG_WIRE_TRXN_IN_FUNC_AM" default="0"/>
+    <Field name="IncomingHighRiskWireCount" type="INTEGER" column="HRG_WIRE_TRXN_IN_CT" default="0"/>
+    <Field name="OutgoingThird-PartyWireAmount" type="REAL" column="THRD_PARTY_WIRE_OUT_AM" default="0"/>
+	<Field name="OutgoingThird-PartyWireAmount-Functional" type="REAL" column="THRD_PARTY_WIRE_OUT_FUNC_AM" default="0"/>
+    <Field name="OutgoingThird-PartyWireCount" type="INTEGER" column="THRD_PARTY_WIRE_OUT_CT" default="0"/>
+    <Field name="IncomingThird-PartyWireAmount" type="REAL" column="THRD_PARTY_WIRE_IN_AM" default="0"/>
+	<Field name="IncomingThird-PartyWireAmount-Functional" type="REAL" column="THRD_PARTY_WIRE_IN_FUNC_AM" default="0"/>
+    <Field name="IncomingThird-PartyWireCount" type="INTEGER" column="THRD_PARTY_WIRE_IN_CT" default="0"/>
+    <Field name="ThirdPartyCheckDisbursementAmount" type="REAL" column="THRD_PARTY_CHK_DSBMT_AM" default="0"/>
+	<Field name="ThirdPartyCheckDisbursementAmount-Functional" type="REAL" column="THRD_PARTY_CHK_DSBMT_FUNC_AM" default="0"/>
+    <Field name="ThirdPartyCheckDisbursementCount" type="INTEGER" column="THRD_PARTY_CHK_DSBMT_CT" default="0"/>
+    <Field name="ThirdPartyWithdrawalAmount" type="REAL" column="THRD_PARTY_WDRWL_AM" default="0"/>
+	<Field name="ThirdPartyWithdrawalAmount-Functional" type="REAL" column="THRD_PARTY_WDRWL_FUNC_AM" default="0"/>
+    <Field name="ThirdPartyWithdrawalCount" type="INTEGER" column="THRD_PARTY_WDRWL_CT" default="0"/>
+    <Field name="OutgoingCashAmount" type="REAL" column="CASH_TRXN_OUT_AM" default="0"/>
+	<Field name="OutgoingCashAmount-Functional" type="REAL" column="CASH_TRXN_OUT_FUNC_AM" default="0"/>
+    <Field name="OutgoingCashCount" type="INTEGER" column="CASH_TRXN_OUT_CT" default="0"/>
+    <Field name="IncomingCashAmount" type="REAL" column="CASH_TRXN_IN_AM" default="0"/>
+	<Field name="IncomingCashAmount-Functional" type="REAL" column="CASH_TRXN_IN_FUNC_AM" default="0"/>
+    <Field name="IncomingCashCount" type="INTEGER" column="CASH_TRXN_IN_CT" default="0"/>
+    <Field name="OutgoingATMAmount" type="REAL" column="ATM_TRXN_OUT_AM" default="0"/>
+	<Field name="OutgoingATMAmount-Functional" type="REAL" column="ATM_TRXN_OUT_FUNC_AM" default="0"/>
+    <Field name="OutgoingATMCount" type="INTEGER" column="ATM_TRXN_OUT_CT" default="0"/>
+    <Field name="IncomingATMAmount" type="REAL" column="ATM_TRXN_IN_AM" default="0"/>
+	<Field name="IncomingATMAmount-Functional" type="REAL" column="ATM_TRXN_IN_FUNC_AM" default="0"/>
+    <Field name="IncomingATMCount" type="INTEGER" column="ATM_TRXN_IN_CT" default="0"/>
+    <Field name="OutgoingElectronicInternetAmount" type="REAL" column="EI_TRXN_OUT_AM" default="0"/>
+	<Field name="OutgoingElectronicInternetAmount-Functional" type="REAL" column="EI_TRXN_OUT_FUNC_AM" default="0"/>
+    <Field name="OutgoingElectronicInternetCount" type="INTEGER" column="EI_TRXN_OUT_CT" default="0"/>
+    <Field name="IncomingElectronicInternetAmount" type="REAL" column="EI_TRXN_IN_AM" default="0"/>
+	<Field name="IncomingElectronicInternetAmount-Functional" type="REAL" column="EI_TRXN_IN_FUNC_AM" default="0"/>
+    <Field name="IncomingElectronicInternetCount" type="INTEGER" column="EI_TRXN_IN_CT" default="0"/>
+    <Field name="OutgoingDomesticWireAmount" type="REAL" column="DOM_WIRE_TRXN_OUT_AM" default="0"/>
+	<Field name="OutgoingDomesticWireAmount-Functional" type="REAL" column="DOM_WIRE_TRXN_OUT_FUNC_AM" default="0"/>
+    <Field name="OutgoingDomesticWireCount" type="INTEGER" column="DOM_WIRE_TRXN_OUT_CT" default="0"/>
+    <Field name="IncomingDomesticWireAmount" type="REAL" column="DOM_WIRE_TRXN_IN_AM" default="0"/>
+	<Field name="IncomingDomesticWireAmount-Functional" type="REAL" column="DOM_WIRE_TRXN_IN_FUNC_AM" default="0"/>
+    <Field name="IncomingDomesticWireCount" type="INTEGER" column="DOM_WIRE_TRXN_IN_CT" default="0"/>
+    <Field name="OutgoingForeignWireAmount" type="REAL" column="FRGN_WIRE_TRXN_OUT_AM" default="0"/>
+	<Field name="OutgoingForeignWireAmount-Functional" type="REAL" column="FRGN_WIRE_TRXN_OUT_FUNC_AM" default="0"/>
+    <Field name="OutgoingForeignWireCount" type="INTEGER" column="FRGN_WIRE_TRXN_OUT_CT" default="0"/>
+    <Field name="IncomingForeignWireAmount" type="REAL" column="FRGN_WIRE_TRXN_IN_AM" default="0"/>
+	<Field name="IncomingForeignWireAmount-Functional" type="REAL" column="FRGN_WIRE_TRXN_IN_FUNC_AM" default="0"/>
+    <Field name="IncomingForeignWireCount" type="INTEGER" column="FRGN_WIRE_TRXN_IN_CT" default="0"/>
+    <Field name="OutgoingCheckAmount" type="REAL" column="CHK_TRXN_OUT_AM" default="0"/>
+	<Field name="OutgoingCheckAmount-Functional" type="REAL" column="CHK_TRXN_OUT_FUNC_AM" default="0"/>
+    <Field name="OutgoingCheckCount" type="INTEGER" column="CHK_TRXN_OUT_CT" default="0"/>
+    <Field name="IncomingCheckAmount" type="REAL" column="CHK_TRXN_IN_AM" default="0"/>
+	<Field name="IncomingCheckAmount-Functional" type="REAL" column="CHK_TRXN_IN_FUNC_AM" default="0"/>
+    <Field name="IncomingCheckCount" type="INTEGER" column="CHK_TRXN_IN_CT" default="0"/>
+    <Field name="OutgoingCashEquivalentAmount" type="REAL" column="CASH_EQUIV_TRXN_OUT_AM" default="0"/>
+	<Field name="OutgoingCashEquivalentAmount-Functional" type="REAL" column="CASH_EQUIV_TRXN_OUT_FUNC_AM" default="0"/>
+    <Field name="OutgoingCashEquivalentCount" type="INTEGER" column="CASH_EQUIV_TRXN_OUT_CT" default="0"/>
+    <Field name="IncomingCashEquivalentAmount" type="REAL" column="CASH_EQUIV_TRXN_IN_AM" default="0"/>
+	<Field name="IncomingCashEquivalentAmount-Functional" type="REAL" column="CASH_EQUIV_TRXN_IN_FUNC_AM" default="0"/>
+    <Field name="IncomingCashEquivalentCount" type="INTEGER" column="CASH_EQUIV_TRXN_IN_CT" default="0"/>
+    <Field name="OutgoingJournalAmount" type="REAL" column="JRNL_TRXN_OUT_AM" default="0"/>
+	<Field name="OutgoingJournalAmount-Functional" type="REAL" column="JRNL_TRXN_OUT_FUNC_AM" default="0"/>
+    <Field name="OutgoingJournalCount" type="INTEGER" column="JRNL_TRXN_OUT_CT" default="0"/>
+    <Field name="IncomingJournalAmount" type="REAL" column="JRNL_TRXN_IN_AM" default="0"/>
+	<Field name="IncomingJournalAmount-Functional" type="REAL" column="JRNL_TRXN_IN_FUNC_AM" default="0"/>
+    <Field name="IncomingJournalCount" type="INTEGER" column="JRNL_TRXN_IN_CT" default="0"/>
+    <Field name="TotalWithdrawalAmount" type="REAL" column="TOT_WDRWL_AM" default="0"/>
+	<Field name="TotalWithdrawalAmount-Functional" type="REAL" column="TOT_WDRWL_FUNC_AM" default="0"/>
+    <Field name="TotalWithdrawalCount" type="INTEGER" column="TOT_WDRWL_CT" default="0"/>
+    <Field name="TotalDepositAmount" type="REAL" column="TOT_DEPST_AM" default="0"/>
+	<Field name="TotalDepositAmount-Functional" type="REAL" column="TOT_DEPST_FUNC_AM" default="0"/>
+    <Field name="TotalDepositCount" type="INTEGER" column="TOT_DEPST_CT" default="0"/>
+    <Field name="MantasCorrespondentBankProfileIdentifier" type="INTEGER" column="CB_SMRY_SEQ_ID" derivation="SEQUENCE_ID"/>
+    <Field name="LastUpdateDate" type="DATE" column="LAST_UPDT_DT" derivation="PROCESSING_DATE"/>
+    <Field name="MaximumIncomingWireActivityRiskLevel" type="INTEGER" column="MAX_WIRE_ACTVY_RISK_IN_NB" default="0"/>
+    <Field name="MaximumOutgoingWireActivityRiskLevel" type="INTEGER" column="MAX_WIRE_ACTVY_RISK_OUT_NB" default="0"/>
+    <Field name="MaximumIncomingMIActivityRiskLevel" type="INTEGER" column="MAX_MI_ACTVY_RISK_IN_NB" default="0"/>
+    <Field name="MaximumOutgoingMIActivityRiskLevel" type="INTEGER" column="MAX_MI_ACTVY_RISK_OUT_NB" default="0"/>
+    <Field name="MaximumIncomingCashActivityRiskLevel" type="INTEGER" column="MAX_CASH_ACTVY_RISK_IN_NB" default="0"/>
+    <Field name="MaximumOutgoingCashActivityRiskLevel" type="INTEGER" column="MAX_CASH_ACTVY_RISK_OUT_NB" default="0"/>
+    <Field name="MaximumIncomingCheckActivityRiskLevel" type="INTEGER" column="MAX_CHECK_ACTVY_RISK_IN_NB" default="0"/>
+    <Field name="MaximumOutgoingCheckActivityRiskLevel" type="INTEGER" column="MAX_CHECK_ACTVY_RISK_OUT_NB" default="0"/>
+    <Field name="MaximumIncomingJournalActivityRiskLevel" type="INTEGER" column="MAX_JRNL_ACTVY_RISK_IN_NB" default="0"/>
+    <Field name="MaximumOutgoingJournalActivityRiskLevel" type="INTEGER" column="MAX_JRNL_ACTVY_RISK_OUT_NB" default="0"/>
+	<Field name="TotalCheckDepositsviaRDCAmount" type="REAL" column="RDC_ALL_IN_AM" default="0"/>
+    <Field name="TotalCheckDepositsviaRDCCount" type="INTEGER" column="RDC_ALL_IN_CT" default="0"/>
+	<Field name="IncomingCheckviaRDCMobileAmount" type="REAL" column="RDC_MOBILE_IN_AM" default="0"/>
+    <Field name="IncomingCheckviaRDCMobileCount" type="INTEGER" column="RDC_MOBILE_IN_CT" default="0"/>
+	<Field name="IncomingCheckviaRDCPCAmount" type="REAL" column="RDC_PC_IN_AM" default="0"/>
+    <Field name="IncomingCheckviaRDCPCCount" type="INTEGER" column="RDC_PC_IN_CT" default="0"/>
+	<Field name="IncomingCheckviaRDCTerminalAmount" type="REAL" column="RDC_TERMINAL_IN_AM" default="0"/>
+    <Field name="IncomingCheckviaRDCTerminalCount" type="INTEGER" column="RDC_TERMINAL_IN_CT" default="0"/>
+	<Field name="IncomingCheckviaRDCMerchantAmount" type="REAL" column="RDC_MERCHANT_IN_AM" default="0"/>
+    <Field name="IncomingCheckviaRDCMerchantCount" type="INTEGER" column="RDC_MERCHANT_IN_CT" default="0"/>
+	<Field name="IncomingCheckviaRDCLockBoxAmount" type="REAL" column="RDC_LOCK_BOX_IN_AM" default="0"/>
+    <Field name="IncomingCheckviaRDCLockBoxCount" type="INTEGER" column="RDC_LOCK_BOX_IN_CT" default="0"/>
+	<Field name="IncomingCheckviaRDCRedepositAmount" type="REAL" column="RDC_REDEPOSIT_IN_AM" default="0"/>
+    <Field name="IncomingCheckviaRDCRedepositCount" type="INTEGER" column="RDC_REDEPOSIT_IN_CT" default="0"/>
+	<Field name="IncomingCheckviaRDCKLIKAmount" type="REAL" column="RDC_KLIK_IN_AM" default="0"/>
+    <Field name="IncomingCheckviaRDCKLIKCount" type="INTEGER" column="RDC_KLIK_IN_CT" default="0"/>
+	<Field name="IncomingCheckviaRDCClientAmount" type="REAL" column="RDC_CLIENT_IN_AM" default="0"/>
+    <Field name="IncomingCheckviaRDCClientCount" type="INTEGER" column="RDC_CLIENT_IN_CT" default="0"/>
+	<Field name="IncomingCheckviaRDCVendorAmount" type="REAL" column="RDC_VENDOR_IN_AM" default="0"/>
+    <Field name="IncomingCheckviaRDCVendorCount" type="INTEGER" column="RDC_VENDOR_IN_CT" default="0"/>
+	<Field name="IncomingCheckviaRDCOtherAmount" type="REAL" column="RDC_OTHER_IN_AM" default="0"/>
+    <Field name="IncomingCheckviaRDCOtherCount" type="INTEGER" column="RDC_OTHER_IN_CT" default="0"/>
+	<Field name="FunctionalCurrency" type="STRING"  column="FUNC_CRNCY_CD"/>
+</DataMap>

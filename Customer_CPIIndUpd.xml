@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="Customer" table="CUST" businessKey="CustomerIdentifier" loadOperation="Update">
+<Query>
+      <![CDATA[
+	SELECT V_PARTY_ID AS CUST_INTRL_ID,
+        V_CLIENT_PROFILE_IND AS CPI_FL
+	  FROM STG_PARTY_DETAILS
+		   INNER JOIN KDD_PRCSNG_BATCH_CONTROL KPBC ON KPBC.DATA_DUMP_DT = STG_PARTY_DETAILS.FIC_MIS_DATE
+	  
+]]>
+    </Query>	  
+	<Field name="CustomerIdentifier" type="STRING" length="50" column="CUST_INTRL_ID"/>
+    <Field name="CPIIndicator" type="STRING" length="1" column="CPI_FL"/>
+</DataMap>

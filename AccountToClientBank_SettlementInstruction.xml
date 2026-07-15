@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="AccountToClientBank_SettlementInstruction" table="ACCT_ID_INSTN_ID_MAP" businessKey="InsititutionIdentifier,InsititutionIdentifierType"  loadOperation="Append">
+    <Query>
+      <![CDATA[
+      /*
+      Mapping Name: 
+      m_p3708_INST_to_AIIM_I
+      
+      Source(s): INSTRUCTION, ACCT_ID_INSTN_ID_MAP, INSTN_MASTER
+      Mode: INSERT
+      Target: ACCT_ID_INSTN_ID_MAP
+      
+      Description:
+      This mapping creates ACCT_ID_INSTN_ID_MAP records for the institutions 
+      found in INSTRUCTION that have not been previously identified.
+      The INSTN_SEQ_ID should be generated in previous datamap FinancialInstitution_SettlementInstruction
+      and should be inserted into INSTN_MASTER.
+      Then it is used here to populate ACCT_ID_INSTN_ID_MAP table.*/
+      
+      SELECT DISTINCT
+             IM.INSTN_SEQ_ID,
+             I.DEST_FNCL_INSTN_ID AS INSTN_ID, 
+             I.DEST_FNCL_INSTN_TYPE_CD AS INSTN_ID_TYPE_CD
+      FROM 
+          /*Settlement Instruction*/
+          INSTRUCTION I 
+          /*Processing Batch Control*/
+          INNER JOIN KDD_PRCSNG_BATCH_CONTROL KPBC
+                     /*Processing Date*/
+                     ON I.DATA_DUMP_DT = KPBC.DATA_DUMP_DT 
+                     AND I.PRCSNG_BATCH_NM = KPBC.PRCSNG_BATCH_NM
+          /*Account To Client Bank*/
+          LEFT OUTER JOIN ACCT_ID_INSTN_ID_MAP AIIM 
+                     ON I.DEST_FNCL_INSTN_ID = AIIM.INSTN_ID 
+                     AND I.DEST_FNCL_INSTN_TYPE_CD = AIIM.INSTN_ID_TYPE_CD
+          /*Financial Institution*/
+          /*Select INSTN_SEQ_ID that was inserted earlier*/                   
+          INNER JOIN INSTN_MASTER IM 
+                    ON I.DEST_FNCL_INSTN_ID = IM.INSTN_ID 
+                     AND I.DEST_FNCL_INSTN_TYPE_CD = IM.INSTN_ID_TYPE_CD
+      WHERE
+          I.DEST_FNCL_INSTN_ID IS NOT NULL
+          AND AIIM.INSTN_ID IS NULL
+      
+      UNION
+      
+      SELECT DISTINCT
+             IM.INSTN_SEQ_ID,
+             I2.PHYS_DLVR_FNCL_INSTN_ID AS INSTN_ID, 
+             I2.PHYS_DLVR_FNCL_INSTN_TYPE_CD AS INSTN_ID_TYPE_CD
+      FROM 
+          /*Settlement Instruction*/
+          INSTRUCTION I2 
+         /*Processing Batch Control*/
+          INNER JOIN KDD_PRCSNG_BATCH_CONTROL KPBC2
+                   /*Processing Date*/
+                    ON I2.DATA_DUMP_DT = KPBC2.DATA_DUMP_DT 
+                    AND I2.PRCSNG_BATCH_NM = KPBC2.PRCSNG_BATCH_NM
+         /*Account To Client Bank*/            
+         LEFT OUTER JOIN ACCT_ID_INSTN_ID_MAP AIIM2 
+                     ON I2.PHYS_DLVR_FNCL_INSTN_ID = AIIM2.INSTN_ID
+                     AND I2.PHYS_DLVR_FNCL_INSTN_TYPE_CD = AIIM2.INSTN_ID_TYPE_CD
+         /*Financial Institution*/
+         /*Select INSTN_SEQ_ID that was inserted earlier*/                   
+         INNER JOIN INSTN_MASTER IM 
+                    ON I2.PHYS_DLVR_FNCL_INSTN_ID = IM.INSTN_ID
+                    AND I2.PHYS_DLVR_FNCL_INSTN_TYPE_CD = IM.INSTN_ID_TYPE_CD                   
+      WHERE
+           I2.PHYS_DLVR_FNCL_INSTN_ID IS NOT NULL
+           AND AIIM2.INSTN_ID IS NULL
+      ]]>
+    </Query>
+    <Field name="InsititutionIdentifier" type="STRING" column="INSTN_ID"/>
+    <Field name="InsititutionIdentifierType" type="STRING" column="INSTN_ID_TYPE_CD"/>
+    <Field name="ProcessingBatch" type="STRING" column="PRCSNG_BATCH_NM" derivation="PROCESSING_BATCH"/>
+    <Field name="SubmissionDate" type="DATE" column="DATA_DUMP_DT" derivation="PROCESSING_DATE"/>
+    <Field name="MantasInstitutionIdentifier" type="INTEGER" column="INSTN_SEQ_ID"/>
+</DataMap>

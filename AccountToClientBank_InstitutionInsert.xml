@@ -1,0 +1,53 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="AccountToClientBank" table="ACCT_ID_INSTN_ID_MAP" businessKey="InsititutionIdentifier,InsititutionIdentifierType,AccountIdentifier" loadOperation="Append">
+<Query>
+<![CDATA[
+WITH m0432acctinstnmapstage AS (
+       SELECT DISTINCT 
+              aims.acct_intrl_id,
+              CASE WHEN aims.instn_id_type_cd = 'BIC' THEN substr(aims.instn_id,1,6)
+                   ELSE aims.instn_id
+              END  AS instn_id,
+              aims.instn_id_type_cd
+         FROM acct_instn_map_stage aims
+              INNER JOIN kdd_prcsng_batch_control kpbc ON kpbc.prcsng_batch_nm = aims.prcsng_batch_nm
+                         AND aims.data_dump_dt = kpbc.data_dump_dt
+       WHERE NOT EXISTS ( SELECT 1
+                            FROM acct_id_instn_id_map aiiim
+                           WHERE aiiim.instn_id_type_cd = aims.instn_id_type_cd
+                                 AND CASE WHEN aims.instn_id_type_cd = 'BIC' THEN substr(aims.instn_id,1,6)
+                                          ELSE aims.instn_id
+                                     END = aiiim.instn_id
+                                 AND aims.acct_intrl_id = aiiim.acct_intrl_id
+                         )
+   )
+   SELECT tams.acct_intrl_id,
+          tid.instn_seq_id,/*Seq id from lkp_AIIIM_ON_INSTN_ID */
+          tams.instn_id,
+          tams.instn_id_type_cd,
+          tid.vndr_rec_id
+     FROM m0432acctinstnmapstage tams
+          LEFT JOIN ( SELECT instn_seq_id,
+                             instn_id,
+                             instn_id_type_cd,
+                             vndr_rec_id,
+                             row_number() over (partition by instn_id,instn_id_type_cd ORDER by 1) as rn
+                        FROM acct_id_instn_id_map
+           ) tid ON tams.instn_id = tid.instn_id
+                    AND tams.instn_id_type_cd = tid.instn_id_type_cd
+                    and tid.rn = 1
+          LEFT JOIN ( SELECT acct_intrl_id,
+                             instn_seq_id
+                        FROM acct_id_instn_id_map
+           ) taim ON tams.acct_intrl_id = taim.acct_intrl_id
+	WHERE taim.instn_seq_id IS NULL
+]]>
+</Query>
+    <Field name="InsititutionIdentifier" type="STRING" column="INSTN_ID"/>
+    <Field name="InsititutionIdentifierType" type="STRING" column="INSTN_ID_TYPE_CD"/>
+    <Field name="AccountIdentifier" type="STRING" column="ACCT_INTRL_ID"/>
+    <Field name="ProcessingBatch" type="STRING" column="PRCSNG_BATCH_NM" derivation="PROCESSING_BATCH"/>
+    <Field name="SubmissionDate" type="DATE" column="DATA_DUMP_DT" derivation="PROCESSING_DATE"/>
+    <Field name="ReceivingCorrespondentBank" type="STRING" column="VNDR_REC_ID"/>
+    <Field name="MantasInstitutionIdentifier" type="INTEGER" column="INSTN_SEQ_ID"/>
+</DataMap>

@@ -1,0 +1,102 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="Account" table="ACCT" businessKey="AccountIdentifier" loadOperation="Update">
+<Query>
+<![CDATA[
+/*
+Source(s):CUST,ACCT,ACCT_SUPPLEMENTAL_ATTR
+Target:Acct
+Mode:Update
+Load Operation Type:Update
+Description:   Updates the account Effective Risk to the maximum of the business risk, geographic risk, and customer risk. 
+               The account Effective Risk was already set to the higher of the customer-supplied business and geography risk.
+               List risk is ignored here, as this mapping is where were removing list risk.
+*/
+WITH MAIN_QRY AS
+(
+SELECT 
+     C.CUST_EFCTV_RISK_NB,
+     C.CUST_LIST_SRC_CD,
+     C.CUST_EFCTV_RISK_FACTR_TX,
+     (CASE WHEN C.CUST_BUS_RISK_NB < 0 OR C.CUST_GEO_RISK_NB < 0 
+          THEN LEAST (C.CUST_BUS_RISK_NB, C.CUST_GEO_RISK_NB)
+          ELSE GREATEST(C.CUST_BUS_RISK_NB, C.CUST_GEO_RISK_NB) 
+     END) ALT_RISK_NB,    
+     (CASE 
+          WHEN CUST_EFCTV_RISK_FACTR_TX = 'KYC'
+          THEN COALESCE((CASE WHEN C.CUST_BUS_RISK_NB < 0 OR C.CUST_GEO_RISK_NB < 0 
+                    THEN LEAST (C.CUST_BUS_RISK_NB, C.CUST_GEO_RISK_NB)
+                    ELSE GREATEST(C.CUST_BUS_RISK_NB, C.CUST_GEO_RISK_NB) 
+               END),0)
+          ELSE COALESCE(CUST_EFCTV_RISK_NB,0) 
+     END)V_CUST_RISK_TO_USE,
+     (CASE 
+          WHEN (C.CUST_EFCTV_RISK_FACTR_TX = 'KYC' OR CUST_LIST_SRC_CD IS NULL)
+          THEN 'CUST BUS/GEO'
+          ELSE 'CUST LIST'
+     END) V_CUST_RISK_FACTR_TO_USE,
+     (CASE 
+          WHEN ACCT_BUS_RISK_NB < 0 OR ACCT_GEO_RISK_NB < 0 OR COALESCE(ACCT_KYC_RISK_NB,0) < 0 
+          THEN LEAST(ACCT_BUS_RISK_NB,  ACCT_GEO_RISK_NB,COALESCE(ACCT_KYC_RISK_NB,0))
+          ELSE GREATEST(ACCT_BUS_RISK_NB,  ACCT_GEO_RISK_NB, COALESCE(ACCT_KYC_RISK_NB,0))
+     END) V_ACCT_EFCTV_RISK_NB,
+     A.ACCT_INTRL_ID,
+     A.ACCT_EFCTV_RISK_NB,
+     A.ACCT_BUS_RISK_NB,
+     A.ACCT_GEO_RISK_NB,
+     A.ACCT_CUST_RISK_NB,
+     NVL(CSA.ACCT_KYC_RISK_NB,0) AS ACCT_KYC_RISK_NB
+FROM
+     ACCT A 
+     /*take the records which are removed from the watchlist */
+     INNER JOIN WATCH_LIST_STAGE2 WLS2 ON (A.ACCT_INTRL_ID = WLS2.NTITY_INTRL_ID AND WLS2.ACTION_CD = 'R')
+     /*take previous days records*/
+     INNER JOIN KDD_PRCSNG_BATCH_CONTROL KPBC ON ((A.DATA_DUMP_DT <> KPBC.DATA_DUMP_DT OR 
+                                                  A.PRCSNG_BATCH_NM <> KPBC.PRCSNG_BATCH_NM) AND 
+                                                  WLS2.ACTION_DT = KPBC.DATA_DUMP_DT)
+     LEFT OUTER JOIN CUST C ON A.PRMRY_CUST_INTRL_ID = C.CUST_INTRL_ID
+     LEFT OUTER JOIN ACCT_SUPPLEMENTAL_ATTR CSA ON (A.ACCT_INTRL_ID = CSA.ACCT_INTRL_ID)
+)
+
+SELECT 
+     ACCT_INTRL_ID ACCT_INTRL_ID,
+     CUST_LIST_SRC_CD ACCT_CUST_LIST_SRC_CD,
+     (CASE 
+          WHEN (V_CUST_RISK_TO_USE = -1 OR V_CUST_RISK_TO_USE = -2) AND @AccountTrustFromCustomer= 'Y'
+          THEN V_CUST_RISK_TO_USE
+          WHEN V_CUST_RISK_TO_USE > V_ACCT_EFCTV_RISK_NB
+          THEN V_CUST_RISK_TO_USE
+          ELSE V_ACCT_EFCTV_RISK_NB
+     END) ACCT_EFCTV_RISK_NB,
+     NULL ACCT_LIST_RISK_NB,
+     NULL ACCT_MATCH_TX,
+     NULL ACCT_MATCH_TYPE_CD,
+     NULL ACCT_LIST_SRC_CD,
+     (CASE 
+         WHEN V_ACCT_EFCTV_RISK_NB = 0 THEN NULL
+          WHEN (V_CUST_RISK_TO_USE = -1 OR V_CUST_RISK_TO_USE = -2) AND @AccountTrustFromCustomer= 'Y'  
+          THEN V_CUST_RISK_FACTR_TO_USE
+          WHEN V_CUST_RISK_TO_USE > V_ACCT_EFCTV_RISK_NB
+          THEN V_CUST_RISK_FACTR_TO_USE
+          ELSE (CASE 
+                    WHEN V_ACCT_EFCTV_RISK_NB = ACCT_BUS_RISK_NB
+                    THEN 'BUS'
+                    WHEN V_ACCT_EFCTV_RISK_NB = ACCT_GEO_RISK_NB
+                    THEN 'GEO'
+                    WHEN V_ACCT_EFCTV_RISK_NB = ACCT_KYC_RISK_NB
+                    THEN 'KYC'
+               END)
+      END)ACCT_EFCTV_RISK_FACTR_TX,
+      V_CUST_RISK_TO_USE ACCT_CUST_RISK_NB
+FROM MAIN_QRY
+]]>
+</Query>  
+    <Field name="AccountIdentifier" type="STRING" length="50" column="ACCT_INTRL_ID" />
+    <Field name="CustomerRiskWatchListIdentifier" type="STRING" column="ACCT_CUST_LIST_SRC_CD"/>
+    <Field name="AccountEffectiveRisk" type="INTEGER" length="50" column="ACCT_EFCTV_RISK_NB" />
+    <Field name="WatchListRisk" type="INTEGER" column="ACCT_LIST_RISK_NB"/>
+    <Field name="WatchListMatchText" type="STRING" column="ACCT_MATCH_TX"/>
+    <Field name="WatchListMatchType" type="STRING" column="ACCT_MATCH_TYPE_CD"/>
+    <Field name="WatchListIdentifier" type="STRING" column="ACCT_LIST_SRC_CD"/>
+    <Field name="AccountEffectiveRiskFactor" type="STRING" column="ACCT_EFCTV_RISK_FACTR_TX"/>
+    <Field name="CustomerRisk" type="INTEGER" column="ACCT_CUST_RISK_NB"/>
+</DataMap>

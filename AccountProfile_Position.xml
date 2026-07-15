@@ -1,0 +1,122 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="AccountProfile_Position" table="ACCT_SMRY_MNTH" businessKey="AccountIdentifier,SummaryStartDate" loadOperation="InsertOrUpdate" partition="MONTHLY">
+    <Query>
+      <![CDATA[
+      /* 
+      	MAPPING NAME: AccountPositionToAccountProfile Java Conversion
+      	MODE: UPDATE
+      	TAGET TABLE: ACCT_SMRY_MNTH
+      
+      	To calculate and update AGGR_SHRT_PUT_EXPSR_AM, AGGR_SHRT_CALL_EXPSR_AM, AGGR_SHRT_CALL_EXPSR_AM and AGGR_SHRT_CALL_EXPSR_AM
+        for each account internal id present in ACCT_SMRY_MNTH.
+      */
+      WITH ACCT_PROF AS
+      (
+      SELECT 
+           AP.ACCT_INTRL_ID,
+           AP.DATA_DUMP_DT,
+           AP.PRCSNG_BATCH_NM,
+           COALESCE(SMD.OPTNS_STRK_BASE_PR ,0) AS OPTNS_STRK_BASE_PR,
+           COALESCE(SCRTY.OPTNS_CNTRT_SHARE_QT ,0) AS OPTNS_CNTRT_SHARE_QT,
+           (CASE
+                WHEN SCRTY.PROD_CTGRY_CD = 'OPT' AND SCRTY.OPTNS_CALL_PUT_CD = 'P' 
+      		  /* 0 means met condition and -1 not met */
+      		  /* condition these flags is used in later queries to perform operations */
+                THEN 0		
+                ELSE -1      
+           END ) AS CHECKSHRTPUTEXPSRAM,
+           (CASE
+                WHEN SCRTY.PROD_CTGRY_CD = 'OPT' AND  SCRTY.OPTNS_CALL_PUT_CD = 'C' 
+      		  /* 0 means met condition and -1 not met */
+      		  /* condition these flags is used in later queries to perform operations */
+                THEN 0	
+                ELSE -1   
+           END ) AS CHECKSHRTCALLEXPSRAM,
+           COALESCE(AP.UNIT_QT,0) AS UNIT_QT,
+		   ACCT.FUNC_CRNCY_CD AS FUNC_CRNCY_CD
+      FROM 
+           ACCT_POSN AP, 
+		   ACCT,
+           SCRTY, 
+           SCRTY_MKT_DAILY SMD,
+           KDD_PRCSNG_BATCH_CONTROL PBC
+      WHERE
+           SCRTY.SCRTY_INTRL_ID = AP.SCRTY_INTRL_ID
+		   AND ACCT.ACCT_INTRL_ID = AP.ACCT_INTRL_ID
+           AND SCRTY.DATA_DUMP_DT = AP.DATA_DUMP_DT
+           AND SMD.SCRTY_INTRL_ID = AP.SCRTY_INTRL_ID
+           AND SMD.DATA_DUMP_DT = AP.DATA_DUMP_DT
+           AND AP.DATA_DUMP_DT = PBC.DATA_DUMP_DT
+           AND AP.PRCSNG_BATCH_NM IN                    /* To get end of date processing batch name */               
+                                    (SELECT 
+                                         C.PRCSNG_BATCH_NM
+                                    FROM 
+                                         KDD_PRCSNG_BATCH C, 
+                                         KDD_PRCSNG_BATCH_CONTROL D
+                                    WHERE 
+                                         C.EOD_BATCH_NM = D.PRCSNG_BATCH_NM) 
+      ),
+      AGG_TEMP AS 
+      (
+      SELECT 
+           ACP.ACCT_INTRL_ID,
+           ACP.DATA_DUMP_DT,
+           ACP.PRCSNG_BATCH_NM,
+           F_TRUNC_DATE(ACP.DATA_DUMP_DT, 'MM') MNTH_SMRY_START_DT,
+           (CASE
+                WHEN CHECKSHRTPUTEXPSRAM = -1 
+                THEN 0
+                ELSE OPTNS_STRK_BASE_PR * OPTNS_CNTRT_SHARE_QT * UNIT_QT
+             END) AS SHRTPUTEXPSRAM,
+           (CASE
+                WHEN CHECKSHRTCALLEXPSRAM = -1 
+                THEN 0
+                ELSE OPTNS_STRK_BASE_PR * OPTNS_CNTRT_SHARE_QT * UNIT_QT
+             END) AS SHRTCALLEXPSRAM,
+             COALESCE(ASM.TOT_NET_WRTH_AM, 0) AS TOT_NET_WRTH_AM,
+			 NVL(ASM.FUNC_CRNCY_CD,ACP.FUNC_CRNCY_CD) AS FUNC_CRNCY_CD 
+      FROM 
+           ACCT_PROF ACP
+           LEFT OUTER JOIN ACCT_SMRY_MNTH ASM ON ASM.ACCT_INTRL_ID = ACP.ACCT_INTRL_ID
+       AND	
+           F_TRUNC_DATE(ACP.DATA_DUMP_DT, 'MM') = ASM.MNTH_SMRY_START_DT
+      )
+      SELECT 
+           ACCT_INTRL_ID,
+           --MAX(DATA_DUMP_DT) AS LAST_UPDT_DT,
+           --MAX(PRCSNG_BATCH_NM) AS LAST_PRCSNG_BATCH_NM,
+	    MNTH_SMRY_START_DT,
+           SUM(SHRTPUTEXPSRAM) AS AGGR_SHRT_PUT_EXPSR_AM,
+           SUM(SHRTCALLEXPSRAM) AS AGGR_SHRT_CALL_EXPSR_AM,
+           (CASE
+                WHEN MAX(TOT_NET_WRTH_AM) = 0 
+                THEN 0
+                ELSE (SUM(SHRTPUTEXPSRAM) / MAX(TOT_NET_WRTH_AM))
+           END) AS SHRT_PUT_EXPSR_RATIO,
+           (CASE
+                WHEN MAX(TOT_NET_WRTH_AM) = 0 
+                THEN 0
+                ELSE (SUM(SHRTCALLEXPSRAM) / MAX(TOT_NET_WRTH_AM))
+           END) AS SHRT_CALL_EXPSR_RATIO,
+		   MAX(FUNC_CRNCY_CD) FUNC_CRNCY_CD
+      FROM 
+           AGG_TEMP AGG
+      GROUP BY 
+           ACCT_INTRL_ID, 
+           MNTH_SMRY_START_DT
+       
+       
+      
+      ]]>
+    </Query>
+    <Field name="AccountIdentifier" type="STRING" column="ACCT_INTRL_ID"/>
+    <Field name="SummaryStartDate" type="DATE" column="MNTH_SMRY_START_DT"/>
+    <Field name="MantasAccountMonthlyProfileIdentifier" type="INTEGER" column="ACCT_SMRY_SEQ_ID" derivation="SEQUENCE_ID"/>
+    <Field name="LastProcessingBatch" type="STRING" column="LAST_PRCSNG_BATCH_NM" derivation="PROCESSING_BATCH"/>
+    <Field name="LastUpdateDate" type="DATE" column="LAST_UPDT_DT" derivation="PROCESSING_DATE"/>
+    <Field name="AggregateShortPutExposure" type="REAL" column="AGGR_SHRT_PUT_EXPSR_AM" default="0"/>
+    <Field name="AggregateShortCallExposure" type="REAL" column="AGGR_SHRT_CALL_EXPSR_AM" default="0"/>
+    <Field name="ShortPutExposureRatio" type="REAL" column="SHRT_PUT_EXPSR_RATIO" default="0"/>
+    <Field name="ShortCallExposureRatio" type="REAL" column="SHRT_CALL_EXPSR_RATIO" default="0"/>
+	<Field name="FunctionalCurrency" type="STRING"  column="FUNC_CRNCY_CD"/>
+</DataMap>

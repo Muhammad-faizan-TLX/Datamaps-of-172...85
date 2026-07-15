@@ -1,0 +1,419 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="AccountBalance" table="ACCT_BAL_POSN_SMRY" businessKey="AccountIdentifier,SubmissionDate"  loadOperation="Update">
+    <Query>
+      <![CDATA[
+              
+         /*
+       Old Mapping :m1706 & m1708
+      OLD JAVA VERSION : ACCOUNTBALANCEDERIVED.JAVA
+      LOAD OPERATION TYPE: UPDATE
+      DESCRIPTION:  
+      */
+      
+      -- Calculation of Assignment Risk
+      
+      WITH QRY1706 AS(
+      SELECT
+      	ACCT_INTRL_ID,
+      	BASE_SCRTY_INTRL_ID,
+      	DATA_DUMP_DT,
+      	SUM(UNIT_QT) AS UNIT_QT,
+      	SUM(OPTN_MRGN_RQMT_AM) AS OPTN_MRGN_RQMT_AM,
+      	SUM(ASGMT_VAL_AM) AS ASGMT_VAL_AM
+      FROM
+         (SELECT
+      		APP.ACCT_INTRL_ID, 
+      		SCRTY.BASE_SCRTY_INTRL_ID, 
+      		APP.DATA_DUMP_DT,
+      		APP.UNIT_QT, 
+      	APP.FIRM_PAIR_RQMT_AM AS OPTN_MRGN_RQMT_AM, 
+         CASE SCRTY.OPTNS_CALL_PUT_CD WHEN 'P' THEN -1
+             ELSE 0 END
+             *APP.UNIT_QT*SCRTY.OPTNS_CNTRT_SHARE_QT*
+             SMD.OPTNS_STRK_BASE_PR AS ASGMT_VAL_AM,
+         APP.PRCSNG_BATCH_NM
+         FROM
+         ACCT_POSN_PAIR APP,
+         SCRTY,
+         SCRTY_MKT_DAILY SMD,
+         KDD_PRCSNG_BATCH_CONTROL KPBC
+         WHERE
+         APP.DATA_DUMP_DT = KPBC.DATA_DUMP_DT
+         AND KPBC.EOD_PRCSNG_BATCH_FL = 'Y'
+       
+      AND KPBC.PRCSNG_BATCH_NM = APP.PRCSNG_BATCH_NM
+         AND APP.SCRTY_INTRL_ID = SCRTY.SCRTY_INTRL_ID
+         AND SMD.SCRTY_INTRL_ID= SCRTY.SCRTY_INTRL_ID
+         AND SMD.SCRTY_INTRL_ID = APP.SCRTY_INTRL_ID
+         AND SMD.MKT_DT = APP.DATA_DUMP_DT
+         AND APP.POSN_PAIR_TYPE_CD IN ('NKD',  'STDL')
+         UNION ALL
+         SELECT APP.ACCT_INTRL_ID,
+         SCRTY.BASE_SCRTY_INTRL_ID,
+         APP.DATA_DUMP_DT,
+         APP.OFFST_UNIT_QT AS UNIT_QT, 
+         APP.FIRM_PAIR_RQMT_AM AS OPTN_MRGN_RQMT_AM, 
+         CASE SCRTY.OPTNS_CALL_PUT_CD WHEN 'P' THEN -1
+            ELSE 0 END *APP.OFFST_UNIT_QT *
+            SCRTY.OPTNS_CNTRT_SHARE_QT *
+            SMD.OPTNS_STRK_BASE_PR AS ASGMT_VAL_AM,
+         APP.PRCSNG_BATCH_NM
+         FROM
+         ACCT_POSN_PAIR APP,
+         SCRTY,
+         SCRTY_MKT_DAILY SMD,
+         KDD_PRCSNG_BATCH_CONTROL KPBC
+         WHERE
+         APP.DATA_DUMP_DT = KPBC.DATA_DUMP_DT
+         AND KPBC.EOD_PRCSNG_BATCH_FL = 'Y'
+        
+         AND KPBC.PRCSNG_BATCH_NM = APP.PRCSNG_BATCH_NM
+         AND APP.OFFST_SCRTY_INTRL_ID =
+            SCRTY.SCRTY_INTRL_ID
+         AND SMD.SCRTY_INTRL_ID= SCRTY.SCRTY_INTRL_ID
+         AND SMD.SCRTY_INTRL_ID = APP.SCRTY_INTRL_ID
+         AND SMD.MKT_DT = APP.DATA_DUMP_DT
+         AND  APP.POSN_PAIR_TYPE_CD = 'STDL')
+      GROUP BY
+      ACCT_INTRL_ID,
+      BASE_SCRTY_INTRL_ID,
+      DATA_DUMP_DT
+      ),
+      
+      -- PICK THE HIGH CONCENTRATION RECORD
+      
+      MAINQRY1 AS
+      (
+      SELECT
+            Q.ACCT_INTRL_ID,
+            Q.BASE_SCRTY_INTRL_ID,
+            Q.DATA_DUMP_DT,
+      
+            (CASE WHEN Q.OPTN_MRGN_RQMT_AM <= 0 THEN
+                  NULL
+                  ELSE
+                  Q.BASE_SCRTY_INTRL_ID
+                  END ) AS O_BASE_SCRTY_INTRL_ID,
+      
+            (CASE WHEN Q.OPTN_MRGN_RQMT_AM <= 0 THEN
+                  NULL
+                  ELSE
+                  Q.OPTN_MRGN_RQMT_AM
+                  END) AS O_OPTN_MRGN_RQMT_AM,
+            (CASE WHEN Q.OPTN_MRGN_RQMT_AM <= 0 THEN
+                  NULL
+                  ELSE
+                  Q.UNIT_QT
+                  END)  AS O_UNIT_QT,
+            (CASE WHEN Q.OPTN_MRGN_RQMT_AM <= 0 THEN
+                  NULL
+                  ELSE
+                  Q.ASGMT_VAL_AM
+                  END) AS O_ASGMT_VAL_AM
+      FROM
+      (SELECT ACCT_INTRL_ID,
+             DATA_DUMP_DT,
+             BASE_SCRTY_INTRL_ID,
+             UNIT_QT,
+             OPTN_MRGN_RQMT_AM,
+             ASGMT_VAL_AM,
+             ROW_NUMBER() OVER (PARTITION BY ACCT_INTRL_ID,DATA_DUMP_DT ORDER BY OPTN_MRGN_RQMT_AM ASC,UNIT_QT ASC) RNK
+      FROM QRY1706 T) Q
+      WHERE Q.RNK = 1
+      ),
+      
+      
+      QRY2_1706 AS(
+      	SELECT
+      		APP.ACCT_INTRL_ID,
+      		APP.OFFST_UNIT_QT, 
+      		SMD2.MKT_CLS_BASE_PR AS MKT_CLSG_PR,
+      		SCRTY.OPTNS_CNTRT_SHARE_QT,
+      		SCRTY.OPTNS_CALL_PUT_CD,
+      		SMD1.OPTNS_STRK_BASE_PR,
+      	(CASE SCRTY.OPTNS_CALL_PUT_CD WHEN 'P' 
+      	THEN 
+      		-1
+          ELSE 
+      		0 
+      	END) * APP.OFFST_UNIT_QT * SCRTY.OPTNS_CNTRT_SHARE_QT * SMD1.OPTNS_STRK_BASE_PR AS ASGMT_VAL_AM,
+      		APP.DATA_DUMP_DT,
+      		APP.PRCSNG_BATCH_NM
+      
+      	FROM
+      		ACCT_POSN_PAIR APP,
+      		SCRTY_MKT_DAILY SMD1,
+      		SCRTY_MKT_DAILY SMD2,
+      		SCRTY,
+      		KDD_PRCSNG_BATCH_CONTROL KPBC
+      	WHERE 
+      		APP.POSN_PAIR_TYPE_CD IN ('CSPD', 'STDL')
+      	AND
+      		APP.DATA_DUMP_DT = KPBC.DATA_DUMP_DT
+      	AND 
+      		APP.OFFST_SCRTY_INTRL_ID =SCRTY.SCRTY_INTRL_ID
+      	AND 
+      		SMD2.SCRTY_INTRL_ID = SCRTY.BASE_SCRTY_INTRL_ID
+      	AND 
+      		SMD1.SCRTY_INTRL_ID = SCRTY.SCRTY_INTRL_ID
+      	AND 
+      		SMD1.MKT_DT = APP.DATA_DUMP_DT
+      	AND 
+      		SMD2.MKT_DT = APP.DATA_DUMP_DT
+      	AND 
+      		KPBC.EOD_PRCSNG_BATCH_FL = 'Y'
+      
+      ),
+      
+      QRY3_1706 AS(
+      	SELECT
+      		APP.ACCT_INTRL_ID,
+      		APP.UNIT_QT, 
+      		SMD2.MKT_CLS_BASE_PR AS MKT_CLSG_PR,
+      		SCRTY.OPTNS_CNTRT_SHARE_QT,
+      		SCRTY.OPTNS_CALL_PUT_CD,
+      		SMD1.OPTNS_STRK_BASE_PR, 
+      	(CASE SCRTY.OPTNS_CALL_PUT_CD WHEN 'P'
+      	THEN
+      		-1
+          ELSE
+      		0
+      	END) * APP.UNIT_QT * SCRTY.OPTNS_CNTRT_SHARE_QT * SMD1.OPTNS_STRK_BASE_PR AS ASGMT_VAL_AM,
+      		APP.DATA_DUMP_DT,
+      		APP.PRCSNG_BATCH_NM
+      	FROM
+      		ACCT_POSN_PAIR APP,
+      		SCRTY_MKT_DAILY SMD1,
+      		SCRTY_MKT_DAILY SMD2,
+      		SCRTY,
+      		KDD_PRCSNG_BATCH_CONTROL KPBC
+      	WHERE 
+      		APP.POSN_PAIR_TYPE_CD IN ('NKD', 'CSPD','STDL', 'TSPD')
+      	AND 
+      		APP.DATA_DUMP_DT = KPBC.DATA_DUMP_DT
+      	AND 
+      		APP.SCRTY_INTRL_ID = SCRTY.SCRTY_INTRL_ID
+      	AND 
+      		SMD2.SCRTY_INTRL_ID = SCRTY.BASE_SCRTY_INTRL_ID
+      	AND 
+      		SMD1.SCRTY_INTRL_ID = SCRTY.SCRTY_INTRL_ID
+      	AND 
+      		SMD1.MKT_DT = APP.DATA_DUMP_DT
+      	AND 
+      		SMD2.MKT_DT = APP.DATA_DUMP_DT
+      	AND 
+      		KPBC.EOD_PRCSNG_BATCH_FL = 'Y'
+        
+      ),
+      
+      EXP1 AS 
+      (	
+      	SELECT 
+      		Q2.ACCT_INTRL_ID,
+      		Q2.DATA_DUMP_DT,
+      		
+      		SUM( CASE WHEN (Q2.OPTNS_CALL_PUT_CD = 'C' AND    Q2.MKT_CLSG_PR > Q2.OPTNS_STRK_BASE_PR)
+      		THEN
+      			(-1 * Q2.OFFST_UNIT_QT * Q2.OPTNS_CNTRT_SHARE_QT * (Q2.OPTNS_STRK_BASE_PR-Q2.MKT_CLSG_PR))
+      		ELSE
+      			0
+      		END) AS O_SUM_CALL_AM,  
+      		SUM (CASE WHEN (Q2.OPTNS_CALL_PUT_CD = 'P' AND    Q2.MKT_CLSG_PR < Q2.OPTNS_STRK_BASE_PR) 
+      		THEN 
+      			(-1 * Q2.OFFST_UNIT_QT * Q2.OPTNS_CNTRT_SHARE_QT * (Q2.OPTNS_STRK_BASE_PR-Q2.MKT_CLSG_PR))
+      		ELSE
+      			0
+      		END) AS O_SUM_PUT_AM,
+      		SUM(Q2.ASGMT_VAL_AM) AS O_SUM_ASGNT_VAL_AM
+      
+      	
+      	FROM 
+      		QRY2_1706 Q2
+      	GROUP BY
+      		Q2.ACCT_INTRL_ID,
+      	    Q2.DATA_DUMP_DT
+      		
+      ),
+      
+      EXP2 AS 
+      (
+      	SELECT 
+      		Q3.ACCT_INTRL_ID,
+      		Q3.DATA_DUMP_DT,
+      		SUM(Q3.ASGMT_VAL_AM) AS O_SUM_ASGNT_VAL_AM,
+      		SUM( CASE WHEN (Q3.OPTNS_CALL_PUT_CD = 'P' AND   Q3.MKT_CLSG_PR < Q3.OPTNS_STRK_BASE_PR) 
+      			 THEN
+      				(-1 * Q3.UNIT_QT * Q3.OPTNS_CNTRT_SHARE_QT * (Q3.OPTNS_STRK_BASE_PR-Q3.MKT_CLSG_PR))
+      			ELSE
+      				0
+      			END) AS O_SUM_PUT_AM,
+      		SUM ( CASE WHEN (Q3.OPTNS_CALL_PUT_CD = 'C' AND   Q3.MKT_CLSG_PR > Q3.OPTNS_STRK_BASE_PR)
+      			  THEN
+      				(-1 * Q3.UNIT_QT * Q3.OPTNS_CNTRT_SHARE_QT *  (Q3.MKT_CLSG_PR - Q3.OPTNS_STRK_BASE_PR))
+      			  ELSE
+      				0
+      			END) AS O_SUM_CALL_AM
+      		
+      		
+      	FROM
+      		QRY3_1706 Q3
+      	GROUP BY
+      		Q3.ACCT_INTRL_ID,
+      	    Q3.DATA_DUMP_DT
+      	
+      ),
+      
+      MAIN_ASSGN AS 
+      (SELECT 
+      		COALESCE (E1.ACCT_INTRL_ID,E2.ACCT_INTRL_ID) AS ACCT_INTRL_ID,
+      		COALESCE(E1.DATA_DUMP_DT,E2.DATA_DUMP_DT) AS DATA_DUMP_DT,
+      		(COALESCE(E1.O_SUM_CALL_AM,0) + COALESCE(ABS(E2.O_SUM_CALL_AM),0)) AS NKD_CALL_ASGMT_RISK_AM,
+          (COALESCE(E1.O_SUM_PUT_AM,0) + COALESCE(ABS(E2.O_SUM_PUT_AM),0))	AS NKD_PUT_ASGMT_RISK_AM,
+          ((COALESCE(E1.O_SUM_CALL_AM,0) + COALESCE(ABS(E2.O_SUM_CALL_AM),0)) +
+          (COALESCE(E1.O_SUM_PUT_AM,0) + COALESCE(ABS(E2.O_SUM_PUT_AM),0))) AS TOT_OPTN_ASGMT_RISK_AM,
+          (COALESCE(E1.O_SUM_ASGNT_VAL_AM,0) + COALESCE(E2.O_SUM_ASGNT_VAL_AM,0)) AS NKD_PUT_ASGMT_VAL_AM
+          
+      	FROM
+      		EXP1 E1
+      	FULL OUTER JOIN
+      		EXP2 E2
+      	ON 
+      		E1.ACCT_INTRL_ID=E2.ACCT_INTRL_ID
+      	AND
+      		E1.DATA_DUMP_DT=E2.DATA_DUMP_DT),
+      
+      -- Join condition to get High Conc naked value and Assignment Risk Value
+      
+      MAIN_1706QRY AS
+      	
+      (SELECT
+            COALESCE(M1.ACCT_INTRL_ID,M2.ACCT_INTRL_ID) AS ACCT_INTRL_ID,
+            COALESCE(M1.DATA_DUMP_DT,M2.DATA_DUMP_DT) AS  DATA_DUMP_DT,
+            O_UNIT_QT AS HI_CNC_NKD_OPTN_CNTR_QT ,
+            (CASE WHEN (O_UNIT_QT = 0 OR O_UNIT_QT IS NULL) THEN
+                  NULL
+                  ELSE
+                  O_BASE_SCRTY_INTRL_ID
+                  END) AS HI_CNC_NKD_OPTN_UND_SCRTY_ID,
+            NKD_CALL_ASGMT_RISK_AM,
+            NKD_PUT_ASGMT_RISK_AM,
+            TOT_OPTN_ASGMT_RISK_AM,
+            NKD_PUT_ASGMT_VAL_AM
+      FROM
+      MAINQRY1 M1
+      FULL OUTER JOIN
+      MAIN_ASSGN M2
+      ON M1.ACCT_INTRL_ID = M2.ACCT_INTRL_ID
+      AND M1.DATA_DUMP_DT = M2.DATA_DUMP_DT),
+      
+      -- Calculation of OptMktVal
+      
+      QRY_1708 AS 
+      (
+          SELECT
+              ACCT_INTRL_ID,
+              DATA_DUMP_DT,
+              SUM(ADJ_AM) AS SUM_ADJ_AM, 
+              PRCSNG_BATCH_NM 
+          FROM (
+          SELECT 
+              APP.ACCT_INTRL_ID AS ACCT_INTRL_ID , 
+              APP.DATA_DUMP_DT AS DATA_DUMP_DT ,
+              (APP.UNIT_QT * SCRTY.OPTNS_CNTRT_SHARE_QT * SMD.MKT_CLS_BASE_PR) AS ADJ_AM,
+              APP.PRCSNG_BATCH_NM AS PRCSNG_BATCH_NM 
+                                      
+          FROM 
+              ACCT_POSN_PAIR APP, 
+              SCRTY,
+              KDD_PRCSNG_BATCH_CONTROL KPBC,
+              SCRTY_MKT_DAILY SMD
+                                      
+          WHERE 
+              APP.POSN_PAIR_TYPE_CD =  'DSPD' 
+          AND 
+              APP.SCRTY_INTRL_ID = SCRTY.SCRTY_INTRL_ID 
+          AND 
+              SCRTY.SCRTY_INTRL_ID = SMD.SCRTY_INTRL_ID 
+          AND 
+              APP.DATA_DUMP_DT = KPBC.DATA_DUMP_DT
+          AND
+              APP.PRCSNG_BATCH_NM = KPBC.PRCSNG_BATCH_NM
+          AND
+              KPBC.EOD_PRCSNG_BATCH_FL = 'Y'
+           AND  
+              SMD.MKT_DT = APP.DATA_DUMP_DT 
+          UNION ALL 
+          SELECT 
+              APP.ACCT_INTRL_ID AS ACCT_INTRL_ID,
+              APP.DATA_DUMP_DT AS DATA_DUMP_DT,
+              ((-1) * APP.OFFST_UNIT_QT * SCRTY.OPTNS_CNTRT_SHARE_QT * SMD.MKT_CLS_BASE_PR) AS ADJ_AM, 
+              APP.PRCSNG_BATCH_NM  AS PRCSNG_BATCH_NM
+           FROM
+              ACCT_POSN_PAIR APP, 
+              SCRTY, 
+              SCRTY_MKT_DAILY SMD,
+              KDD_PRCSNG_BATCH_CONTROL KPBC 
+          WHERE
+              APP.POSN_PAIR_TYPE_CD =  'CSPD'
+          AND 
+              APP.OFFST_SCRTY_INTRL_ID = SCRTY.SCRTY_INTRL_ID 
+          AND
+              SCRTY.SCRTY_INTRL_ID = SMD.SCRTY_INTRL_ID 
+          AND
+              APP.DATA_DUMP_DT = KPBC.DATA_DUMP_DT
+          AND 
+              APP.PRCSNG_BATCH_NM = KPBC.PRCSNG_BATCH_NM
+          AND 
+              SMD.MKT_DT = APP.DATA_DUMP_DT) 
+          GROUP BY
+              DATA_DUMP_DT,
+              ACCT_INTRL_ID, 
+              PRCSNG_BATCH_NM
+      )
+      
+           
+      SELECT 
+            T.ACCT_INTRL_ID,
+            T.DATA_DUMP_DT,
+            T.HI_CNC_NKD_OPTN_CNTR_QT,
+            T.HI_CNC_NKD_OPTN_UND_SCRTY_ID,
+            T.NKD_CALL_ASGMT_RISK_AM,
+            T.NKD_PUT_ASGMT_RISK_AM,
+            T.TOT_OPTN_ASGMT_RISK_AM,
+            T.NKD_PUT_ASGMT_VAL_AM,
+	(COALESCE (AB.OPTN_MKTVAL_LNG_AM,0) + COALESCE(T.OPTN_MKTVAL_LNG_AM,0)) OPTN_MKTVAL_LNG_AM
+      FROM
+      (SELECT
+            COALESCE(M1.ACCT_INTRL_ID,M2.ACCT_INTRL_ID) AS ACCT_INTRL_ID,
+            COALESCE(M1.DATA_DUMP_DT,M2.DATA_DUMP_DT) AS  DATA_DUMP_DT,
+            M1.HI_CNC_NKD_OPTN_CNTR_QT,
+            M1.HI_CNC_NKD_OPTN_UND_SCRTY_ID,
+            M1.NKD_CALL_ASGMT_RISK_AM,
+            M1.NKD_PUT_ASGMT_RISK_AM,
+            M1.TOT_OPTN_ASGMT_RISK_AM,
+            M1.NKD_PUT_ASGMT_VAL_AM,
+            M2.SUM_ADJ_AM OPTN_MKTVAL_LNG_AM
+       FROM MAIN_1706QRY M1
+       FULL OUTER JOIN 
+       QRY_1708 M2 ON M1.ACCT_INTRL_ID = M2.ACCT_INTRL_ID
+       AND M1.DATA_DUMP_DT = M2.DATA_DUMP_DT)T
+      INNER JOIN ACCT_BAL_POSN_SMRY AB
+      ON AB.ACCT_INTRL_ID = T.ACCT_INTRL_ID
+      AND AB.DATA_DUMP_DT = T.DATA_DUMP_DT
+       
+      
+      
+      ]]>
+    </Query>
+		<Field name="AccountIdentifier" type="STRING" column="ACCT_INTRL_ID" />
+		<Field name="ProcessingBatch" type="STRING" column="PRCSNG_BATCH_NM" derivation="PROCESSING_BATCH"/>
+		<Field name="UncoveredContractsinHiConcUnderlyingSecurity" type="INTEGER" column="HI_CNC_NKD_OPTN_CNTR_QT" default="0"/>
+		<Field name="UncoveredOptionsHiConcUnderlyingSecurityId" type="STRING" column="HI_CNC_NKD_OPTN_UND_SCRTY_ID" />
+		<Field name="TotalOptionAssignmentRiskAmount-Base" type="REAL" column="TOT_OPTN_ASGMT_RISK_AM" default="0"/>
+		<Field name="UncoveredPutAssignmentValueAmount-Base" type="REAL" column="NKD_PUT_ASGMT_VAL_AM" default="0"/>
+		<Field name="UncoveredPutAssignmentRiskAmount-Base" type="REAL" column="NKD_PUT_ASGMT_RISK_AM" default="0"/>
+		<Field name="OptionMarketValueLong-Base" type="REAL" column="OPTN_MKTVAL_LNG_AM" default="0"/>
+		<Field name="UncoveredCallAssignmentRiskAmount-Base" type="REAL" column="NKD_CALL_ASGMT_RISK_AM" default="0"/>
+		<Field name="SubmissionDate" type="DATE" column="DATA_DUMP_DT" />
+   
+</DataMap>

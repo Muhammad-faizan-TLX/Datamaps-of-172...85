@@ -1,0 +1,582 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="AccountDailyProfile-Trade" table="ACCT_TRADE_SMRY_DAILY" businessKey="AccountIdentifier,ProfileDate" loadOperation="InsertOrUpdate">
+    <Query>
+      <![CDATA[
+      -- Java version : AccountDailyProfileTrade.java
+      -- Old Informatica Mapping m_p0201_TRADE_to_File
+      WITH QRY_TRD AS
+      (
+      SELECT
+            ACCT.ACCT_INTRL_ID,
+            TRD.TRADE_DT,
+            TRD.TRADE_SEQ_ID,
+            TRD.CUST_BUY_SELL_CD ,
+            TRD.LAST_TRADE_UNIT_QT,
+            TRD.ORIG_DATA_DUMP_DT AS TRD_ORIG_SUBM_DT, 
+            TRD.CNCL_DATA_DUMP_DT AS TRD_CNCL_SUBM_DT, 
+            TRD.CNCL_DT AS TRD_CNCL_DT,
+            TRD.PRDCT_CTGRY_CD,
+            TRD.LAST_SOLCN_FL, 
+            TRD.CUST_OPEN_CLOS_POSN_CD,
+            KPBC.DATA_DUMP_DT AS TODAY_DT,
+            KPBC.PRCSNG_BATCH_NM,
+            -- subtract the cancel amount if orginal submission happened on yesterday
+              (CASE WHEN TRD.CNCL_DT IS NULL THEN TRD.LAST_TRADE_PRNPL_BASE_AM 
+                      ELSE 
+                      (CASE WHEN TRD.ORIG_DATA_DUMP_DT != KPBC.DATA_DUMP_DT THEN 
+                            -1 * TRD.LAST_TRADE_PRNPL_BASE_AM
+                            ELSE 0
+                            END)
+                      END) LAST_TRADE_PRNPL_BASE_AM,
+      
+               (CASE WHEN TRD.CNCL_DT IS NULL THEN TRD.LAST_CMSN_BASE_AM 
+                      ELSE 
+                      (CASE WHEN TRD.ORIG_DATA_DUMP_DT != KPBC.DATA_DUMP_DT THEN 
+                            -1 * TRD.LAST_CMSN_BASE_AM
+                            ELSE 0
+                            END)
+                      END) LAST_CMSN_BASE_AM,
+			  
+			  (CASE WHEN TRD.CNCL_DT IS NULL
+              THEN 1
+              ELSE
+              (CASE WHEN TRD.CNCL_DATA_DUMP_DT = KPBC.DATA_DUMP_DT AND TRD.ORIG_DATA_DUMP_DT != KPBC.DATA_DUMP_DT
+                    THEN -1
+                    ELSE 0 END)
+              END) COUNTER
+			  
+
+            
+      FROM
+      TRADE TRD
+      JOIN KDD_PRCSNG_BATCH_CONTROL KPBC ON
+	        -- Condition has been added to include past As-of Trades
+            ((TRD.LAST_DATA_DUMP_DT = KPBC.DATA_DUMP_DT AND TRD.TRADE_DT <= KPBC.DATA_DUMP_DT)
+            OR
+			-- Condition has been added to include future As-of Trades
+            (TRD.TRADE_DT = KPBC.DATA_DUMP_DT AND TRD.LAST_DATA_DUMP_DT < KPBC.DATA_DUMP_DT))
+           AND KPBC.EOD_PRCSNG_BATCH_FL = 'Y'
+      JOIN ACCT ON 
+           ACCT.ACCT_INTRL_ID = TRD.LAST_CUST_ACCT_INTRL_ID
+           AND ACCT.MANTAS_ACCT_HOLDR_TYPE_CD IN ('EE','CI','CR','CO')
+           AND ACCT.MANTAS_ACCT_BUS_TYPE_CD != 'PRP'
+      WHERE (TRADE_PURP_CD NOT IN ('IFADM', 'CONB', 'OFEA',
+             'CLNT', 'BTBX') 
+            OR TRADE_PURP_CD IS NULL)
+      ),
+      
+      -- Aggregates Trade record based on Account and Trade_dt
+      AGG_TRADE AS
+      (
+      SELECT
+            T.ACCT_INTRL_ID,
+            T.TRADE_DT,
+            T.LAST_TRADE_PRNPL_BASE_AM,
+            T.LAST_CMSN_BASE_AM,
+            T.PRDCT_CTGRY_CD,
+            T.CUST_BUY_SELL_CD,
+            T.LAST_SOLCN_FL,
+            T.COUNTER,
+              (CASE WHEN T.LAST_TRADE_PRNPL_BASE_AM <= @OptionTradeAmountRange1 THEN 1
+                  WHEN T.LAST_TRADE_PRNPL_BASE_AM > @OptionTradeAmountRange1 AND
+                       T.LAST_TRADE_PRNPL_BASE_AM <= @OptionTradeAmountRange2 THEN 2
+                  WHEN T.LAST_TRADE_PRNPL_BASE_AM > @OptionTradeAmountRange2 AND
+                       T.LAST_TRADE_PRNPL_BASE_AM <= @OptionTradeAmountRange3 THEN 3
+                  WHEN T.LAST_TRADE_PRNPL_BASE_AM > @OptionTradeAmountRange3 AND
+                       T.LAST_TRADE_PRNPL_BASE_AM <= @OptionTradeAmountRange4 THEN 4
+                  WHEN T.LAST_TRADE_PRNPL_BASE_AM > @OptionTradeAmountRange4 AND
+                       T.LAST_TRADE_PRNPL_BASE_AM <= @OptionTradeAmountRange5 THEN 5
+                  WHEN T.LAST_TRADE_PRNPL_BASE_AM > @OptionTradeAmountRange5 AND
+                       T.LAST_TRADE_PRNPL_BASE_AM <= @OptionTradeAmountRange6 THEN 6
+                  WHEN T.LAST_TRADE_PRNPL_BASE_AM > @OptionTradeAmountRange6 THEN 7
+                  ELSE 0
+                  END) v_options_rng,
+               
+               (CASE WHEN T.LAST_TRADE_PRNPL_BASE_AM <= @EquityTradeAmountRange1 THEN 1
+                  WHEN T.LAST_TRADE_PRNPL_BASE_AM > @EquityTradeAmountRange1 AND
+                       T.LAST_TRADE_PRNPL_BASE_AM <= @EquityTradeAmountRange2 THEN 2
+                  WHEN T.LAST_TRADE_PRNPL_BASE_AM > @EquityTradeAmountRange2 AND
+                       T.LAST_TRADE_PRNPL_BASE_AM <= @EquityTradeAmountRange3 THEN 3
+                  WHEN T.LAST_TRADE_PRNPL_BASE_AM > @EquityTradeAmountRange3 AND
+                       T.LAST_TRADE_PRNPL_BASE_AM <= @EquityTradeAmountRange4 THEN 4
+                  WHEN T.LAST_TRADE_PRNPL_BASE_AM > @EquityTradeAmountRange4 AND
+                       T.LAST_TRADE_PRNPL_BASE_AM <= @EquityTradeAmountRange5 THEN 5
+                  WHEN T.LAST_TRADE_PRNPL_BASE_AM > @EquityTradeAmountRange5 AND
+                       T.LAST_TRADE_PRNPL_BASE_AM <= @EquityTradeAmountRange6 THEN 6
+                  WHEN T.LAST_TRADE_PRNPL_BASE_AM > @EquityTradeAmountRange6 THEN 7
+                  ELSE 0
+                  END) v_equities_rng,
+                  
+                 (CASE WHEN T.LAST_TRADE_PRNPL_BASE_AM <= @LowPricedEquityTradeAmountRange1 THEN 1
+                  WHEN T.LAST_TRADE_PRNPL_BASE_AM > @LowPricedEquityTradeAmountRange1 AND
+                       T.LAST_TRADE_PRNPL_BASE_AM <= @LowPricedEquityTradeAmountRange2 THEN 2
+                  WHEN T.LAST_TRADE_PRNPL_BASE_AM > @LowPricedEquityTradeAmountRange2 AND
+                       T.LAST_TRADE_PRNPL_BASE_AM <= @LowPricedEquityTradeAmountRange3 THEN 3
+                  WHEN T.LAST_TRADE_PRNPL_BASE_AM > @LowPricedEquityTradeAmountRange3 AND
+                       T.LAST_TRADE_PRNPL_BASE_AM <= @LowPricedEquityTradeAmountRange4 THEN 4
+                  WHEN T.LAST_TRADE_PRNPL_BASE_AM > @LowPricedEquityTradeAmountRange4 AND
+                       T.LAST_TRADE_PRNPL_BASE_AM <= @LowPricedEquityTradeAmountRange5 THEN 5
+                  WHEN T.LAST_TRADE_PRNPL_BASE_AM > @LowPricedEquityTradeAmountRange5 AND
+                       T.LAST_TRADE_PRNPL_BASE_AM <= @LowPricedEquityTradeAmountRange6 THEN 6
+                  WHEN T.LAST_TRADE_PRNPL_BASE_AM > @LowPricedEquityTradeAmountRange6 THEN 7
+                  ELSE 0
+                  END)v_LPScrty_rng,
+                  
+                  (CASE WHEN T.LAST_TRADE_PRNPL_BASE_AM <= @MutualFundTradeAmountRange1 THEN 1
+                  WHEN T.LAST_TRADE_PRNPL_BASE_AM > @MutualFundTradeAmountRange1 AND
+                       T.LAST_TRADE_PRNPL_BASE_AM <= @MutualFundTradeAmountRange2 THEN 2
+                  WHEN T.LAST_TRADE_PRNPL_BASE_AM > @MutualFundTradeAmountRange2 AND
+                       T.LAST_TRADE_PRNPL_BASE_AM <= @MutualFundTradeAmountRange3 THEN 3
+                  WHEN T.LAST_TRADE_PRNPL_BASE_AM > @MutualFundTradeAmountRange3 AND
+                       T.LAST_TRADE_PRNPL_BASE_AM <= @MutualFundTradeAmountRange4 THEN 4
+                  WHEN T.LAST_TRADE_PRNPL_BASE_AM > @MutualFundTradeAmountRange4 AND
+                       T.LAST_TRADE_PRNPL_BASE_AM <= @MutualFundTradeAmountRange5 THEN 5
+                  WHEN T.LAST_TRADE_PRNPL_BASE_AM > @MutualFundTradeAmountRange5 AND
+                       T.LAST_TRADE_PRNPL_BASE_AM <= @MutualFundTradeAmountRange6 THEN 6
+                  WHEN T.LAST_TRADE_PRNPL_BASE_AM > @MutualFundTradeAmountRange6 THEN 7
+                  ELSE 0
+                  END)v_mfund_rng,
+                  
+                 (CASE WHEN T.LAST_TRADE_UNIT_QT = 0 THEN 'N'
+                       ELSE
+                       (CASE WHEN abs(LAST_TRADE_PRNPL_BASE_AM/LAST_TRADE_UNIT_QT)< @LowPriceSecurityThreshold 
+                             AND PRDCT_CTGRY_CD = 'EQT' AND CUST_OPEN_CLOS_POSN_CD = 'O'
+                             THEN 'Y'
+                             ELSE 'N'
+                             END)
+                       END)v_lp_scrty,
+                       
+                 (CASE WHEN T.PRDCT_CTGRY_CD = 'EQT' AND CUST_OPEN_CLOS_POSN_CD = 'O' THEN 'Y'
+                       ELSE 'N' END) v_equities_fl,
+                 
+                 (CASE WHEN T.PRDCT_CTGRY_CD = 'OPT' AND CUST_OPEN_CLOS_POSN_CD = 'O' THEN 'Y'
+                       ELSE 'N' END) v_options_fl,
+                       
+                 (CASE WHEN T.PRDCT_CTGRY_CD = 'MF' AND CUST_OPEN_CLOS_POSN_CD = 'O' THEN 'Y'
+                       ELSE 'N' END) v_mfund_fl
+      FROM QRY_TRD T),
+      
+      
+      AGG_TRD AS
+      (SELECT
+            A.ACCT_INTRL_ID,
+            A.TRADE_DT,
+            -- AGGREGATES EQUITIES
+            SUM(CASE WHEN V_EQUITIES_FL = 'Y' AND V_EQUITIES_RNG = 1 THEN COUNTER
+                     ELSE 0 END) EQTY_TRD_RNG1_CT,
+            SUM(CASE WHEN V_EQUITIES_FL = 'Y' AND V_EQUITIES_RNG = 2 THEN COUNTER
+                     ELSE 0 END) EQTY_TRD_RNG2_CT,
+            SUM(CASE WHEN V_EQUITIES_FL = 'Y' AND V_EQUITIES_RNG = 3 THEN COUNTER
+                     ELSE 0 END) EQTY_TRD_RNG3_CT,
+            SUM(CASE WHEN V_EQUITIES_FL = 'Y' AND V_EQUITIES_RNG = 4 THEN COUNTER
+                     ELSE 0 END) EQTY_TRD_RNG4_CT,
+            SUM(CASE WHEN V_EQUITIES_FL = 'Y' AND V_EQUITIES_RNG = 5 THEN COUNTER
+                     ELSE 0 END) EQTY_TRD_RNG5_CT,
+            SUM(CASE WHEN V_EQUITIES_FL = 'Y' AND V_EQUITIES_RNG = 6 THEN COUNTER
+                     ELSE 0 END) EQTY_TRD_RNG6_CT,
+            SUM(CASE WHEN V_EQUITIES_FL = 'Y' AND V_EQUITIES_RNG = 7 THEN COUNTER
+                     ELSE 0 END) EQTY_TRD_RNG7_CT,         
+            SUM(CASE WHEN V_OPTIONS_FL = 'Y' AND V_OPTIONS_RNG = 1 THEN COUNTER
+                     ELSE 0 END) OPTN_TRD_RNG1_CT,
+            -- AGGREGATES OPTIONS
+            SUM(CASE WHEN V_OPTIONS_FL = 'Y' AND V_OPTIONS_RNG = 2 THEN COUNTER
+                     ELSE 0 END) OPTN_TRD_RNG2_CT,
+                     
+            SUM(CASE WHEN V_OPTIONS_FL = 'Y' AND V_OPTIONS_RNG = 3 THEN COUNTER
+                     ELSE 0 END) OPTN_TRD_RNG3_CT,
+                     
+            SUM(CASE WHEN V_OPTIONS_FL = 'Y' AND V_OPTIONS_RNG = 4 THEN COUNTER
+                     ELSE 0 END) OPTN_TRD_RNG4_CT,
+                     
+            SUM(CASE WHEN V_OPTIONS_FL = 'Y' AND V_OPTIONS_RNG = 5 THEN COUNTER
+                     ELSE 0 END) OPTN_TRD_RNG5_CT,
+                     
+            SUM(CASE WHEN V_OPTIONS_FL = 'Y' AND V_OPTIONS_RNG = 6 THEN COUNTER
+                     ELSE 0 END) OPTN_TRD_RNG6_CT,
+                     
+            SUM(CASE WHEN V_OPTIONS_FL = 'Y' AND V_OPTIONS_RNG = 7 THEN COUNTER
+                     ELSE 0 END) OPTN_TRD_RNG7_CT,
+                     
+            SUM(CASE WHEN V_LP_SCRTY = 'Y' AND V_LPSCRTY_RNG = 1 THEN COUNTER
+                     ELSE 0 END) LP_SCRTY_TRD_RNG1_CT,
+            
+            --- AGGRGATES LOWPRICESECURITY         
+            SUM(CASE WHEN V_LP_SCRTY = 'Y' AND V_LPSCRTY_RNG = 2 THEN COUNTER
+                     ELSE 0 END) LP_SCRTY_TRD_RNG2_CT,
+                   
+            SUM(CASE WHEN V_LP_SCRTY = 'Y' AND V_LPSCRTY_RNG = 3 THEN COUNTER
+                     ELSE 0 END) LP_SCRTY_TRD_RNG3_CT,
+                     
+            SUM(CASE WHEN V_LP_SCRTY = 'Y' AND V_LPSCRTY_RNG = 4 THEN COUNTER
+                     ELSE 0 END) LP_SCRTY_TRD_RNG4_CT,
+                     
+            SUM(CASE WHEN V_LP_SCRTY = 'Y' AND V_LPSCRTY_RNG = 5 THEN COUNTER
+                     ELSE 0 END) LP_SCRTY_TRD_RNG5_CT,
+                     
+            SUM(CASE WHEN V_LP_SCRTY = 'Y' AND V_LPSCRTY_RNG = 6 THEN COUNTER
+                     ELSE 0 END) LP_SCRTY_TRD_RNG6_CT,
+            SUM(CASE WHEN V_LP_SCRTY = 'Y' AND V_LPSCRTY_RNG = 7 THEN COUNTER
+                     ELSE 0 END) LP_SCRTY_TRD_RNG7_CT,
+            
+            SUM(CASE WHEN V_MFUND_FL = 'Y' AND V_MFUND_RNG = 1 THEN COUNTER
+                     ELSE 0 END) MFUND_TRD_RNG1_CT,
+                     
+            SUM(CASE WHEN V_MFUND_FL = 'Y' AND V_MFUND_RNG = 2 THEN COUNTER
+                     ELSE 0 END) MFUND_TRD_RNG2_CT,        
+            
+            SUM(CASE WHEN V_MFUND_FL = 'Y' AND V_MFUND_RNG = 3 THEN COUNTER
+                     ELSE 0 END) MFUND_TRD_RNG3_CT, 
+                     
+            SUM(CASE WHEN V_MFUND_FL = 'Y' AND V_MFUND_RNG = 4 THEN COUNTER
+                     ELSE 0 END) MFUND_TRD_RNG4_CT,  
+            
+            SUM(CASE WHEN V_MFUND_FL = 'Y' AND V_MFUND_RNG = 5 THEN COUNTER
+                     ELSE 0 END) MFUND_TRD_RNG5_CT,    
+            
+            SUM(CASE WHEN V_MFUND_FL = 'Y' AND V_MFUND_RNG = 6 THEN COUNTER
+                     ELSE 0 END) MFUND_TRD_RNG6_CT,  
+                     
+            SUM(CASE WHEN V_MFUND_FL = 'Y' AND V_MFUND_RNG = 7 THEN COUNTER
+                     ELSE 0 END) MFUND_TRD_RNG7_CT,
+                     
+            SUM(CASE WHEN CUST_BUY_SELL_CD = '1' AND PRDCT_CTGRY_CD != 'OPT' THEN 
+                     LAST_TRADE_PRNPL_BASE_AM ELSE 0 END) TOT_NON_OPTN_BUY_AM,
+                     
+            SUM(CASE WHEN CUST_BUY_SELL_CD = '1' AND PRDCT_CTGRY_CD != 'MM' THEN
+                     LAST_TRADE_PRNPL_BASE_AM ELSE 0 END) TOT_BUY_AM,
+                     
+            SUM(CASE WHEN CUST_BUY_SELL_CD = '1' AND PRDCT_CTGRY_CD != 'MM' THEN
+                     COUNTER ELSE 0 END) TOT_BUY_CT,
+                     
+            SUM(CASE WHEN CUST_BUY_SELL_CD = '2' AND PRDCT_CTGRY_CD != 'MM' THEN
+                     COUNTER ELSE 0 END) TOT_SELL_CT,
+             
+            SUM(CASE WHEN CUST_BUY_SELL_CD = '2' AND PRDCT_CTGRY_CD != 'MM' THEN
+                     LAST_TRADE_PRNPL_BASE_AM ELSE 0 END) TOT_SELL_AM,  
+                     
+            SUM(CASE WHEN LAST_SOLCN_FL = 'Y' THEN LAST_CMSN_BASE_AM
+                     ELSE 0 END) SOLCD_TRD_CMSN_AM,
+                     
+            SUM(CASE WHEN LAST_SOLCN_FL = 'Y' THEN COUNTER
+                     ELSE 0 END) SOLCD_TRD_CT,
+                     
+            SUM(CASE WHEN  (PRDCT_CTGRY_CD = 'FI' OR PRDCT_CTGRY_CD = 'PRE') THEN COUNTER
+                           ELSE 0 END) BOND_TRD_CT,
+                           
+            SUM(CASE WHEN PRDCT_CTGRY_CD = 'EQT' THEN COUNTER
+                     ELSE 0 END) EQTY_TRD_CT,
+                     
+            SUM(CASE WHEN  PRDCT_CTGRY_CD = 'MF' THEN COUNTER
+                     ELSE 0 END) MFUND_TRD_CT,
+                     
+            SUM(CASE WHEN PRDCT_CTGRY_CD != 'MM' THEN COUNTER
+                     ELSE 0 END) TOT_TRD_CT,
+                     
+            SUM(CASE WHEN PRDCT_CTGRY_CD = 'OPT' THEN COUNTER
+                     ELSE 0 END) OPTN_TRD_CT,
+                     
+            SUM(CASE WHEN PRDCT_CTGRY_CD  != 'OPT' AND PRDCT_CTGRY_CD != 'MM' THEN COUNTER
+                     ELSE 0 END) NON_OPTN_TRD_CT,
+                     
+            SUM(CASE WHEN PRDCT_CTGRY_CD != 'MM' THEN LAST_CMSN_BASE_AM
+                     ELSE 0 END) TOT_TRD_CMSN_AM,
+                     
+            SUM(CASE WHEN PRDCT_CTGRY_CD = 'OPT' THEN LAST_CMSN_BASE_AM
+                     ELSE 0 END) OPTN_TRD_CMSN_AM,
+                     
+            SUM(CASE WHEN PRDCT_CTGRY_CD  != 'OPT' and PRDCT_CTGRY_CD  != 'MM'
+                     THEN LAST_CMSN_BASE_AM ELSE 0 END) NON_OPTN_TRD_CMSN_AM
+                     
+       
+            
+      FROM AGG_TRADE A
+      GROUP BY A.ACCT_INTRL_ID,A.TRADE_DT),
+      
+      
+      
+      DAY_TRADE AS
+      (
+      SELECT S.ACCT_INTRL_ID,
+             S.DATA_DUMP_DT,
+             SUM(S.DAY_TRD_CT) DAY_TRD_CT,
+             SUM(S.DAY_TRD_CMSN_AM) DAY_TRD_CMSN_AM,
+             SUM(S.DAY_TRD_PRFT_LOSS_AM) DAY_TRD_PRFT_LOSS_AM
+      FROM ACCT_SCRTY_SMRY_DAILY S,KDD_PRCSNG_BATCH_CONTROL KPBC
+      WHERE S.DATA_DUMP_DT = KPBC.DATA_DUMP_DT
+      AND KPBC.EOD_PRCSNG_BATCH_FL = 'Y'
+      GROUP BY S.ACCT_INTRL_ID,S.DATA_DUMP_DT
+      ),
+      
+      
+      MAIN_TRD AS
+      (
+      SELECT
+            COALESCE(A.ACCT_INTRL_ID,D.ACCT_INTRL_ID) ACCT_INTRL_ID,
+            COALESCE(A.TRADE_DT,D.DATA_DUMP_DT) TRADE_DT,
+            EQTY_TRD_RNG1_CT,
+            EQTY_TRD_RNG2_CT,
+            EQTY_TRD_RNG3_CT,
+            EQTY_TRD_RNG4_CT,
+            EQTY_TRD_RNG5_CT,
+            EQTY_TRD_RNG6_CT,
+            EQTY_TRD_RNG7_CT,
+            OPTN_TRD_RNG1_CT,
+            OPTN_TRD_RNG2_CT,
+            OPTN_TRD_RNG3_CT,
+            OPTN_TRD_RNG4_CT,
+            OPTN_TRD_RNG5_CT,
+            OPTN_TRD_RNG6_CT,
+            OPTN_TRD_RNG7_CT,
+            LP_SCRTY_TRD_RNG1_CT,
+            LP_SCRTY_TRD_RNG2_CT,
+            LP_SCRTY_TRD_RNG3_CT,
+            LP_SCRTY_TRD_RNG4_CT,
+            LP_SCRTY_TRD_RNG5_CT,
+            LP_SCRTY_TRD_RNG6_CT,
+            LP_SCRTY_TRD_RNG7_CT,
+            MFUND_TRD_RNG1_CT,
+            MFUND_TRD_RNG2_CT,
+            MFUND_TRD_RNG3_CT,
+            MFUND_TRD_RNG4_CT,
+            MFUND_TRD_RNG5_CT,
+            MFUND_TRD_RNG6_CT,
+            MFUND_TRD_RNG7_CT,
+            TOT_NON_OPTN_BUY_AM,
+            TOT_BUY_AM,
+            TOT_BUY_CT,
+            TOT_SELL_CT,
+            TOT_SELL_AM,
+            SOLCD_TRD_CMSN_AM,
+            SOLCD_TRD_CT,
+            BOND_TRD_CT,
+            EQTY_TRD_CT,
+            MFUND_TRD_CT,
+            TOT_TRD_CT,
+            OPTN_TRD_CT,
+            NON_OPTN_TRD_CT,
+            TOT_TRD_CMSN_AM,
+            OPTN_TRD_CMSN_AM,
+            NON_OPTN_TRD_CMSN_AM,
+            D.DAY_TRD_CT,
+            D.DAY_TRD_CMSN_AM,
+            D.DAY_TRD_PRFT_LOSS_AM
+      FROM AGG_TRD A
+      FULL OUTER JOIN DAY_TRADE D
+      ON A.ACCT_INTRL_ID = D.ACCT_INTRL_ID
+      AND A.TRADE_DT = D.DATA_DUMP_DT
+      ),
+      
+      -- Calculates Profit and Loss
+      
+      QRY_PNL AS
+      (
+      SELECT 
+             APS.ACCT_INTRL_ID,
+             APS.DATA_DUMP_DT,
+             (COALESCE(APS.TOTAL_PRFT_LOSS_BASE_AM,0.0000)) AS TOT_TRD_PRFT_LOSS_AM,
+             (COALESCE(APS.OPTION_PRFT_LOSS_BASE_AM,0.0000)) AS OPTN_TRD_PRFT_LOSS_AM,
+             (CASE WHEN APS.ITD_UNRLZD_PRFT_LOSS_AM IS NOT NULL THEN KPBC.DATA_DUMP_DT ELSE NULL END) AS LAST_ITD_UNRLZD_PRFT_LOSS_DT,
+             (CASE WHEN APS.YTD_UNRLZD_PRFT_LOSS_AM IS NOT NULL THEN KPBC.DATA_DUMP_DT ELSE NULL END) AS LAST_YTD_UNRLZD_PRFT_LOSS_DT,
+             APS.ITD_UNRLZD_PRFT_LOSS_AM AS ITD_UNRLZD_PRFT_LOSS_AM,
+             APS.YTD_UNRLZD_PRFT_LOSS_AM AS YTD_UNRLZD_PRFT_LOSS_AM
+             
+      FROM
+      ACCT_PNL_STAGE APS,KDD_PRCSNG_BATCH_CONTROL KPBC
+      WHERE APS.DATA_DUMP_DT = KPBC.DATA_DUMP_DT
+      AND KPBC.EOD_PRCSNG_BATCH_FL = 'Y'
+      ),
+      
+      QRY_PRNL AS
+      (
+      SELECT ARP.ACCT_INTRL_ID,ARP.CURR_YTD_PRFT_LOSS_AM, ARP.PREV_YRND_PRFT_LOSS_AM , ARP.DATA_DUMP_DT
+      FROM ACCT_REALIZED_PNL_STAGE ARP, KDD_PRCSNG_BATCH_CONTROL KPBC
+      WHERE ARP.DATA_DUMP_DT = KPBC.DATA_DUMP_DT
+      AND KPBC.EOD_PRCSNG_BATCH_FL = 'Y'
+      ),
+      
+      QRY_PRNL_LKP AS
+      (
+      SELECT
+            T.ACCT_INTRL_ID,
+            T.TRADE_DT,
+            T.CURR_YTD_PRFT_LOSS_AM,
+            T.PREV_YRND_PRFT_LOSS_AM
+      FROM
+      (SELECT A.CURR_YTD_PRFT_LOSS_AM, A.PREV_YRND_PRFT_LOSS_AM,A.ACCT_INTRL_ID,A.TRADE_DT,
+      ROW_NUMBER() OVER (PARTITION BY A.ACCT_INTRL_ID ORDER BY A.TRADE_DT DESC) NUM
+      FROM ACCT_TRADE_SMRY_DAILY A
+      WHERE (A.CURR_YTD_PRFT_LOSS_AM != 0 OR A.PREV_YRND_PRFT_LOSS_AM != 0)
+      ) T
+      WHERE T.NUM = 1
+      ),
+      
+      MAIN_PRNL AS
+      (
+      SELECT
+            COALESCE(PRNL.ACCT_INTRL_ID,LKP.ACCT_INTRL_ID) ACCT_INTRL_ID,
+            COALESCE(PRNL.DATA_DUMP_DT,LKP.TRADE_DT) TRADE_DT,
+            COALESCE(PRNL.CURR_YTD_PRFT_LOSS_AM,LKP.CURR_YTD_PRFT_LOSS_AM) CURR_YTD_PRFT_LOSS_AM,
+            COALESCE(PRNL.PREV_YRND_PRFT_LOSS_AM,LKP.PREV_YRND_PRFT_LOSS_AM) PREV_YRND_PRFT_LOSS_AM
+      
+      FROM 
+           QRY_PRNL PRNL
+           FULL OUTER JOIN QRY_PRNL_LKP LKP ON PRNL.ACCT_INTRL_ID = LKP.ACCT_INTRL_ID
+           AND PRNL.DATA_DUMP_DT = LKP.TRADE_DT
+      )
+     
+      ,
+           
+      JOIN_PNL_PRNL AS
+      (
+      SELECT
+            COALESCE(P.ACCT_INTRL_ID,M.ACCT_INTRL_ID) ACCT_INTRL_ID,
+            COALESCE(P.DATA_DUMP_DT,M.TRADE_DT) TRADE_DT,
+            P.TOT_TRD_PRFT_LOSS_AM,
+            P.OPTN_TRD_PRFT_LOSS_AM,
+            P.LAST_ITD_UNRLZD_PRFT_LOSS_DT,
+            P.LAST_YTD_UNRLZD_PRFT_LOSS_DT,
+            P.ITD_UNRLZD_PRFT_LOSS_AM,
+            P.YTD_UNRLZD_PRFT_LOSS_AM,
+            M.CURR_YTD_PRFT_LOSS_AM,
+            M.PREV_YRND_PRFT_LOSS_AM
+      
+      FROM QRY_PNL P
+      FULL OUTER JOIN MAIN_PRNL M
+      ON P.ACCT_INTRL_ID = M.ACCT_INTRL_ID
+      AND P.DATA_DUMP_DT = M.TRADE_DT
+      )
+      
+
+      
+    SELECT
+            COALESCE(M.ACCT_INTRL_ID,P.ACCT_INTRL_ID) ACCT_INTRL_ID,
+            COALESCE(M.TRADE_DT,P.TRADE_DT) TRADE_DT,
+            EQTY_TRD_RNG1_CT,
+            EQTY_TRD_RNG2_CT,
+            EQTY_TRD_RNG3_CT,
+            EQTY_TRD_RNG4_CT,
+            EQTY_TRD_RNG5_CT,
+            EQTY_TRD_RNG6_CT,
+            EQTY_TRD_RNG7_CT,
+            OPTN_TRD_RNG1_CT,
+            OPTN_TRD_RNG2_CT,
+            OPTN_TRD_RNG3_CT,
+            OPTN_TRD_RNG4_CT,
+            OPTN_TRD_RNG5_CT,
+            OPTN_TRD_RNG6_CT,
+            OPTN_TRD_RNG7_CT,
+            LP_SCRTY_TRD_RNG1_CT,
+            LP_SCRTY_TRD_RNG2_CT,
+            LP_SCRTY_TRD_RNG3_CT,
+            LP_SCRTY_TRD_RNG4_CT,
+            LP_SCRTY_TRD_RNG5_CT,
+            LP_SCRTY_TRD_RNG6_CT,
+            LP_SCRTY_TRD_RNG7_CT,
+            MFUND_TRD_RNG1_CT,
+            MFUND_TRD_RNG2_CT,
+            MFUND_TRD_RNG3_CT,
+            MFUND_TRD_RNG4_CT,
+            MFUND_TRD_RNG5_CT,
+            MFUND_TRD_RNG6_CT,
+            MFUND_TRD_RNG7_CT,
+            TOT_NON_OPTN_BUY_AM,
+            TOT_BUY_AM,
+            TOT_BUY_CT,
+            TOT_SELL_CT,
+            TOT_SELL_AM,
+            SOLCD_TRD_CMSN_AM,
+            SOLCD_TRD_CT,
+            BOND_TRD_CT,
+            EQTY_TRD_CT,
+            MFUND_TRD_CT,
+            TOT_TRD_CT,
+            OPTN_TRD_CT,
+            NON_OPTN_TRD_CT,
+            TOT_TRD_CMSN_AM,
+            OPTN_TRD_CMSN_AM,
+            NON_OPTN_TRD_CMSN_AM,
+            P.TOT_TRD_PRFT_LOSS_AM,
+            P.OPTN_TRD_PRFT_LOSS_AM,
+            P.LAST_ITD_UNRLZD_PRFT_LOSS_DT,
+            P.LAST_YTD_UNRLZD_PRFT_LOSS_DT,
+            P.ITD_UNRLZD_PRFT_LOSS_AM,
+            P.YTD_UNRLZD_PRFT_LOSS_AM,
+            P.CURR_YTD_PRFT_LOSS_AM,
+            P.PREV_YRND_PRFT_LOSS_AM,
+            M.DAY_TRD_CT,
+            M.DAY_TRD_CMSN_AM,
+            M.DAY_TRD_PRFT_LOSS_AM
+      FROM MAIN_TRD M
+      FULL OUTER JOIN JOIN_PNL_PRNL P
+      ON M.ACCT_INTRL_ID = P.ACCT_INTRL_ID
+      AND M.TRADE_DT = P.TRADE_DT
+     
+      
+      
+      
+        
+      
+      ]]>
+    </Query>
+    <Field name="AccountIdentifier" type="STRING" column="ACCT_INTRL_ID"/>
+    <Field name="ProfileDate" type="DATE" column="TRADE_DT"/>
+    <Field name="ProcessingBatch" type="STRING" column="PRCSNG_BATCH_NM" derivation="PROCESSING_BATCH"/>
+    <Field name="MantasAccountDailyTradeProfileIdentifier" type="INTEGER" column="ACCT_DLY_SMRY_SEQ_ID" derivation="SEQUENCE_ID"/>
+    <Field name="TotalTradeCount" type="INTEGER" column="TOT_TRD_CT" default="0"/>
+    <Field name="TotalTradeCommissionAmount" type="REAL" column="TOT_TRD_CMSN_AM" default="0"/>
+    <Field name="TotalProfitLossAmount" type="REAL" column="TOT_TRD_PRFT_LOSS_AM" default="0"/>
+    <Field name="OptionTradeCount" type="INTEGER" column="OPTN_TRD_CT" default="0"/>
+    <Field name="TotalOptionsCommissionAmount" type="REAL" column="OPTN_TRD_CMSN_AM" default="0"/>
+    <Field name="OptionsProfitLossAmount" type="REAL" column="OPTN_TRD_PRFT_LOSS_AM" default="0"/>
+    <Field name="Non-OptionTradeCount" type="INTEGER" column="NON_OPTN_TRD_CT" default="0"/>
+    <Field name="TotalNon-OptionsCommissionAmount" type="REAL" column="NON_OPTN_TRD_CMSN_AM" default="0"/>
+    <Field name="SolicitedTradeCount" type="INTEGER" column="SOLCD_TRD_CT" default="0"/>
+    <Field name="TotalSolicitedTradeCommissionAmount" type="REAL" column="SOLCD_TRD_CMSN_AM" default="0"/>
+    <Field name="DayTradeCount" type="INTEGER" column="DAY_TRD_CT" default="0"/>
+    <Field name="DayTradeCommissionAmount" type="REAL" column="DAY_TRD_CMSN_AM" default="0"/>
+    <Field name="DayTradeProfitLossAmount" type="REAL" column="DAY_TRD_PRFT_LOSS_AM" default="0"/>
+    <Field name="Non-OptionTradePurchaseAmount" type="REAL" column="TOT_NON_OPTN_BUY_AM" default="0"/>
+    <Field name="TotalBuyTradeCount" type="INTEGER" column="TOT_BUY_CT" default="0"/>
+    <Field name="TotalBuyTradeAmount" type="REAL" column="TOT_BUY_AM" default="0"/>
+    <Field name="TotalSellTradeCount" type="INTEGER" column="TOT_SELL_CT" default="0"/>
+    <Field name="TotalSellTradeAmount" type="REAL" column="TOT_SELL_AM" default="0"/>
+    <Field name="FixedIncomeTradeCount" type="INTEGER" column="BOND_TRD_CT" default="0"/>
+    <Field name="EquityTradeCount" type="INTEGER" column="EQTY_TRD_CT" default="0"/>
+    <Field name="MutualFundTradeCount" type="INTEGER" column="MFUND_TRD_CT" default="0"/>
+    <Field name="Year-to-DateRealizedProfitLoss-Base" type="REAL" column="CURR_YTD_PRFT_LOSS_AM" default="0"/>
+    <Field name="Inception-to-DateUnrealizedProfitLoss-Base" type="REAL" column="ITD_UNRLZD_PRFT_LOSS_AM" default="0"/>
+    <Field name="LastInception-to-DateUnrealizedProfitLossDate" type="DATE" column="LAST_ITD_UNRLZD_PRFT_LOSS_DT"/>
+    <Field name="Year-to-DateUnrealizedProfitLoss-Base" type="REAL" column="YTD_UNRLZD_PRFT_LOSS_AM" default="0"/>
+    <Field name="LastYear-to-DateUnrealizedProfitLossDate" type="DATE" column="LAST_YTD_UNRLZD_PRFT_LOSS_DT"/>
+    <Field name="EquityRange1OpeningTradeCount" type="INTEGER" column="EQTY_TRD_RNG1_CT" default="0"/>
+    <Field name="EquityRange2OpeningTradeCount" type="INTEGER" column="EQTY_TRD_RNG2_CT" default="0"/>
+    <Field name="EquityRange3OpeningTradeCount" type="INTEGER" column="EQTY_TRD_RNG3_CT" default="0"/>
+    <Field name="EquityRange4OpeningTradeCount" type="INTEGER" column="EQTY_TRD_RNG4_CT" default="0"/>
+    <Field name="EquityRange5OpeningTradeCount" type="INTEGER" column="EQTY_TRD_RNG5_CT" default="0"/>
+    <Field name="EquityRange6OpeningTradeCount" type="INTEGER" column="EQTY_TRD_RNG6_CT" default="0"/>
+    <Field name="EquityRange7OpeningTradeCount" type="INTEGER" column="EQTY_TRD_RNG7_CT" default="0"/>
+    <Field name="Low-PricedEquityRange1OpeningTradeCount" type="INTEGER" column="LP_SCRTY_TRD_RNG1_CT" default="0"/>
+    <Field name="Low-PricedEquityRange2OpeningTradeCount" type="INTEGER" column="LP_SCRTY_TRD_RNG2_CT" default="0"/>
+    <Field name="Low-PricedEquityRange3OpeningTradeCount" type="INTEGER" column="LP_SCRTY_TRD_RNG3_CT" default="0"/>
+    <Field name="Low-PricedEquityRange4OpeningTradeCount" type="INTEGER" column="LP_SCRTY_TRD_RNG4_CT" default="0"/>
+    <Field name="Low-PricedEquityRange5OpeningTradeCount" type="INTEGER" column="LP_SCRTY_TRD_RNG5_CT" default="0"/>
+    <Field name="Low-PricedEquityRange6OpeningTradeCount" type="INTEGER" column="LP_SCRTY_TRD_RNG6_CT" default="0"/>
+    <Field name="Low-PricedEquityRange7OpeningTradeCount" type="INTEGER" column="LP_SCRTY_TRD_RNG7_CT" default="0"/>
+    <Field name="MutualFundRange1OpeningTradeCount" type="INTEGER" column="MFUND_TRD_RNG1_CT" default="0"/>
+    <Field name="MutualFundRange2OpeningTradeCount" type="INTEGER" column="MFUND_TRD_RNG2_CT" default="0"/>
+    <Field name="MutualFundRange3OpeningTradeCount" type="INTEGER" column="MFUND_TRD_RNG3_CT" default="0"/>
+    <Field name="MutualFundRange4OpeningTradeCount" type="INTEGER" column="MFUND_TRD_RNG4_CT" default="0"/>
+    <Field name="MutualFundRange5OpeningTradeCount" type="INTEGER" column="MFUND_TRD_RNG5_CT" default="0"/>
+    <Field name="MutualFundRange6OpeningTradeCount" type="INTEGER" column="MFUND_TRD_RNG6_CT" default="0"/>
+    <Field name="MutualFundRange7OpeningTradeCount" type="INTEGER" column="MFUND_TRD_RNG7_CT" default="0"/>
+    <Field name="OptionsRange1OpeningTradeCount" type="INTEGER" column="OPTN_TRD_RNG1_CT" default="0"/>
+    <Field name="OptionsRange2OpeningTradeCount" type="INTEGER" column="OPTN_TRD_RNG2_CT" default="0"/>
+    <Field name="OptionsRange3OpeningTradeCount" type="INTEGER" column="OPTN_TRD_RNG3_CT" default="0"/>
+    <Field name="OptionsRange4OpeningTradeCount" type="INTEGER" column="OPTN_TRD_RNG4_CT" default="0"/>
+    <Field name="OptionsRange5OpeningTradeCount" type="INTEGER" column="OPTN_TRD_RNG5_CT" default="0"/>
+    <Field name="OptionsRange6OpeningTradeCount" type="INTEGER" column="OPTN_TRD_RNG6_CT" default="0"/>
+    <Field name="OptionsRange7OpeningTradeCount" type="INTEGER" column="OPTN_TRD_RNG7_CT" default="0"/>
+	<Field name="LastProcessingDate" type="DATE" column="LAST_DATA_DUMP_DT" derivation="PROCESSING_DATE"/>
+    <Field name="PreviousYearEndRealizedProfitLoss-Base" type="REAL" column="PREV_YRND_PRFT_LOSS_AM" default="0"/>
+    
+</DataMap>

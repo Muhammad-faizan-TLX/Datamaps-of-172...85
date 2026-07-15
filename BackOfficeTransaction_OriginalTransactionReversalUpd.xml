@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="BackOfficeTransaction_OriginalTransactionReversalUpd" table="BACK_OFFICE_TRXN" businessKey="MantasBackOfficeTransactionIdentifier" loadOperation="Update" partition="MONTHLY">
+    <Query>
+      <![CDATA[
+      /*
+      Mapping Name: 
+      m_p0703_BOT_ReversedAdjusted_U
+      
+      Source(s): BACK_OFFICE_TRXN
+      Mode: UPDATE
+      Target: BACK_OFFICE_TRXN
+      
+      Description: 
+      Select the set of information from today's BackOfficeTransaction
+      to update records with columns CXL_PAIR_TRXN_INTRL_ID in BackOfficeTransaction table
+      
+      Updates the "cancellation pair" column in the original back office transaction 
+      table as per the "Internal ID" of the reversing or adjusting record.
+      */
+      SELECT DISTINCT
+                /*PK for the original transaction*/
+                BOT2.BO_TRXN_SEQ_ID as BO_TRXN_SEQ_ID,  
+                /*Pointer to cancelling transaction*/
+                BOT1.BO_TRXN_INTRL_ID as CXL_PAIR_TRXN_INTRL_ID 
+      FROM
+            /*Reversing or adjusting back-office transaction*/
+            BACK_OFFICE_TRXN BOT1, 
+            /*Reversed or adjusted back-office transaction*/
+            BACK_OFFICE_TRXN BOT2,
+            /*Processing Batch Control*/
+            KDD_PRCSNG_BATCH_CONTROL  KPBC
+      WHERE
+           /*Processing Date*/
+           COALESCE(BOT1.ASOF_DT, BOT1.DATA_DUMP_DT) = KPBC.DATA_DUMP_DT
+           /*Restrict to the current batch*/
+           AND BOT1.PRCSNG_BATCH_NM =  KPBC.PRCSNG_BATCH_NM  
+           AND BOT1.MANTAS_TRXN_ADJST_CD IN ('ADJ-CORR','REV','CANCEL') 
+           AND BOT1.CXL_PAIR_TRXN_INTRL_ID IS NOT NULL
+           AND BOT1.CXL_PAIR_TRXN_INTRL_ID = BOT2.BO_TRXN_INTRL_ID
+           AND BOT2.CXL_PAIR_TRXN_INTRL_ID IS NULL
+      ]]>
+    </Query>
+    <Field name="CanceledPairingTransactionIdentifier" type="STRING" column="CXL_PAIR_TRXN_INTRL_ID"/>
+    <Field name="MantasBackOfficeTransactionIdentifier" type="INTEGER" column="BO_TRXN_SEQ_ID" />
+</DataMap>

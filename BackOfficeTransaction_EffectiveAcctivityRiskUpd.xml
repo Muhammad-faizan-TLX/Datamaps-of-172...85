@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="BackOfficeTransaction_EffectiveAcctivityRiskUpd" table="BACK_OFFICE_TRXN" businessKey="MantasBackOfficeTransactionIdentifier" loadOperation="Update" partition="MONTHLY">
+    <Query>
+      <![CDATA[
+      /*
+      Mapping Name: 
+      m_p3422_WLS2_to_BOT_ActivityRisk
+      
+      Source(s): BACK_OFFICE_TRXN, ACCT, 
+      Mode: UPDATE
+      Target: BACK_OFFICE_TRXN
+      
+      Description: 
+      1) Select risk from BACK_OFFICE_TRXN, ACCT, Offset Account
+      2) Derive the effective and activity risks of the instruction.
+      3) Update BACK_OFFICE_TRXN using BO_TRXN_SEQ_ID for below given columns
+      BO_TRXN_ACTVY_RISK_NB
+      BO_TRXN_NTITY_RISK_NB
+      OFFST_ACCT_EFCTV_RISK_NB
+      BO_TRXN_NTITY_RISK_FACTR_TX
+      BO_TRXN_NTITY_LIST_SRC_CD
+      BO_TRXN_NTITY_LIST_MATCH_TX
+      OFFST_ACCT_EFCTV_RISK_FACTR_TX
+      OFFST_ACCT_EFCTV_LIST_SRC_CD
+      OFFST_ACCT_EFCTV_LIST_MATCH_TX
+      */
+      SELECT 
+              T.BO_TRXN_SEQ_ID,
+              (CASE 
+                   /*Effective risk is the highest*/
+                   WHEN NVL(T.OACCT_EFCTV_RISK_NB,0) >= T.CHANL_RISK_NB AND NVL(T.OACCT_EFCTV_RISK_NB,0) >= T.PRDCT_RISK_NB
+                   THEN NVL(T.OACCT_EFCTV_RISK_NB,0)
+                   /*Channel risk is the highest*/
+                   WHEN T.CHANL_RISK_NB >= NVL(T.OACCT_EFCTV_RISK_NB,0) AND T.CHANL_RISK_NB >= T.PRDCT_RISK_NB
+                   THEN T.CHANL_RISK_NB
+                   /*Product risk is the highest*/
+                   WHEN T.PRDCT_RISK_NB >= NVL(T.OACCT_EFCTV_RISK_NB,0) AND T.PRDCT_RISK_NB >= T.CHANL_RISK_NB
+                   THEN T.PRDCT_RISK_NB
+                   ELSE 0 
+             END) AS BO_TRXN_ACTVY_RISK_NB,
+             NVL(T.ACCT_EFCTV_RISK_NB,0) AS BO_TRXN_NTITY_RISK_NB,
+             NVL(T.OACCT_EFCTV_RISK_NB,0) AS OFFST_ACCT_EFCTV_RISK_NB, 
+             T.ACCT_EFCTV_RISK_FACTR_TX AS BO_TRXN_NTITY_RISK_FACTR_TX,
+             T.ACCT_LIST_SRC_CD AS BO_TRXN_NTITY_LIST_SRC_CD,
+             T.ACCT_MATCH_TX AS BO_TRXN_NTITY_LIST_MATCH_TX,
+             T.OACCT_EFCTV_RISK_FACTR_TX AS OFFST_ACCT_EFCTV_RISK_FACTR_TX,
+             T.OACCT_LIST_SRC_CD AS OFFST_ACCT_EFCTV_LIST_SRC_CD,
+             T.OACCT_MATCH_TX AS OFFST_ACCT_EFCTV_LIST_MATCH_TX
+      FROM
+               (SELECT DISTINCT
+                     BOT.BO_TRXN_SEQ_ID,
+                     NVL(BOT.PRDCT_RISK_NB,0) AS PRDCT_RISK_NB,
+                     NVL(BOT.CHANL_RISK_NB,0) AS CHANL_RISK_NB,
+                     ACCT.ACCT_EFCTV_RISK_NB AS ACCT_EFCTV_RISK_NB,
+                     ACCT.ACCT_LIST_SRC_CD AS ACCT_LIST_SRC_CD,
+                     ACCT.ACCT_MATCH_TX AS ACCT_MATCH_TX,
+                     ACCT.ACCT_EFCTV_RISK_FACTR_TX,
+                     NVL(OACCT.ACCT_EFCTV_RISK_NB, 0) AS OACCT_EFCTV_RISK_NB,
+                     OACCT.ACCT_LIST_SRC_CD AS OACCT_LIST_SRC_CD,
+                     OACCT.ACCT_MATCH_TX AS OACCT_MATCH_TX,
+                     OACCT.ACCT_EFCTV_RISK_FACTR_TX AS OACCT_EFCTV_RISK_FACTR_TX
+               FROM
+                      /*Back Office Transactions*/
+                      BACK_OFFICE_TRXN BOT
+                      /*Processing Batch Control*/
+                      INNER JOIN KDD_PRCSNG_BATCH_CONTROL KPBC ON 
+                      BOT.PRCSNG_BATCH_NM = KPBC.PRCSNG_BATCH_NM
+                       /*Processing Date*/
+                       AND BOT.DATA_DUMP_DT = KPBC.DATA_DUMP_DT
+                      /*Accounts*/ 
+                      INNER JOIN ACCT ON 
+                      ACCT.ACCT_INTRL_ID = BOT.ACCT_INTRL_ID
+                      /*Offset Accounts*/
+                      LEFT OUTER JOIN ACCT OACCT ON 
+                      OACCT.ACCT_INTRL_ID = BOT.OFFST_ACCT_INTRL_ID
+              ) T
+      ]]>
+    </Query>
+    <Field name="OffsetAccountEffectiveRisk" type="INTEGER" column="OFFST_ACCT_EFCTV_RISK_NB" default="0"/>
+    <Field name="TransactionEntityRisk" type="INTEGER" column="BO_TRXN_NTITY_RISK_NB" default="0"/>
+    <Field name="TransactionActivityRisk" type="INTEGER" column="BO_TRXN_ACTVY_RISK_NB" default="0"/> 
+    <Field name="MantasBackOfficeTransactionIdentifier" type="INTEGER" column="BO_TRXN_SEQ_ID"/>
+    <Field name="TransactionEntityRiskFactor" type="STRING" column="BO_TRXN_NTITY_RISK_FACTR_TX"/>
+    <Field name="TransactionWatchListIdentifier" type="STRING" column="BO_TRXN_NTITY_LIST_SRC_CD"/>
+    <Field name="TransactionWatchListMatchText" type="STRING" column="BO_TRXN_NTITY_LIST_MATCH_TX"/>
+    <Field name="OffsetAccountEffectiveRiskFactor" type="STRING" column="OFFST_ACCT_EFCTV_RISK_FACTR_TX"/>
+    <Field name="OffsetAccountWatchListIdentifier" type="STRING" column="OFFST_ACCT_EFCTV_LIST_SRC_CD"/>
+    <Field name="OffsetAccountWatchListMatchText" type="STRING" column="OFFST_ACCT_EFCTV_LIST_MATCH_TX"/>
+</DataMap>

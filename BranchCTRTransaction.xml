@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="BranchCTRTransaction" table="BRANCH_CTR_TRXN" businessKey="TransactionReferenceIdentifier,BranchCTRSummaryReferenceIdentifier,TransactionDate,OracleCurrencyTransactionIdentifier" loadOperation="Append">
+    <Field name="TransactionReferenceIdentifier" type="STRING" length="50" column="BRNCH_CTR_TRXN_INTRL_ID" DIS="true" requirement="M" uppercase="true"/>
+    <Field name="BranchCTRSummaryReferenceIdentifier" type="STRING" length="50" column="BRNCH_CTR_SMRY_INTRL_ID" DIS="true" requirement="M" uppercase="true"/>
+    <Field name="TransactionDate" type="DATE" column="TRXN_DT" DIS="true" requirement="M"/>
+    <Field name="TransactionChannelType" type="STRING" length="1" column="TRXN_CHANL_TYPE_CD" DIS="true" requirement="O" domain="A|B|C|D"/>
+    <Field name="DebitorCreditCode" type="STRING" length="1" column="DBT_CDT_CD" DIS="true" requirement="M" domain="C|D|E"/>
+    <Field name="TransactionAmount-Base" type="REAL" length="20" column="TRXN_BASE_AM" DIS="true" requirement="M"/>
+    <Field name="TransactionAmount-Incoming" type="REAL" length="20" column="TRXN_IN_AM" DIS="true" requirement="O"/>
+    <Field name="IncomingCurrencyCountry" type="STRING" length="2" column="TRXN_IN_CNTRY_CD" DIS="true" requirement="O" uppercase="true"/>
+    <Field name="TransactionAmount-Outgoing" type="REAL" length="20" column="TRXN_OUT_AM" DIS="true" requirement="O"/>
+    <Field name="OutgoingCurrencyCountry" type="STRING" length="2" column="TRXN_OUT_CNTRY_CD" DIS="true" requirement="O" uppercase="true"/>
+    <Field name="TransactionBusinessReason" type="STRING" length="2" column="BUS_REASN_CD" DIS="true" requirement="M" domain="DP|PM|FT|NI|CX|PA|GI|WG|BI|WD|AC|TI|TP|OT"/>
+    <Field name="TransactionBusinessReason-Other" type="STRING" length="50" column="BUS_REASN_OTHER_DESC_TX" DIS="true" requirement="O"/>
+    <Field name="InstrumentName" type="STRING" length="255" column="INSTR_NM" DIS="true" requirement="O"/>
+    <Field name="InstrumentNumber" type="STRING" length="25" column="INSTR_ID" DIS="true" requirement="O"/>
+    <Field name="InstrumentRoutingCode" type="STRING" length="20" column="INSTR_ROUTG_CD" DIS="true" requirement="O"/>
+    <Field name="AccountIdentifier" type="STRING" length="50" column="ACCT_INTRL_ID" DIS="true" requirement="O" uppercase="true"/>
+    <Field name="ConductorSequenceIdentifier1" type="STRING" length="50" column="CNDTR1_ID" DIS="true" requirement="O" uppercase="true"/>
+    <Field name="Conductor1Type" type="STRING" length="3" column="CNDTR1_TYPE_CD" DIS="true" requirement="O"/>
+    <Field name="ConductorSequenceIdentifier2" type="STRING" length="50" column="CNDTR2_ID" DIS="true" requirement="O" uppercase="true"/>
+    <Field name="Conductor2Type" type="STRING" length="3" column="CNDTR2_TYPE_CD" DIS="true" requirement="O"/>
+    <Field name="TransactionLocationIdentifier" type="STRING" length="10" column="TRXN_LOC_ID" DIS="true" requirement="O" uppercase="true"/>
+    <Field name="OracleCurrencyTransactionIdentifier" type="INTEGER" column="BRNCH_CTR_TRXN_SEQ_ID" derivation="SEQUENCE_ID"/>
+    <Field name="ProcessingBatch" type="STRING" column="PRCSNG_BATCH_NM" derivation="PROCESSING_BATCH"/>
+    <Field name="SubmissionDate" type="DATE" column="DATA_DUMP_DT" derivation="PROCESSING_DATE"/>
+</DataMap>

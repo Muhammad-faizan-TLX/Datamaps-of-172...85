@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="AutomatedQuote" table="AUTO_QUOTE" businessKey="AutomatedQuoteGroupIdentifier,SecurityShortName" loadOperation="Update">
+<Query>
+
+	SELECT 
+	distinct
+		AQ.AUTO_QTE_GRP_INTRL_ID,
+		AQ.SCRTY_SHRT_NM,
+		SC.SCRTY_INTRL_ID
+	FROM AUTO_QUOTE AQ
+	INNER JOIN SCRTY SC
+	ON AQ.SCRTY_SHRT_NM = SC.SCRTY_SHRT_NM
+
+</Query>
+
+<Field name="AutomatedQuoteGroupIdentifier" type="STRING" column="AUTO_QTE_GRP_INTRL_ID"/>
+<Field name="SecurityShortName" type="STRING" column="SCRTY_SHRT_NM"/>
+<Field name="SecurityIdentifier" type="STRING" column="SCRTY_INTRL_ID"/>
+</DataMap>

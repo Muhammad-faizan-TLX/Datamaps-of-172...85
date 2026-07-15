@@ -1,0 +1,112 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="AccountToCustomerChangeLogSummary" table="CUST_ACCT_CHG_LOG_SMRY" businessKey="MantasAccounttoCustomerChangeLogSummaryIdentifier" loadOperation="Append">
+<Query>
+<![CDATA[
+WITH IDQUERY AS
+(
+SELECT  
+        KEY1_TX,
+        KEY2_TX,
+        NEW_VAL_TX, 
+        OLD_VAL_TX, 
+        TBL_NM, 
+        COL_NM
+FROM 
+     CHG_LOG CL,
+     KDD_PRCSNG_BATCH_CONTROL KPBC
+WHERE 
+      CL.CHG_DT = KPBC.DATA_DUMP_DT 
+      AND TBL_NM = 'CUST_ACCT'
+      AND KEY1_TX IS NOT NULL AND KEY2_TX IS NOT NULL
+)
+,QRY AS
+(
+SELECT
+      KEY1_TX,KEY2_TX,OLD_ROLE,NEW_VAL_TX
+FROM 
+(
+SELECT  
+        DISTINCT REGEXP_SUBSTR(OLD_VAL_TX, '[^,]+', 1, LEVEL) OLD_ROLE,
+        KEY1_TX,KEY2_TX,NEW_VAL_TX
+FROM 
+     IDQUERY
+WHERE 
+      COL_NM='CUST_ACCT_ROLE_CD'
+CONNECT BY LEVEL <= LENGTH(OLD_VAL_TX) - LENGTH(REPLACE(OLD_VAL_TX,','))+1
+)
+WHERE OLD_ROLE IS NOT NULL
+),
+NEW_ROLE AS
+(
+SELECT
+      KEY1_TX,
+      KEY2_TX,
+      CUST_ACCT_ROLE_CD CUST_ACCT_ROLE_CD_NEW,
+      TRDNG_AUTH_FL TRDNG_AUTH_FL_NEW,
+      WDRWL_AUTH_FL WDRWL_AUTH_FL_NEW,
+      POA_FL POA_FL_NEW
+FROM 
+     CUST_ACCT_ROLE CAR,IDQUERY IQ
+WHERE
+     CUST_ACCT_ROLE_CD = IQ.NEW_VAL_TX
+     AND IQ.NEW_VAL_TX IS NOT NULL
+),
+OLD_ROLE AS
+(
+SELECT 
+       KEY1_TX,
+       KEY2_TX,
+       CUST_ACCT_ROLE_CD CUST_ACCT_ROLE_CD_OLD, 
+       TRDNG_AUTH_FL TRDNG_AUTH_FL_OLD, 
+       WDRWL_AUTH_FL WDRWL_AUTH_FL_OLD,
+       POA_FL POA_FL_OLD 
+FROM 
+     CUST_ACCT_ROLE CAR,QRY Q    
+WHERE
+     CUST_ACCT_ROLE_CD = Q.OLD_ROLE
+     AND Q.OLD_ROLE IS NOT NULL
+)
+,ROLEQUERY AS 
+(
+SELECT
+      COALESCE(CUST_ACCT_ROLE_CD_NEW,'NULL') CUST_ACCT_ROLE_CD_NEW,
+      COALESCE(TRDNG_AUTH_FL_NEW,'NULL') TRDNG_AUTH_FL_NEW,
+      COALESCE(WDRWL_AUTH_FL_NEW,'NULL') WDRWL_AUTH_FL_NEW,
+      COALESCE(POA_FL_NEW,'NULL') POA_FL_NEW,
+      COALESCE(CUST_ACCT_ROLE_CD_OLD,'NULL') CUST_ACCT_ROLE_CD_OLD,
+      COALESCE(TRDNG_AUTH_FL_OLD,'NULL') TRDNG_AUTH_FL_OLD,
+      COALESCE(WDRWL_AUTH_FL_OLD,'NULL') WDRWL_AUTH_FL_OLD,
+      COALESCE(POA_FL_OLD,'NULL') POA_FL_OLD,
+      COALESCE(NR.KEY1_TX,OR1.KEY1_TX) CUST_INTRL_ID,
+      COALESCE(NR.KEY2_TX,OR1.KEY2_TX) ACCT_INTRL_ID
+FROM NEW_ROLE NR
+     FULL OUTER JOIN OLD_ROLE OR1 ON NR.KEY1_TX=OR1.KEY1_TX
+                                 AND  NR.KEY2_TX=OR1.KEY2_TX
+)
+SELECT
+       CUST_INTRL_ID,
+       ACCT_INTRL_ID,
+       SUM (CASE WHEN TRDNG_AUTH_FL_OLD <> TRDNG_AUTH_FL_NEW OR WDRWL_AUTH_FL_OLD <> WDRWL_AUTH_FL_NEW OR POA_FL_OLD <> POA_FL_NEW 
+                 THEN 1 
+                 ELSE 0
+            END) CUST_ACCT_INCRSD_AUTH_CT,
+       SUM (CASE WHEN CUST_ACCT_ROLE_CD_OLD <> CUST_ACCT_ROLE_CD_NEW
+            THEN 1
+            ELSE 0
+       END) CUST_ACCT_ROLE_CHG_CT
+FROM ROLEQUERY
+GROUP BY 
+      CUST_INTRL_ID,
+       ACCT_INTRL_ID
+	   ]]>
+</Query>
+    <Field  name="CustomerIdentifier"  type="STRING" column="CUST_INTRL_ID"/>
+    <Field  name="AccountIdentifier"  type="STRING" column="ACCT_INTRL_ID"/>
+    <Field  name="RoleChangeCount"  type="INTEGER" column="CUST_ACCT_ROLE_CHG_CT"/>
+    <Field  name="IncreasedAuthorityCount"  type="INTEGER" column="CUST_ACCT_INCRSD_AUTH_CT"/>
+    <Field  name="MantasAccounttoCustomerChangeLogSummaryIdentifier"  type="INTEGER" column="CUST_ACCT_CHG_LOG_SMRY_SEQ_ID" derivation="SEQUENCE_ID"/>
+    <Field name="ProcessingBatch" type="STRING" column="PRCSNG_BATCH_NM" derivation="PROCESSING_BATCH"/>
+    <Field name="SubmissionDate" type="DATE" column="DATA_DUMP_DT" derivation="PROCESSING_DATE"/>
+    <Field name="ChangeDate" type="DATE" column="CHG_DT" derivation="PROCESSING_DATE"/>
+</DataMap>
+

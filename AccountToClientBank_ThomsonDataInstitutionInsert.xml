@@ -1,0 +1,110 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="AccountToClientBank" table="ACCT_ID_INSTN_ID_MAP" businessKey="InsititutionIdentifier,InsititutionIdentifierType" loadOperation="InsertOrUpdate">
+<Query>
+<![CDATA[
+/* 
+This mapping builds the many-to-one relationship in ACCT_ID_INSTN_ID_MAP. That is the relationships between bics and feds with INSTN_SEQ_ID
+This query  takes new INSTN_SEQ_ID  from 422 mapping 
+*/
+WITH M0422BANKREFERENCESTAGE AS
+(
+SELECT 
+     TO_CHAR(REF_DATA.EXT_INSTN_ID) AS   INSTN_ID,
+     MAX(MANTAS_DATA.INSTN_SEQ_ID)  AS   INSTN_SEQ_ID  
+FROM 
+     (SELECT SUBSTR(BRD.BIC_CD, 1, 6) INTN,
+             'BIC' AS CODE,
+              BRD.EXT_INSTN_ID
+      FROM BANK_REFERENCE_STAGE BRD
+      WHERE BRD.BIC_CD IS NOT NULL
+     UNION
+     SELECT SUBSTR(BRD.SWIFT_CD, 1, 6) INTN,
+              'BIC' AS CODE,
+              BRD.EXT_INSTN_ID
+     FROM BANK_REFERENCE_STAGE BRD
+     WHERE BRD.SWIFT_CD IS NOT NULL
+     UNION
+     SELECT 
+          BRD.ABA_ROUTG_NB INTN, 
+          'FED' AS CODE, 
+          BRD.EXT_INSTN_ID
+     FROM BANK_REFERENCE_STAGE BRD
+     WHERE BRD.ABA_ROUTG_NB IS NOT NULL
+     ) REF_DATA
+     LEFT OUTER JOIN 
+     (SELECT 
+          DISTINCT AIIM.INSTN_ID,
+          AIIM.INSTN_ID_TYPE_CD,
+          AIIM.INSTN_SEQ_ID,
+          AIIM.VNDR_REC_ID
+     FROM ACCT_ID_INSTN_ID_MAP AIIM
+     WHERE AIIM.INSTN_ID IS NOT NULL
+     ) MANTAS_DATA
+     ON MANTAS_DATA.INSTN_ID = REF_DATA.INTN
+     AND MANTAS_DATA.INSTN_ID_TYPE_CD = REF_DATA.CODE                
+GROUP BY REF_DATA.EXT_INSTN_ID
+),
+M0423INSTNIDMAP AS
+(
+SELECT 
+     REF_DATA.INTN,
+     REF_DATA.CODE AS INSTN_ID_TYPE_CD,
+     TO_CHAR(REF_DATA.EXT_INSTN_ID) AS EXT_INSTN_ID,
+     MANTAS_DATA.INSTN_ID      
+FROM 
+     (SELECT 
+          SUBSTR(BRD.BIC_CD, 1, 6) INTN,
+          'BIC' AS CODE,
+          BRD.EXT_INSTN_ID
+     FROM BANK_REFERENCE_STAGE BRD
+     WHERE BRD.BIC_CD IS NOT NULL
+     UNION
+     SELECT 
+          SUBSTR(BRD.SWIFT_CD, 1, 6) INTN,
+          'BIC' AS CODE,
+          BRD.EXT_INSTN_ID
+     FROM BANK_REFERENCE_STAGE BRD
+     WHERE BRD.SWIFT_CD IS NOT NULL
+     UNION
+     SELECT 
+          BRD.ABA_ROUTG_NB INTN, 
+          'FED' AS CODE, 
+          BRD.EXT_INSTN_ID
+     FROM BANK_REFERENCE_STAGE BRD
+     WHERE BRD.ABA_ROUTG_NB IS NOT NULL
+     )REF_DATA
+     INNER JOIN KDD_PRCSNG_BATCH_CONTROL KPBC ON 1 = 1
+     LEFT OUTER JOIN 
+     (SELECT 
+          DISTINCT AIIM.INSTN_ID,
+          AIIM.INSTN_ID_TYPE_CD,
+          AIIM.INSTN_SEQ_ID,
+          AIIM.VNDR_REC_ID
+     FROM ACCT_ID_INSTN_ID_MAP AIIM
+     WHERE AIIM.INSTN_ID IS NOT NULL
+     ) MANTAS_DATA 
+     ON MANTAS_DATA.INSTN_ID = REF_DATA.INTN
+     AND MANTAS_DATA.INSTN_ID_TYPE_CD = REF_DATA.CODE
+)
+SELECT
+     IM.INSTN_SEQ_ID,
+     TIDM.INTN INSTN_ID,
+     TIDM.INSTN_ID_TYPE_CD,
+     TIDM.EXT_INSTN_ID AS VNDR_REC_ID
+FROM 
+     M0422BANKREFERENCESTAGE BRS
+     INNER JOIN M0423INSTNIDMAP TIDM ON BRS.INSTN_ID = TIDM.EXT_INSTN_ID 
+               AND TIDM.INSTN_ID IS NULL 
+               AND BRS.INSTN_SEQ_ID IS  NULL
+     INNER JOIN INSTN_MASTER IM ON TIDM.INTN=IM.INSTN_ID
+                         AND TIDM.INSTN_ID_TYPE_CD=IM.INSTN_ID_TYPE_CD
+
+]]>
+</Query>
+    <Field name="InsititutionIdentifier" type="STRING" column="INSTN_ID"/>
+    <Field name="InsititutionIdentifierType" type="STRING" column="INSTN_ID_TYPE_CD"/>
+    <Field name="ProcessingBatch" type="STRING" column="PRCSNG_BATCH_NM" derivation="PROCESSING_BATCH"/>
+    <Field name="SubmissionDate" type="DATE" column="DATA_DUMP_DT" derivation="PROCESSING_DATE"/>
+    <Field name="ReceivingCorrespondentBank" type="STRING" column="VNDR_REC_ID"/>
+    <Field name="MantasInstitutionIdentifier" type="INTEGER" column="INSTN_SEQ_ID"/>
+</DataMap>

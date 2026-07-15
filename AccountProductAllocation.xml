@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="AccountProductAllocation" table="ACCT_PRDCT_ALLOCATION" businessKey="MantasAccountProductAllocationIdentifier" loadOperation="Stage">
+    <Query>
+      <![CDATA[
+    WITH ACCT_PROD AS
+      (SELECT
+             A.ACCT_INTRL_ID ,
+             RTD.CODE_DESC_TX AS PRDCT_CLASS_CD,
+             AP.DATA_DUMP_DT,
+             SUM(AP.MKTVAL_AM) AS PRDCT_CLASS_MKTVAL_AM
+         FROM ACCT_POSN AP
+           INNER JOIN ACCT A
+             ON AP.ACCT_INTRL_ID = A.ACCT_INTRL_ID
+      
+           INNER JOIN KDD_PRCSNG_BATCH_CONTROL KPBC
+             ON AP.DATA_DUMP_DT = KPBC.DATA_DUMP_DT
+             AND AP.PRCSNG_BATCH_NM = KPBC.PRCSNG_BATCH_NM
+             AND KPBC.EOD_PRCSNG_BATCH_FL = 'Y'
+           INNER JOIN ref_table_detail rtd
+             ON (AP.ASSET_SUB_SUB_CLASS_CD = RTD.CODE_VAL1_NM
+                 AND RTD.CODE_SET_ID = 'Product Class')
+          
+           GROUP BY A.ACCT_INTRL_ID, RTD.CODE_DESC_TX,AP.DATA_DUMP_DT)
+    SELECT
+            P.ACCT_INTRL_ID,
+            P.PRDCT_CLASS_CD,
+            P.PRDCT_CLASS_MKTVAL_AM,
+            (CASE WHEN AB.NET_WRTH_AM > 0 THEN (P.PRDCT_CLASS_MKTVAL_AM/AB.NET_WRTH_AM)*100 
+                  ELSE 0 END) PRDCT_CLASS_CNCTRN_PT            
+      FROM ACCT_PROD P
+      LEFT JOIN ACCT_BAL_POSN_SMRY AB
+      ON AB.ACCT_INTRL_ID = P.ACCT_INTRL_ID
+      AND AB.DATA_DUMP_DT = P.DATA_DUMP_DT
+    ]]>
+    </Query>
+    <Field name="MantasAccountProductAllocationIdentifier" type="INTEGER" column="ACCT_PRDCT_ALLCN_SEQ_ID" derivation="SEQUENCE_ID"/>
+    <Field name="ProductClass" type="STRING" column="PRDCT_CLASS_CD"/>
+    <Field name="ProductClassConcentration" type="REAL" column="PRDCT_CLASS_CNCTRN_PT"/>
+    <Field name="AccountIdentifier" type="STRING" column="ACCT_INTRL_ID"/>
+    <Field name="ProductClassMarketValue" type="REAL" column="PRDCT_CLASS_MKTVAL_AM"/>
+    <Field name="ProcessingBatch" type="STRING" column="PRCSNG_BATCH_NM" derivation="PROCESSING_BATCH"/>
+    <Field name="SubmissionDate" type="DATE" column="PRCSNG_DT" derivation="PROCESSING_DATE"/>
+</DataMap>

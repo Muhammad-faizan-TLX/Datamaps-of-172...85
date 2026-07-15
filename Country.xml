@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="Country" table="GEOGRAPHY" businessKey="CountryCode" loadOperation="Overwrite">
+    <Field name="GeographyName" type="STRING" length="100" column="GEO_NM" DIS="true" requirement="M"/>
+    <Field name="CountryCode" type="STRING" length="3" column="GEO_CNTRY_CD" DIS="true" requirement="M"/>
+    <Field name="CalendarName" type="STRING" length="20" column="CLNDR_NM" DIS="true" requirement="M"/>
+    <Field name="SourceSystem" type="STRING" length="3" column="SRC_SYS_CD" DIS="true" requirement="O" sourceCodeset="FSDF_SRC_SYS_CD"/>
+    <Field name="Region" type="STRING" length="40" column="GEO_RGN_TX" DIS="true" requirement="O"/>
+    <Field name="GeographyType" type="STRING" column="GEO_TYPE_CD" default="CNT" derivation="CONSTANT"/>
+    <Field name="GeographyEffectiveRisk" type="INTEGER" column="GEO_EFCTV_RISK_NB" default="0" derivation="CONSTANT"/>
+    <Field name="CountryIdentifier" type="STRING" length="3" column="COUNTRY_ID" requirement="O"/>
+    <Field name="SubmissionDate" type="DATE" column="DATA_DUMP_DT" derivation="PROCESSING_DATE"/>
+    <Field name="ProcessingBatch" type="STRING" column="PRCSNG_BATCH_NM" derivation="PROCESSING_BATCH"/>
+    <Field name="MantasGeographyIdentifier" type="INTEGER" column="GEO_SEQ_ID" derivation="SEQUENCE_ID"/>
+	<Field name="GeographyListRiskNumber" type="INTEGER" requirement="O" column="GEO_LIST_RISK_NB" default="0" derivation="CONSTANT"/>
+</DataMap>

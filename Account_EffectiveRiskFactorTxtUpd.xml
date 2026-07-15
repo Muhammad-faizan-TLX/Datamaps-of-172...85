@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="Account" table="ACCT" businessKey="AccountIdentifier" loadOperation="Update">
+<Query>
+      <![CDATA[
+        SELECT  A.ACCT_INTRL_ID,
+                (CASE WHEN A.ACCT_BUS_RISK_NB >=A.ACCT_GEO_RISK_NB THEN 'BUS'
+					  ELSE 'GEO' END ) ACCT_EFCTV_RISK_FACTR_TX
+                 
+		FROM ACCT  A
+		INNER JOIN KDD_PRCSNG_BATCH_CONTROL KPBC
+		ON KPBC.DATA_DUMP_DT=A.DATA_DUMP_DT
+		WHERE A.ACCT_EFCTV_RISK_NB >0 AND A.ACCT_EFCTV_RISK_FACTR_TX IS NULL
+      
+	]]>
+    </Query>
+
+    <Field name="AccountIdentifier" type="STRING" column="ACCT_INTRL_ID"/>
+    <Field name="AccountEffectiveRiskFactor" type="STRING" column="ACCT_EFCTV_RISK_FACTR_TX"/>
+    
+  </DataMap>

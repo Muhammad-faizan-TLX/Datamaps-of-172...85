@@ -1,0 +1,66 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="AccountToClientBank" table="ACCT_ID_INSTN_ID_MAP" businessKey="InsititutionIdentifier,InsititutionIdentifierType,AccountIdentifier" loadOperation="Append">
+<Query>
+<![CDATA[
+/*
+This mapping finds the new institutions from the transaction data  and loads them in the INSTITUTION_MASTER , ACCT_ID_INSTN_ID_MAP table
+*/
+WITH M0436FOTPSTOIM AS (
+SELECT    distinct
+         FOTPS.PARTY_ID,
+         FOTPS.PARTY_ID_TYPE_CD
+FROM    FO_TRXN_PARTY_STAGE FOTPS
+         INNER JOIN KDD_PRCSNG_BATCH_CONTROL KPBC ON KPBC.PRCSNG_BATCH_NM = FOTPS.PRCSNG_BATCH_NM AND
+                                                     FOTPS.DATA_DUMP_DT = KPBC.DATA_DUMP_DT                                                  
+WHERE 
+     FOTPS.FO_TRXN_PARTY_ROLE_CD IN('SEND', 'RCV', 'ISSU', 'RCV', 'CLR', 'DEP') AND
+     FOTPS.PARTY_ID_TYPE_CD = 'IA' AND
+     NOT EXISTS (SELECT 1
+                     FROM ACCT_ID_INSTN_ID_MAP AIIIM
+                     WHERE AIIIM.ACCT_INTRL_ID = FOTPS.PARTY_ID)
+UNION ALL
+SELECT 
+     distinct
+     CASE
+         WHEN FOTPS.PARTY_ID_TYPE_CD = 'BIC' THEN
+          SUBSTR(FOTPS.PARTY_ID, 1, 6)
+         ELSE
+          FOTPS.PARTY_ID
+       END,
+       FOTPS.PARTY_ID_TYPE_CD
+FROM FO_TRXN_PARTY_STAGE FOTPS
+INNER JOIN KDD_PRCSNG_BATCH_CONTROL KPBC ON KPBC.PRCSNG_BATCH_NM = FOTPS.PRCSNG_BATCH_NM AND 
+                                            FOTPS.DATA_DUMP_DT = KPBC.DATA_DUMP_DT 
+WHERE 
+     FOTPS.FO_TRXN_PARTY_ROLE_CD IN ('SEND','RCV','ISSU','RCV','CLR','DEP') AND
+     FOTPS.PARTY_ID_TYPE_CD IN (@BankCodeList)/*should get the value from dataIngest.xml file*/
+     AND NOT EXISTS
+          (SELECT 1
+          FROM ACCT_ID_INSTN_ID_MAP AIIIM
+          WHERE AIIIM.INSTN_ID_TYPE_CD = FOTPS.PARTY_ID_TYPE_CD
+               AND CASE WHEN FOTPS.PARTY_ID_TYPE_CD = 'BIC' 
+                         THEN SUBSTR(FOTPS.PARTY_ID, 1, 6) 
+                         ELSE FOTPS.PARTY_ID END = AIIIM.INSTN_ID)
+)          
+SELECT
+     IM.INSTN_SEQ_ID, 
+     TF.PARTY_ID                    AS INSTN_ID,
+     TF.PARTY_ID_TYPE_CD            AS INSTN_ID_TYPE_CD,
+     CASE
+          WHEN TF.PARTY_ID_TYPE_CD = 'IA' THEN TF.PARTY_ID
+          ELSE NULL
+     END                            AS ACCT_INTRL_ID
+FROM 
+     M0436FOTPSTOIM TF   
+     INNER JOIN INSTN_MASTER IM ON TF.PARTY_ID=IM.INSTN_ID
+                              AND TF.PARTY_ID_TYPE_CD = IM.INSTN_ID_TYPE_CD
+
+]]>
+</Query>
+    <Field name="InsititutionIdentifier" type="STRING" column="INSTN_ID"/>
+    <Field name="InsititutionIdentifierType" type="STRING" column="INSTN_ID_TYPE_CD"/>
+    <Field name="AccountIdentifier" type="STRING" column="ACCT_INTRL_ID"/>
+    <Field name="ProcessingBatch" type="STRING" column="PRCSNG_BATCH_NM" derivation="PROCESSING_BATCH"/>
+    <Field name="SubmissionDate" type="DATE" column="DATA_DUMP_DT" derivation="PROCESSING_DATE"/>    
+    <Field name="MantasInstitutionIdentifier" type="INTEGER" column="INSTN_SEQ_ID"/>
+</DataMap>

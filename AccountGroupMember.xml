@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="AccountGroupMember" table="ACCT_RLSHP" businessKey="AccountGroupIdentifier,AccountIdentifier" loadOperation="Overwrite" sourceTable="STG_ACCOUNT_GROUP_MEMBER">
+    <Field name="AccountGroupIdentifier" type="STRING" length="50" column="ACCT_GRP_ID" DIS="true" requirement="M" sourceColumn="V_ACCOUNT_GROUP_ID"/>
+    <Field name="AccountIdentifier" type="STRING" length="50" column="RLTD_ACCT_INTRL_ID" DIS="true" requirement="M" sourceColumn="V_ACCOUNT_NUMBER"/>
+    <Field name="MembershipEffectiveDate" type="DATE" column="RLSHP_EFCTV_DT" DIS="true" requirement="M" sourceColumn="D_MEMBER_EFF_DATE"/>
+    <Field name="MembershipExpirationDate" type="DATE" column="RLSHP_EXPRN_DT" DIS="true" requirement="O" sourceColumn="D_MEMBER_EXP_DATE"/>
+    <Field name="SourceSystem" type="STRING" length="3" column="SRC_SYS_CD" DIS="true" requirement="O" sourceColumn="V_DATA_ORIGIN" sourceCodeset="FSDF_SRC_SYS_CD"/>
+    <Field name="ProcessingBatch" type="STRING" column="PRCSNG_BATCH_NM" derivation="PROCESSING_BATCH"/>
+    <Field name="MantasAccountGroupMembershipIdentifier" type="INTEGER" column="ACCT_RLSHP_SEQ_ID" derivation="SEQUENCE_ID"/>
+    <Field name="SubmissionDate" type="DATE" column="DATA_DUMP_DT" derivation="PROCESSING_DATE"/>
+</DataMap>

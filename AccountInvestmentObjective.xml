@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="AccountInvestmentObjective" table="ACCT_NVSMT_OBJ" businessKey="AccountIdentifier,InvestmentObjective" loadOperation="Overwrite" sourceTable="STG_ACCOUNT_INV_OBJECTIVE">
+    <Field name="AccountIdentifier" type="STRING" length="50" column="ACCT_INTRL_ID" DIS="true" requirement="M" sourceColumn="V_ACCOUNT_NUMBER"/>
+    <Field name="InvestmentObjective" type="STRING" length="50" column="ACCT_NVSMT_OBJ_CD" DIS="true" requirement="M" sourceColumn="V_ACCOUNT_INV_OBJECTIVE"/>
+    <Field name="InvestmentPriority" type="STRING" length="1" column="RANK_CD" DIS="true" requirement="O" sourceColumn="V_ACCOUNT_INV_PRIORITY"/>
+    <Field name="SourceSystem" type="STRING" length="3" column="SRC_SYS_CD" DIS="true" requirement="O" sourceColumn="V_DATA_ORIGIN" sourceCodeset="FSDF_SRC_SYS_CD"/>
+    <Field name="ProcessingBatch" type="STRING" column="PRCSNG_BATCH_NM" derivation="PROCESSING_BATCH"/>
+    <Field name="MantasInvestmentObjectiveIdentifier" type="INTEGER" column="NVSMT_OBJ_SEQ_ID" derivation="SEQUENCE_ID"/>
+    <Field name="SubmissionDate" type="DATE" column="DATA_DUMP_DT" derivation="PROCESSING_DATE"/>
+</DataMap>

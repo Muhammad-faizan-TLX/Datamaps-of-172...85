@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="BranchCTRConductor" table="BRANCH_CTR_CNDTR" businessKey="BranchCTRSummaryReferenceIdentifier,ConductorSequenceIdentifier,OracleBranchCTRConductorIdentifier" loadOperation="Append">
+    <Field name="BranchCTRSummaryReferenceIdentifier" type="STRING" length="50" column="BRNCH_CTR_SMRY_INTRL_ID" DIS="true" requirement="M" uppercase="true"/>
+    <Field name="ConductorSequenceIdentifier" type="STRING" length="50" column="CNDTR_INTRL_ID" DIS="true" requirement="M" uppercase="true"/>
+    <Field name="ConductorIdentifier" type="STRING" length="24" column="CNDTR_ID" DIS="true" requirement="M" uppercase="true"/>
+    <Field name="LastEntityName" type="STRING" length="150" column="CNDTR_NTITY_NM" DIS="true" requirement="O" uppercase="true"/>
+    <Field name="EntityIndicator" type="STRING" length="1" column="CNDTR_NTITY_CD" DIS="true" requirement="O" domain="Y|N" uppercase="true"/>
+    <Field name="FirstName" type="STRING" length="35" column="CNDTR_FIRST_NM" DIS="true" requirement="O" uppercase="true"/>
+    <Field name="MiddleName" type="STRING" length="35" column="CNDTR_MIDL_NM" DIS="true" requirement="O" uppercase="true"/>
+    <Field name="Suffix" type="STRING" length="35" column="CNDTR_SUFF_NM" DIS="true" requirement="O" uppercase="true"/>
+    <Field name="Gender" type="STRING" length="1" column="CNDTR_GNDR_CD" DIS="true" requirement="O"/>
+    <Field name="AlternateName" type="STRING" length="150" column="CNDTR_ALT_NM" DIS="true" requirement="O" uppercase="true"/>
+    <Field name="OccupationorTypeofBusiness" type="STRING" length="30" column="CNDTR_OCPTN_NM" DIS="true" requirement="O" uppercase="true"/>
+    <Field name="NAICSCode" type="STRING" length="6" column="CNDTR_NAICS_CD" DIS="true" requirement="O"/>
+    <Field name="Address" type="STRING" length="100" column="CNDTR_ADDR_STRT_TX" DIS="true" requirement="O" uppercase="true"/>
+    <Field name="City" type="STRING" length="50" column="CNDTR_ADDR_CITY_NM" DIS="true" requirement="O" uppercase="true"/>
+    <Field name="State" type="STRING" length="3" column="CNDTR_ADDR_STATE_CD" DIS="true" requirement="O" uppercase="true"/>
+    <Field name="Zip" type="STRING" length="9" column="CNDTR_ADDR_POSTL_CD" DIS="true" requirement="O" uppercase="true"/>
+    <Field name="Country" type="STRING" length="2" column="CNDTR_ADDR_CNTRY_CD" DIS="true" requirement="O" uppercase="true"/>
+    <Field name="TIN" type="STRING" length="25" column="CNDTR_TAX_ID" DIS="true" requirement="O"/>
+    <Field name="TINType" type="STRING" length="1" column="CNDTR_TAX_ID_FRMT_CD" DIS="true" requirement="O"/>
+    <Field name="DateofBirth" type="DATE" column="CNDTR_BIRTH_DT" DIS="true" requirement="O"/>
+    <Field name="PhoneNumber" type="STRING" length="16" column="CNDTR_PHON_NB" DIS="true" requirement="O"/>
+    <Field name="PhoneExtension" type="STRING" length="6" column="CNDTR_PHON_EXT_NB" DIS="true" requirement="O"/>
+    <Field name="Email" type="STRING" length="50" column="CNDTR_EMAIL_ADDR_TX" DIS="true" requirement="O"/>
+    <Field name="IDType" type="STRING" length="3" column="CNDTR_ID_TYPE_CD" DIS="true" requirement="O"/>
+    <Field name="IDType-Other" type="STRING" length="50" column="CNDTR_ID_TYPE_OTHER_DESC_TX" DIS="true" requirement="O"/>
+    <Field name="IDIssuedState" type="STRING" length="3" column="CNDTR_ID_ISSNG_STATE_CD" DIS="true" requirement="O" uppercase="true"/>
+    <Field name="IDIssuedCountry" type="STRING" length="2" column="CNDTR_ID_ISSNG_CNTRY_CD" DIS="true" requirement="O" uppercase="true"/>
+    <Field name="ConductorType" type="STRING" length="3" column="CNDTR_TYPE_CD" DIS="true" requirement="O" domain="50|17|23|58"/>
+    <Field name="OracleBranchCTRConductorIdentifier" type="INTEGER" column="BRNCH_CTR_CNDTR_SEQ_ID" derivation="SEQUENCE_ID"/>
+    <Field name="ProcessingBatch" type="STRING" column="PRCSNG_BATCH_NM" derivation="PROCESSING_BATCH"/>
+    <Field name="SubmissionDate" type="DATE" column="DATA_DUMP_DT" derivation="PROCESSING_DATE"/>
+</DataMap>

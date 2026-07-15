@@ -1,0 +1,515 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="AccountBalance" table="ACCT_BAL_POSN_SMRY" businessKey="AccountIdentifier,SubmissionDate" loadOperation="Update">
+    <Query>
+      <![CDATA[
+      -- Old Java version : AccountBalancederived.java (mapping : m1700)
+      
+      WITH IDQRY AS
+      (
+      SELECT
+      	DISTINCT ACCT_INTRL_ID,KPBC.DATA_DUMP_DT 
+      FROM
+      	ACCT_POSN AP, 
+           KDD_PRCSNG_BATCH_CONTROL KPBC 
+      WHERE 
+      	AP.PRCSNG_BATCH_NM = KPBC.PRCSNG_BATCH_NM
+      AND
+      	AP.DATA_DUMP_DT =  KPBC.DATA_DUMP_DT
+      AND
+      	KPBC.EOD_PRCSNG_BATCH_FL = 'Y'
+      UNION  
+      SELECT 
+      	DISTINCT ACCT_INTRL_ID,KPBC.DATA_DUMP_DT 
+      FROM 
+      	ACCT_POSN_PAIR APP, 
+           KDD_PRCSNG_BATCH_CONTROL KPBC 
+      WHERE
+      	APP.PRCSNG_BATCH_NM = KPBC.PRCSNG_BATCH_NM
+      AND
+      	APP.DATA_DUMP_DT = KPBC.DATA_DUMP_DT
+      AND 
+      	KPBC.EOD_PRCSNG_BATCH_FL = 'Y'
+      ),
+      
+      
+      ACCTPOSN AS
+      (
+      SELECT 
+      	AP.ACCT_INTRL_ID, 
+          AP.DATA_DUMP_DT, 
+          AP.SCRTY_INTRL_ID,
+          AP.ACCTG_RULE_CD, 
+          AP.UNIT_QT, 
+          AP.SCRTY_CLSG_PR, 
+          AP.MKTVAL_AM,
+          AP.OPTN_MRGN_RQMT_AM, 
+          AP.NKD_OPTN_CNTR_CT, 
+          AP.PRDCT_CTGRY_CD,
+          ABPS.TOT_CASH_SCRTY_VAL_AM, 
+          S.SCRTY_SIC_CD,
+          S.BASE_SCRTY_INTRL_ID,
+          S.DRVTV_MTRTY_XPRTN_DT,
+          (S.DRVTV_MTRTY_XPRTN_DT - AP.DATA_DUMP_DT)v_date_diff,
+          MC.LOW_PRICD_SCRTY_BASE_PR 
+      FROM 
+      	ACCT_POSN AP
+      INNER JOIN 
+      	IDQRY I
+      ON 
+      	AP.DATA_DUMP_DT = I.DATA_DUMP_DT 
+      AND
+      	AP.ACCT_INTRL_ID = I.ACCT_INTRL_ID
+      INNER JOIN 
+      	ACCT_BAL_POSN_SMRY ABPS
+      ON
+      	AP.ACCT_INTRL_ID = ABPS.ACCT_INTRL_ID
+      AND
+      	AP.DATA_DUMP_DT = ABPS.DATA_DUMP_DT     
+      INNER JOIN 
+      	SCRTY S 
+      ON
+      	AP.SCRTY_INTRL_ID = S.SCRTY_INTRL_ID
+      LEFT OUTER JOIN
+      	MARKET_CENTER MC 
+      ON
+      	S.PRMRY_EXCH_MC_INTRL_ID = MC.MC_INTRL_ID 
+      
+      ORDER BY 
+      	AP.SCRTY_INTRL_ID, AP.ACCTG_RULE_CD),
+      
+      
+      AGG_ACCT AS
+      (
+      SELECT
+      	A.ACCT_INTRL_ID,
+      	A.DATA_DUMP_DT,
+      	-- MFUND_BAL_AM
+      	(CASE WHEN A.PRDCT_CTGRY_CD = 'MF' THEN A.MKTVAL_AM ELSE 0 END) MFUND_BAL_AM,
+      	-- BOND_BAL_AM
+      	(CASE WHEN A.PRDCT_CTGRY_CD = 'FI' THEN A.MKTVAL_AM ELSE 0 END) BOND_BAL_AM,
+      	-- Low Priced Security
+      	(CASE WHEN (A.PRDCT_CTGRY_CD = 'EQT' or A.PRDCT_CTGRY_CD = 'ETF') 
+      			AND ABS(A.SCRTY_CLSG_PR) < COALESCE(A.LOW_PRICD_SCRTY_BASE_PR,@LowPriceSecurityThreshold)
+                THEN A.MKTVAL_AM
+                 ELSE 
+      				NULL
+           END) LOW_PRICD_SCRTY_AM,
+            -- Aggregates long and naked options by account and expiration date range
+            (CASE WHEN A.PRDCT_CTGRY_CD = 'OPT' AND v_date_diff < 90 and UNIT_QT > 0
+      			THEN UNIT_QT
+                  ELSE NULL
+             END)LNG_OPTN_2MO_EXPRN_CT,
+                  
+            (CASE WHEN A.PRDCT_CTGRY_CD = 'OPT' AND v_date_diff >= 180 and UNIT_QT > 0 
+      			THEN UNIT_QT  -- need to check
+                   ELSE NULL
+             END)LNG_OPTN_6MO_EXPRN_CT,
+                   
+             (CASE WHEN A.PRDCT_CTGRY_CD = 'OPT' AND v_date_diff >= 90 and v_date_diff < 180 and UNIT_QT > 0
+                   THEN UNIT_QT
+                   ELSE NULL
+                   END)LNG_OPTN_3MO_6MO_EXPRN_CT,
+             (CASE WHEN A.PRDCT_CTGRY_CD = 'OPT' AND UNIT_QT > 0
+      			THEN UNIT_QT
+                   ELSE NULL
+              END) TOT_LNG_OPTN_CNTR_QT,
+             (CASE WHEN A.PRDCT_CTGRY_CD = 'OPT' AND v_date_diff < 90 and NKD_OPTN_CNTR_CT < 0
+                  THEN NKD_OPTN_CNTR_CT
+                  ELSE NULL
+              END) NKD_OPTN_2MO_EXPRN_CT,
+             (CASE WHEN A.PRDCT_CTGRY_CD = 'OPT' AND v_date_diff >= 180 and NKD_OPTN_CNTR_CT < 0
+                  THEN NKD_OPTN_CNTR_CT
+                  ELSE NULL
+              END) NKD_OPTN_6MO_EXPRN_CT,
+             (CASE WHEN A.PRDCT_CTGRY_CD = 'OPT' AND v_date_diff >= 90 and  v_date_diff < 180 and NKD_OPTN_CNTR_CT < 0
+                  THEN NKD_OPTN_CNTR_CT
+                  ELSE NULL
+              END) NKD_OPTN_3MO_6MO_EXPRN_CT,
+             (NKD_OPTN_CNTR_CT) TOT_NKD_OPTN_CNTR_QT,
+             
+             -- Shortposition
+             (CASE WHEN (PRDCT_CTGRY_CD = 'EQT' or PRDCT_CTGRY_CD = 'ETF')
+                      AND (MKTVAL_AM < 0 AND ACCTG_RULE_CD = 'S')
+                      THEN A.MKTVAL_AM
+                      ELSE NULL
+                      END) EQTY_MKTVAL_SHRT_NOBOX_AM                
+            
+      FROM ACCTPOSN A
+      ),
+      
+      MAIN_EXP AS
+      (
+      SELECT
+            A.ACCT_INTRL_ID,
+            A.DATA_DUMP_DT,
+            SUM(MFUND_BAL_AM) AS MFUND_BAL_AM,
+            SUM(BOND_BAL_AM) AS BOND_BAL_AM,
+            SUM(LOW_PRICD_SCRTY_AM) AS LOW_PRICD_SCRTY_AM,
+            SUM(LNG_OPTN_2MO_EXPRN_CT) AS LNG_OPTN_2MO_EXPRN_CT,
+            SUM(LNG_OPTN_6MO_EXPRN_CT) AS LNG_OPTN_6MO_EXPRN_CT,
+            SUM(LNG_OPTN_3MO_6MO_EXPRN_CT) AS LNG_OPTN_3MO_6MO_EXPRN_CT,
+            SUM(TOT_LNG_OPTN_CNTR_QT) AS TOT_LNG_OPTN_CNTR_QT,
+            SUM(NKD_OPTN_2MO_EXPRN_CT) AS NKD_OPTN_2MO_EXPRN_CT,
+            SUM(NKD_OPTN_6MO_EXPRN_CT) AS NKD_OPTN_6MO_EXPRN_CT,
+            SUM(NKD_OPTN_3MO_6MO_EXPRN_CT) AS NKD_OPTN_3MO_6MO_EXPRN_CT,
+            SUM(TOT_NKD_OPTN_CNTR_QT) AS TOT_NKD_OPTN_CNTR_QT,
+            SUM(EQTY_MKTVAL_SHRT_NOBOX_AM) AS EQTY_MKTVAL_SHRT_NOBOX_AM
+            
+      FROM AGG_ACCT A
+      GROUP BY A.ACCT_INTRL_ID, A.DATA_DUMP_DT),
+      
+      
+      -- Aggregates option security positions by account and the underlying base security.
+      
+      AGG_OPTBASESEC AS
+      (
+      SELECT
+            A.ACCT_INTRL_ID,
+            A.DATA_DUMP_DT,
+            A.BASE_SCRTY_INTRL_ID,
+            SUM(CASE WHEN COALESCE(A.UNIT_QT,0) > 0 THEN A.UNIT_QT ELSE NULL END) HI_CNC_LNG_OPTN_CNTR_QT,
+            SUM(CASE WHEN COALESCE(A.UNIT_QT,0) > 0 THEN A.MKTVAL_AM ELSE NULL END) HI_CNC_OPTN_MKTVAL_LNG_AM
+            
+      FROM ACCTPOSN A
+      WHERE A.PRDCT_CTGRY_CD = 'OPT'
+      AND A.BASE_SCRTY_INTRL_ID IS NOT NULL
+      GROUP BY A.ACCT_INTRL_ID,A.DATA_DUMP_DT,A.BASE_SCRTY_INTRL_ID),
+      
+      -- Filters all but the highest concentration option base security.
+      EXP_OPTBASESEC AS
+      (
+      SELECT
+            T.ACCT_INTRL_ID,
+            T.DATA_DUMP_DT,
+            (CASE WHEN COALESCE(HI_CNC_LNG_OPTN_CNTR_QT,0) = 0 THEN NULL ELSE T.BASE_SCRTY_INTRL_ID END) HI_CNC_LNG_OPTN_UND_SCRTY_ID,
+            T.HI_CNC_LNG_OPTN_CNTR_QT,
+            T.HI_CNC_OPTN_MKTVAL_LNG_AM
+      FROM
+      (SELECT
+            A.ACCT_INTRL_ID,
+            A.DATA_DUMP_DT,
+            A.BASE_SCRTY_INTRL_ID,
+            A.HI_CNC_LNG_OPTN_CNTR_QT,
+            A.HI_CNC_OPTN_MKTVAL_LNG_AM,
+            ROW_NUMBER() OVER (PARTITION BY A.ACCT_INTRL_ID,A.DATA_DUMP_DT ORDER BY A.HI_CNC_OPTN_MKTVAL_LNG_AM desc,A.BASE_SCRTY_INTRL_ID desc) RNK      
+      FROM AGG_OPTBASESEC A) T
+      WHERE T.RNK = 1),
+      
+      -- Join to get single record 
+      
+      EXP_JOIN AS
+      (
+      SELECT
+            COALESCE(A.ACCT_INTRL_ID,E.ACCT_INTRL_ID) ACCT_INTRL_ID,
+            COALESCE(A.DATA_DUMP_DT,E.DATA_DUMP_DT) DATA_DUMP_DT,
+            A.MFUND_BAL_AM,
+            A.BOND_BAL_AM,
+            A.LOW_PRICD_SCRTY_AM,
+            A.LNG_OPTN_2MO_EXPRN_CT,
+            A.LNG_OPTN_6MO_EXPRN_CT,
+            A.LNG_OPTN_3MO_6MO_EXPRN_CT,
+            A.TOT_LNG_OPTN_CNTR_QT,
+            A.NKD_OPTN_2MO_EXPRN_CT,
+            A.NKD_OPTN_6MO_EXPRN_CT,
+            A.NKD_OPTN_3MO_6MO_EXPRN_CT,
+            A.TOT_NKD_OPTN_CNTR_QT,
+            A.EQTY_MKTVAL_SHRT_NOBOX_AM,
+            E.HI_CNC_LNG_OPTN_UND_SCRTY_ID,
+            E.HI_CNC_LNG_OPTN_CNTR_QT,
+            E.HI_CNC_OPTN_MKTVAL_LNG_AM
+            
+      FROM MAIN_EXP A
+      FULL OUTER JOIN EXP_OPTBASESEC E
+      ON A.ACCT_INTRL_ID = E.ACCT_INTRL_ID
+      AND A.DATA_DUMP_DT = E.DATA_DUMP_DT),
+      
+      -- Aggregates equity positions by account and secuirity
+      
+      AGG_EQT AS
+      (
+      SELECT 
+            A.ACCT_INTRL_ID,
+            A.DATA_DUMP_DT,
+            A.SCRTY_INTRL_ID,
+            SUM(A.MKTVAL_AM) io_MKTVAL_AM ,
+            SUM(A.UNIT_QT) io_UNIT_QT ,
+            A.TOT_CASH_SCRTY_VAL_AM
+      FROM ACCTPOSN A
+      WHERE A.PRDCT_CTGRY_CD = 'EQT'
+      AND A.MKTVAL_AM > 0
+      GROUP BY A.ACCT_INTRL_ID,A.DATA_DUMP_DT,A.SCRTY_INTRL_ID,A.TOT_CASH_SCRTY_VAL_AM),
+      
+      -- Returns the largest aggregated security position and corresponding security ID for each account.
+      EXP_EQT AS
+      (
+      SELECT
+            T.ACCT_INTRL_ID,
+            T.DATA_DUMP_DT,
+            T.SCRTY_INTRL_ID HI_CNC_SCRTY_INTRL_ID,
+            T.TOT_CASH_SCRTY_VAL_AM,
+           (CASE WHEN COALESCE(T.TOT_CASH_SCRTY_VAL_AM,0.00) > 0 THEN ROUND((io_MKTVAL_AM/T.TOT_CASH_SCRTY_VAL_AM)* 100)
+                  ELSE NULL END) v_HI_CNC_SCRTY_EQTY_PT,
+            T.io_UNIT_QT AS HI_CNC_SCRTY_UNIT_QT,
+            T.io_MKTVAL_AM AS HI_CNC_SCRTY_VAL_AM
+      FROM
+            
+      (SELECT
+            AE.ACCT_INTRL_ID,
+            AE.DATA_DUMP_DT,
+            AE.SCRTY_INTRL_ID,
+            ROW_NUMBER() OVER (PARTITION BY AE.ACCT_INTRL_ID,AE.DATA_DUMP_DT ORDER BY io_MKTVAL_AM DESC,io_UNIT_QT DESC) RNK,
+            io_MKTVAL_AM,
+            io_UNIT_QT,
+            TOT_CASH_SCRTY_VAL_AM
+      FROM AGG_EQT AE) T
+      WHERE T.RNK = 1),
+      
+      JOIN_EQT AS
+      (
+      SELECT
+            COALESCE(A.ACCT_INTRL_ID,E.ACCT_INTRL_ID) ACCT_INTRL_ID,
+            COALESCE(A.DATA_DUMP_DT,E.DATA_DUMP_DT) DATA_DUMP_DT,
+            A.MFUND_BAL_AM,
+            A.BOND_BAL_AM,
+            A.LOW_PRICD_SCRTY_AM,
+            A.LNG_OPTN_2MO_EXPRN_CT,
+            A.LNG_OPTN_6MO_EXPRN_CT,
+            A.LNG_OPTN_3MO_6MO_EXPRN_CT,
+            A.TOT_LNG_OPTN_CNTR_QT,
+            A.NKD_OPTN_2MO_EXPRN_CT,
+            A.NKD_OPTN_6MO_EXPRN_CT,
+            A.NKD_OPTN_3MO_6MO_EXPRN_CT,
+            A.TOT_NKD_OPTN_CNTR_QT,
+            A.EQTY_MKTVAL_SHRT_NOBOX_AM,
+            A.HI_CNC_LNG_OPTN_UND_SCRTY_ID,
+            A.HI_CNC_LNG_OPTN_CNTR_QT,
+            A.HI_CNC_OPTN_MKTVAL_LNG_AM,
+            E.HI_CNC_SCRTY_INTRL_ID,
+            E.HI_CNC_SCRTY_UNIT_QT,
+            E.HI_CNC_SCRTY_VAL_AM,
+            (CASE WHEN v_HI_CNC_SCRTY_EQTY_PT < 0 OR v_HI_CNC_SCRTY_EQTY_PT > 100 THEN 100
+                  ELSE v_HI_CNC_SCRTY_EQTY_PT
+                  END) HI_CNC_SCRTY_EQTY_PT
+            
+      FROM EXP_JOIN A
+      FULL OUTER JOIN EXP_EQT E
+      ON A.ACCT_INTRL_ID = E.ACCT_INTRL_ID
+      AND A.DATA_DUMP_DT = E.DATA_DUMP_DT),
+      
+      
+      -- Aggregates short positions by account and secuirity
+      
+      EXP_POSTVSHRTPOS AS
+      (
+      SELECT
+            A.ACCT_INTRL_ID,
+            A.SCRTY_INTRL_ID,
+            A.DATA_DUMP_DT,
+            SUM(A.UNIT_QT) io_UNIT_QT,
+            SUM(A.MKTVAL_AM) io_MKTVAL_AM
+            
+      FROM ACCTPOSN A
+      WHERE 
+      PRDCT_CTGRY_CD = 'EQT'
+      AND (MKTVAL_AM > 0 or ACCTG_RULE_CD = 'S')
+      GROUP BY A.ACCT_INTRL_ID,A.SCRTY_INTRL_ID,A.DATA_DUMP_DT),
+      
+      -- Returns the position with the lowest market value while grouping by account
+      
+      EXP_SHRTPOS AS
+      (
+      SELECT 
+            T.ACCT_INTRL_ID,
+            T.DATA_DUMP_DT,
+            (CASE WHEN io_MKTVAL_AM <= 0 AND io_UNIT_QT != 0 THEN SCRTY_INTRL_ID ELSE NULL END) HI_CNC_SHRT_SCRTY_INTRL_ID,
+            (CASE WHEN io_UNIT_QT <= 0 THEN io_UNIT_QT ELSE NULL END) HI_CNC_SHRT_SCRTY_UNIT_QT,
+            (CASE WHEN io_MKTVAL_AM <= 0 THEN io_MKTVAL_AM ELSE NULL END) HI_CNC_SHRT_SCRTY_VAL_AM 
+      FROM       
+      (SELECT
+            ACCT_INTRL_ID,
+            DATA_DUMP_DT,
+            ROW_NUMBER() OVER(PARTITION BY ACCT_INTRL_ID,DATA_DUMP_DT ORDER BY io_MKTVAL_AM ASC) RNK,
+            SCRTY_INTRL_ID,
+            io_UNIT_QT,
+            io_MKTVAL_AM
+      FROM EXP_POSTVSHRTPOS) T
+      WHERE RNK = 1),
+      
+      JOIN_SHRTPOS AS
+      (
+      SELECT
+            COALESCE(A.ACCT_INTRL_ID,E.ACCT_INTRL_ID) ACCT_INTRL_ID,
+            COALESCE(A.DATA_DUMP_DT,E.DATA_DUMP_DT) DATA_DUMP_DT,
+            A.MFUND_BAL_AM,
+            A.BOND_BAL_AM,
+            A.LOW_PRICD_SCRTY_AM,
+            A.LNG_OPTN_2MO_EXPRN_CT,
+            A.LNG_OPTN_6MO_EXPRN_CT,
+            A.LNG_OPTN_3MO_6MO_EXPRN_CT,
+            A.TOT_LNG_OPTN_CNTR_QT,
+            A.NKD_OPTN_2MO_EXPRN_CT,
+            A.NKD_OPTN_6MO_EXPRN_CT,
+            A.NKD_OPTN_3MO_6MO_EXPRN_CT,
+            A.TOT_NKD_OPTN_CNTR_QT,
+            A.EQTY_MKTVAL_SHRT_NOBOX_AM,
+            A.HI_CNC_LNG_OPTN_UND_SCRTY_ID,
+            A.HI_CNC_LNG_OPTN_CNTR_QT,
+            A.HI_CNC_OPTN_MKTVAL_LNG_AM,
+            A.HI_CNC_SCRTY_INTRL_ID,
+            A.HI_CNC_SCRTY_UNIT_QT,
+            A.HI_CNC_SCRTY_VAL_AM,
+            A.HI_CNC_SCRTY_EQTY_PT,
+            E.HI_CNC_SHRT_SCRTY_INTRL_ID,
+            E.HI_CNC_SHRT_SCRTY_UNIT_QT,
+            E.HI_CNC_SHRT_SCRTY_VAL_AM
+            
+      FROM JOIN_EQT A
+      FULL OUTER JOIN EXP_SHRTPOS E
+      ON A.ACCT_INTRL_ID = E.ACCT_INTRL_ID
+      AND A.DATA_DUMP_DT = E.DATA_DUMP_DT),
+      
+      
+      -- securities without a SIC code
+      EXP_SECTOR AS
+      (
+      SELECT
+            A.ACCT_INTRL_ID,
+            A.DATA_DUMP_DT,
+            A.SCRTY_SIC_CD,
+            SUM(A.MKTVAL_AM) o_sum_MKTVAL_AM
+      FROM ACCTPOSN A
+      WHERE (PRDCT_CTGRY_CD = 'EQT' or PRDCT_CTGRY_CD = 'ETF')
+      AND SCRTY_SIC_CD IS NOT NULL
+      GROUP BY A.ACCT_INTRL_ID,A.DATA_DUMP_DT,A.SCRTY_SIC_CD),
+      
+      MAIN_HICONC_SEC AS
+      (
+      SELECT
+            T.ACCT_INTRL_ID,
+            T.DATA_DUMP_DT,
+            T.SCRTY_SIC_CD HI_CNC_SCTR_NM,
+            T.HI_CNC_SCTR_VAL_AM
+      FROM
+      (SELECT
+            E.ACCT_INTRL_ID,
+            E.DATA_DUMP_DT,
+            ROW_NUMBER() OVER (PARTITION BY ACCT_INTRL_ID,DATA_DUMP_DT ORDER BY o_sum_MKTVAL_AM DESC,E.SCRTY_SIC_CD) RNK,
+            E.SCRTY_SIC_CD,
+            o_sum_MKTVAL_AM HI_CNC_SCTR_VAL_AM
+
+      FROM EXP_SECTOR E WHERE o_sum_MKTVAL_AM > 0 ) T
+      WHERE RNK = 1),
+      
+      
+    MAINQRY AS
+      
+      (SELECT
+            COALESCE(A.ACCT_INTRL_ID,E.ACCT_INTRL_ID) ACCT_INTRL_ID,
+            COALESCE(A.DATA_DUMP_DT,E.DATA_DUMP_DT) DATA_DUMP_DT,
+            A.MFUND_BAL_AM,
+            A.BOND_BAL_AM,
+            A.LOW_PRICD_SCRTY_AM,
+            A.LNG_OPTN_2MO_EXPRN_CT,
+            A.LNG_OPTN_6MO_EXPRN_CT,
+            A.LNG_OPTN_3MO_6MO_EXPRN_CT,
+            A.TOT_LNG_OPTN_CNTR_QT,
+            A.NKD_OPTN_2MO_EXPRN_CT,
+            A.NKD_OPTN_6MO_EXPRN_CT,
+            A.NKD_OPTN_3MO_6MO_EXPRN_CT,
+            A.TOT_NKD_OPTN_CNTR_QT,
+            A.EQTY_MKTVAL_SHRT_NOBOX_AM,
+            A.HI_CNC_LNG_OPTN_UND_SCRTY_ID,
+            A.HI_CNC_LNG_OPTN_CNTR_QT,
+            A.HI_CNC_OPTN_MKTVAL_LNG_AM,
+            A.HI_CNC_SCRTY_INTRL_ID,
+            A.HI_CNC_SCRTY_UNIT_QT,
+            A.HI_CNC_SCRTY_VAL_AM,
+            A.HI_CNC_SCRTY_EQTY_PT,
+            A.HI_CNC_SHRT_SCRTY_INTRL_ID,
+            A.HI_CNC_SHRT_SCRTY_UNIT_QT,
+            A.HI_CNC_SHRT_SCRTY_VAL_AM,
+            E.HI_CNC_SCTR_NM,
+            E.HI_CNC_SCTR_VAL_AM
+            
+      FROM JOIN_SHRTPOS A
+      FULL OUTER JOIN MAIN_HICONC_SEC E
+      ON A.ACCT_INTRL_ID = E.ACCT_INTRL_ID
+      AND A.DATA_DUMP_DT = E.DATA_DUMP_DT)
+      
+      
+      SELECT
+            M.ACCT_INTRL_ID,
+            M.MFUND_BAL_AM,
+            M.BOND_BAL_AM,
+            M.LOW_PRICD_SCRTY_AM,
+            M.LNG_OPTN_2MO_EXPRN_CT,
+            M.LNG_OPTN_6MO_EXPRN_CT,
+            M.LNG_OPTN_3MO_6MO_EXPRN_CT,
+            M.TOT_LNG_OPTN_CNTR_QT,
+            M.NKD_OPTN_2MO_EXPRN_CT,
+            M.NKD_OPTN_6MO_EXPRN_CT,
+            M.NKD_OPTN_3MO_6MO_EXPRN_CT,
+            M.TOT_NKD_OPTN_CNTR_QT,
+            M.EQTY_MKTVAL_SHRT_NOBOX_AM,
+            M.HI_CNC_LNG_OPTN_UND_SCRTY_ID,
+            M.HI_CNC_LNG_OPTN_CNTR_QT,
+            M.HI_CNC_OPTN_MKTVAL_LNG_AM,
+            M.HI_CNC_SCRTY_INTRL_ID,
+            M.HI_CNC_SCRTY_UNIT_QT,
+            M.HI_CNC_SCRTY_VAL_AM,
+            M.HI_CNC_SCRTY_EQTY_PT,
+            M.HI_CNC_SHRT_SCRTY_INTRL_ID,
+            M.HI_CNC_SHRT_SCRTY_UNIT_QT,
+            M.HI_CNC_SHRT_SCRTY_VAL_AM,
+            M.HI_CNC_SCTR_NM,
+            M.HI_CNC_SCTR_VAL_AM,
+	    M.DATA_DUMP_DT,
+            COALESCE(AB.HI_CNC_NKD_OPTN_CNTR_QT,0) HI_CNC_NKD_OPTN_CNTR_QT,
+            COALESCE(AB.TOT_OPTN_ASGMT_RISK_AM,0) TOT_OPTN_ASGMT_RISK_AM,
+            COALESCE(AB.NKD_PUT_ASGMT_VAL_AM,0) NKD_PUT_ASGMT_VAL_AM,
+            COALESCE(AB.NKD_PUT_ASGMT_RISK_AM,0) NKD_PUT_ASGMT_RISK_AM,
+            COALESCE(AB.OPTN_MKTVAL_LNG_AM,0) OPTN_MKTVAL_LNG_AM,
+            COALESCE(AB.NKD_CALL_ASGMT_RISK_AM,0) NKD_CALL_ASGMT_RISK_AM
+    FROM MAINQRY M
+    INNER JOIN ACCT_BAL_POSN_SMRY AB
+    ON M.ACCT_INTRL_ID = AB.ACCT_INTRL_ID
+    AND M.DATA_DUMP_DT = AB.DATA_DUMP_DT
+      
+      
+      ]]>
+    </Query>
+			<Field name="AccountIdentifier" type="STRING"  column="ACCT_INTRL_ID"/>
+			<Field name="ProcessingBatch" type="STRING" column="PRCSNG_BATCH_NM" derivation="PROCESSING_BATCH"/>
+			<Field name="FixedIncomeBalance-Base" type="REAL" column="BOND_BAL_AM" default="0"/>
+			<Field name="MutualFundBalance-Base" type="REAL" column="MFUND_BAL_AM" default="0"/>
+			<Field name="OptionMktValInHighConcentrationUnderlyingSecurity-Base" type="REAL" column="HI_CNC_OPTN_MKTVAL_LNG_AM" default="0"/>
+			<Field name="TotalLongOptionContractQuantity" type="INTEGER" column="TOT_LNG_OPTN_CNTR_QT" default="0"/>
+			<Field name="TotalUncoveredOptionContractQuantity" type="INTEGER" column="TOT_NKD_OPTN_CNTR_QT" default="0"/>
+			<Field name="LongOptionContractsinHighConcentrationUnderlyingSecurity" type="INTEGER" column="HI_CNC_LNG_OPTN_CNTR_QT" default="0"/>
+			<Field name="LongOptionsHighConcentrationUnderlyingSecurityId" type="STRING" column="HI_CNC_LNG_OPTN_UND_SCRTY_ID" />
+			<Field name="HighConcentrationSectorMarketValue-Base" type="REAL" column="HI_CNC_SCTR_VAL_AM" default="0"/>
+			<Field name="HighConcentrationSector" type="STRING" column="HI_CNC_SCTR_NM" />
+			<Field name="HighConcentrationShortEquityUnitQuantity" type="REAL" column="HI_CNC_SHRT_SCRTY_UNIT_QT" default="0"/>
+			<Field name="HighConcentrationShortEquityMarketValue-Base" type="REAL" column="HI_CNC_SHRT_SCRTY_VAL_AM" default="0"/>
+			<Field name="HighConcentrationShortEquitySecurityIdentifier" type="STRING" column="HI_CNC_SHRT_SCRTY_INTRL_ID"/>
+			<Field name="SingleEquityConcentrationPercentage" type="INTEGER" column="HI_CNC_SCRTY_EQTY_PT" default="0"/>
+			<Field name="HighConcentrationEquityUnitQuantity" type="REAL" column="HI_CNC_SCRTY_UNIT_QT" default="0"/>
+			<Field name="HighConcentrationEquityMarketValue-Base" type="REAL" column="HI_CNC_SCRTY_VAL_AM" default="0"/>
+			<Field name="HighConcentrationEquitySecurityIdentifier" type="STRING" column="HI_CNC_SCRTY_INTRL_ID"/>
+			<Field name="UncoveredOptnCntrctsExpiringin3to6Months" type="INTEGER" column="NKD_OPTN_3MO_6MO_EXPRN_CT" default="0"/>
+			<Field name="UncoveredOptnCntrctsExpiringin6Months" type="INTEGER" column="NKD_OPTN_6MO_EXPRN_CT" default="0"/>
+			<Field name="UncoveredOptnCntrctsExpiringin3Months" type="INTEGER" column="NKD_OPTN_2MO_EXPRN_CT" default="0"/>
+			<Field name="LongOptionContractsExpiringin3to6Months" type="INTEGER" column="LNG_OPTN_3MO_6MO_EXPRN_CT" default="0"/>
+			<Field name="LongOptionContractsExpiringin6Months" type="INTEGER" column="LNG_OPTN_6MO_EXPRN_CT" default="0"/>
+			<Field name="LongOptionContractsExpiringin3Months" type="INTEGER" column="LNG_OPTN_2MO_EXPRN_CT" default="0"/>
+			<Field name="UnboxedEquityMarketValueShort" type="REAL" column="EQTY_MKTVAL_SHRT_NOBOX_AM" default="0"/>
+			<Field name="LowPricedSecurityAmount-Base" type="REAL" column="LOW_PRICD_SCRTY_AM"/>
+			<Field name="UncoveredContractsinHiConcUnderlyingSecurity" type="INTEGER" column="HI_CNC_NKD_OPTN_CNTR_QT" default="0"/>
+			<Field name="TotalOptionAssignmentRiskAmount-Base" type="REAL" column="TOT_OPTN_ASGMT_RISK_AM" default="0"/>
+			<Field name="UncoveredPutAssignmentValueAmount-Base" type="REAL" column="NKD_PUT_ASGMT_VAL_AM" default="0"/>
+			<Field name="UncoveredPutAssignmentRiskAmount-Base" type="REAL" column="NKD_PUT_ASGMT_RISK_AM" default="0"/>
+			<Field name="OptionMarketValueLong-Base" type="REAL" column="OPTN_MKTVAL_LNG_AM" default="0"/>
+			<Field name="UncoveredCallAssignmentRiskAmount-Base" type="REAL" column="NKD_CALL_ASGMT_RISK_AM" default="0"/>
+			<Field name="SubmissionDate" type="DATE" column="DATA_DUMP_DT"/>
+
+</DataMap>

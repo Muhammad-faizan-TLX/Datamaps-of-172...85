@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="ChangeLog" table="CHG_LOG" businessKey="TableName,ColumnName,Key1,Key2,Key3,Key4" loadOperation="Append">
+    <Field name="TableName" type="STRING" column="TBL_NM"/>
+    <Field name="ColumnName" type="STRING" column="COL_NM"/>
+    <Field name="SourceFileName" type="STRING" column="SRC_FILE_NM"/>
+    <Field name="SourceFieldName" type="STRING" column="SRC_FIELD_NM"/>
+    <Field name="Format" type="STRING" column="FMT_TX"/>
+    <Field name="OldValue" type="STRING" column="OLD_VAL_TX"/>
+    <Field name="NewValue" type="STRING" column="NEW_VAL_TX"/>
+    <Field name="Key1" type="STRING" column="KEY1_TX"/>
+    <Field name="Key2" type="STRING" column="KEY2_TX"/>
+    <Field name="Key3" type="STRING" column="KEY3_TX"/>
+    <Field name="Key4" type="STRING" column="KEY4_TX"/>
+    <Field name="ChangeType" type="STRING" column="INS_DEL_UPDT_FL"/>
+    <Field name="MantasChangeLogIdentifier" type="INTEGER" column="CHG_LOG_SEQ_ID" derivation="SEQUENCE_ID"/>
+    <Field name="ProcessingBatch" type="STRING" column="PRCSNG_BATCH_NM" derivation="PROCESSING_BATCH"/>
+    <Field name="SubmissionDate" type="DATE" column="DATA_DUMP_DT" derivation="PROCESSING_DATE"/>
+    <Field name="ChangeDate" type="DATE" column="CHG_DT" derivation="PROCESSING_DATE"/>
+    <Field name="ChangeDateUTC" type="DATE" column="CHG_UTC_DT" derivation="PROCESSING_DATE"/>
+</DataMap>

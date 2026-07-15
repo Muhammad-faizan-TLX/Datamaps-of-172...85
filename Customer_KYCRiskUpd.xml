@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="Customer" table="CUST" businessKey="CustomerIdentifier" loadOperation="Update">
+    <Query>
+      <![CDATA[
+      
+      /*
+      WorkFlow    : w_ph3005_apply_cust_KYC_risk
+      Mapping Name: m_p0421_CSA_to_CUST_KYC_Risk
+      Source(s)   : CUST_SUPPLEMENTAL_ATTR,CUST
+      Mode        : UPDATE
+      Target      : CUST
+      
+      Description: 
+      Calculating risk. If the risk was List driven, then this can ignore that record. If it was BUS/GEO driven and there is KYC risk.
+      */
+      
+WITH KYCRISK AS (
+SELECT  C.CUST_INTRL_ID CUST_INTRL_ID,       
+		-- We already know that the KYC risk is greater than effective risk on the account or the KYC risk is negative (trust).If the customer already has a negative risk, use the lower of the two. If the customer doesn't have a negative risk, then just use the KYC risk.
+        CASE
+            WHEN (greatest(CUST_BUS_RISK_NB, CUST_GEO_RISK_NB) < 0)
+            THEN LEAST(greatest(CUST_BUS_RISK_NB, CUST_GEO_RISK_NB),CUST_KYC_RISK_NB)
+            ELSE CUST_KYC_RISK_NB
+        END AS CUST_EFCTV_RISK_NB,
+        -- if the risk is not coming from KYC, so use null
+        CASE                  
+            WHEN(
+                 CASE
+					WHEN (greatest(CUST_BUS_RISK_NB, CUST_GEO_RISK_NB) < 0)
+					THEN LEAST(greatest(CUST_BUS_RISK_NB, CUST_GEO_RISK_NB),CUST_KYC_RISK_NB)
+					ELSE CUST_KYC_RISK_NB
+                 END)= CSA.CUST_KYC_RISK_NB
+            THEN 'KYC'
+            ELSE NULL
+        END AS CUST_EFCTV_RISK_FACTR_TX
+      FROM  CUST C
+      INNER JOIN  CUST_SUPPLEMENTAL_ATTR CSA ON 
+	  (C.CUST_INTRL_ID = CSA.CUST_INTRL_ID AND 
+      (greatest(C.CUST_BUS_RISK_NB, C.CUST_GEO_RISK_NB) < CSA.CUST_KYC_RISK_NB OR CSA.CUST_KYC_RISK_NB < 0))
+) 
+
+SELECT  K.CUST_INTRL_ID,
+        K.CUST_EFCTV_RISK_NB,
+        K.CUST_EFCTV_RISK_FACTR_TX 
+FROM KYCRISK K
+
+UNION
+
+SELECT  C.CUST_INTRL_ID CUST_INTRL_ID,
+        greatest(CUST_BUS_RISK_NB, CUST_GEO_RISK_NB) CUST_EFCTV_RISK_NB,
+        (CASE 
+				WHEN greatest(CUST_BUS_RISK_NB, CUST_GEO_RISK_NB) <=0 THEN NULL
+                WHEN C.CUST_BUS_RISK_NB >=C.CUST_GEO_RISK_NB THEN 'BUS'
+                ELSE 'GEO' 
+		END ) CUST_EFCTV_RISK_FACTR_TX
+FROM CUST C
+LEFT OUTER JOIN  CUST_SUPPLEMENTAL_ATTR CSA ON 
+	(C.CUST_INTRL_ID = CSA.CUST_INTRL_ID AND 
+    (greatest(C.CUST_BUS_RISK_NB, C.CUST_GEO_RISK_NB) > CSA.CUST_KYC_RISK_NB OR CSA.CUST_KYC_RISK_NB   >0))                                                 
+WHERE C.CUST_INTRL_ID NOT IN (SELECT K.CUST_INTRL_ID FROM KYCRISK K)
+         
+      ]]>
+    </Query>
+     <Field name="CustomerIdentifier" type="STRING" length="50" column="CUST_INTRL_ID"/>
+     <Field name="CustomerEffectiveRisk" type="INTEGER" column="CUST_EFCTV_RISK_NB"/>
+     <Field name="CustomerEffectiveRiskFactor" type="STRING" column="CUST_EFCTV_RISK_FACTR_TX"/>
+</DataMap>

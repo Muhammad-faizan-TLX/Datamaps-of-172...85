@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="AutomatedQuote" table="AUTO_QUOTE" businessKey="MantasAutomatedQuoteIdentifier" loadOperation="Append">
+    <Field name="AutomatedQuoteGroupIdentifier" type="STRING" length="50" column="AUTO_QTE_GRP_INTRL_ID" DIS="true" requirement="M"/>
+    <Field name="AutomatedQuoteDate" type="DATE" column="AUTO_QTE_DT" DIS="true" requirement="M"/>
+	<Field name="AutomatedQuoteTime" type="TIME" DIS="true" dateSource="AutomatedQuoteDate"/>
+    <Field name="AutomatedQuoteBidPrice-Issuing" type="REAL" length="20" column="AUTO_QTE_BID_ISSNG_PR" DIS="true" requirement="O"/>
+    <Field name="AutomatedQuoteBidSize" type="REAL" length="20" column="AUTO_QTE_BID_QT" DIS="true" requirement="O"/>
+    <Field name="AutomatedQuoteAskPrice-Issuing" type="REAL" length="20" column="AUTO_QTE_ASK_ISSNG_PR" DIS="true" requirement="O"/>
+    <Field name="AutomatedQuoteAskSize" type="REAL" length="20" column="AUTO_QTE_ASK_QT" DIS="true" requirement="O"/>
+    <Field name="MarketCenterorParticipantIdentifier" type="STRING" length="50" column="MC_INTRL_ID" DIS="true" requirement="O"/>
+    <Field name="SecurityShortName" type="STRING" length="50" column="SCRTY_SHRT_NM" DIS="true" requirement="O"/>
+    <Field name="SourceSystem" type="STRING" length="3" column="SRC_SYS_CD" DIS="true" requirement="O" sourceColumn="V_DATA_ORIGIN" sourceCodeset="FSDF_SRC_SYS_CD"/>
+	<Field name="MantasAutomatedQuoteIdentifier" type="INTEGER" column="AUTO_QTE_SEQ_ID" derivation="SEQUENCE_ID"/>
+	<Field name="AutomatedQuoteTimeValue" type="STRING" column="AUTO_QTE_TM" derivation="LOCAL_TIME" timeSource="AutomatedQuoteTime"/>
+    <Field name="AutomatedQuoteDate-UTC" type="DATE" column="AUTO_QTE_UTC_DT" derivation="UTC_DATE" timeSource="AutomatedQuoteTime"/>
+    <Field name="AutomatedQuoteTime-UTC" type="STRING" column="AUTO_QTE_UTC_TM" derivation="UTC_TIME" timeSource="AutomatedQuoteTime"/>
+    <Field name="AutomatedQuoteTimeOffset" type="STRING" column="AUTO_QTE_TM_OFFST_TX" derivation="UTC_OFFSET" timeSource="AutomatedQuoteTime"/>
+	<Field name="ProcessingBatch" type="STRING" column="PRCSNG_BATCH_NM" derivation="PROCESSING_BATCH"/>
+    <Field name="SubmissionDate" type="DATE" column="DATA_DUMP_DT" derivation="PROCESSING_DATE"/>
+</DataMap>

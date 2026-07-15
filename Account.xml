@@ -1,0 +1,171 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="Account" table="ACCT" businessKey="AccountIdentifier" loadOperation="Overwrite">
+    <Field name="AccountIdentifier" type="STRING" length="50" column="ACCT_INTRL_ID" DIS="true" requirement="M"/>
+    <Field name="AlternateAccountIdentifier" type="STRING" length="50" column="ALT_ACCT_ID" DIS="true" requirement="O"/>
+    <Field name="AccountType1" type="STRING" length="20" column="ACCT_TYPE1_CD" DIS="true" requirement="O"/>
+    <Field name="AccountType2" type="STRING" length="20" column="ACCT_TYPE2_CD" DIS="true" requirement="O"/>
+    <Field name="RegistrationType" type="STRING" length="5" column="RGSTN_TYPE_CD" DIS="true" requirement="O"/>
+    <Field name="MantasAccountHolderType" type="STRING" length="20" column="MANTAS_ACCT_HOLDR_TYPE_CD" DIS="true" requirement="M" domain="CR|CI|IA|CO|EE|FP|FO|FA|FE|DC|IS"/>
+    <Field name="MantasBusinessAccountType" type="STRING" length="20" column="MANTAS_ACCT_BUS_TYPE_CD" DIS="true" requirement="M" domain="RBR|IBR|RBK|CBK|PRP|LON|CORP"/>
+    <Field name="MantasAccountOwnershipType" type="STRING" length="20" column="MANTAS_ACCT_OWNRSHP_TYPE_CD" DIS="true" requirement="M" domain="IND|JOINT|TRUST|CUST|CORP|FIRM|OTHER"/>
+    <Field name="PrimaryProductType" type="STRING" length="20" column="PRMRY_PRDCT_TYPE_CD" DIS="true" requirement="O"/>
+    <Field name="MantasAccountPurpose" type="STRING" length="20" column="MANTAS_ACCT_PURP_CD" DIS="true" requirement="M"/>
+    <Field name="RetirementAccountIndicator" type="STRING" length="1" column="RETRMT_ACCT_FL" DIS="true" requirement="O" domain="Y|N" default="N"/>
+    <Field name="TitleLine1" type="STRING" length="100" column="TITL_LINE1_TX" DIS="true" requirement="O"/>
+    <Field name="TitleLine2" type="STRING" length="100" column="TITL_LINE2_TX" DIS="true" requirement="O"/>
+    <Field name="TitleLine3" type="STRING" length="100" column="TITL_LINE3_TX" DIS="true" requirement="O"/>
+    <Field name="AccountDisplayName" type="STRING" length="100" column="ACCT_DSPLY_NM" DIS="true" requirement="O"/>
+    <Field name="TaxPayerCustomerIdentifier" type="STRING" length="50" column="TAX_PAYR_CUST_INTRL_ID" DIS="true" requirement="O"/>
+    <Field name="AccountTaxIdentifier" type="STRING" length="20" column="ACCT_TAX_ID" DIS="true" requirement="O"/>
+    <Field name="TaxIdentifierFormat" type="STRING" length="1" column="TAX_ID_FRMT_CD" DIS="true" requirement="O"/>
+    <Field name="TaxWithholdingCode" type="STRING" length="3" column="TAX_WTHLD_CD" DIS="true" requirement="O"/>
+    <Field name="PrimaryCustomerIdentifier" type="STRING" length="50" column="PRMRY_CUST_INTRL_ID" DIS="true" requirement="O"/>
+    <Field name="HouseholdAccountGroupIdentifier" type="STRING" length="50" column="HH_ACCT_GRP_ID" DIS="true" requirement="O"/>
+    <Field name="InstitutionalParentCustomerIdentifier" type="STRING" length="50" column="ULTMT_INSTL_CUST_INTRL_ID" DIS="true" requirement="O"/>
+    <Field name="PrimaryOwnerOrganizationIdentifier" type="STRING" length="50" column="FIRM_ACCT_ORG_INTRL_ID" DIS="true" requirement="O"/>
+    <Field name="DVPRVPIndicator" type="STRING" length="1" column="DVP_RVP_FL" DIS="true" requirement="O" domain="Y|N"/>
+    <Field name="AccountStatus" type="STRING" length="1" column="ACCT_STAT_CD" DIS="true" requirement="O" domain="A|I|D|C|X"/>
+    <Field name="AccountStatusDate" type="DATE" column="ACCT_STAT_DT" DIS="true" requirement="O"/>
+    <Field name="AccountOpenDate" type="DATE" column="ACCT_OPEN_DT" DIS="true" requirement="O"/>
+    <Field name="LastActivityDate" type="DATE" column="LAST_ACTVY_DT" DIS="true" requirement="O"/>
+    <Field name="OptionApprovalLevel" type="STRING" length="2" column="OPTN_APRVL_LVL_CD" DIS="true" requirement="O" domain="0|1|2|3"/>
+    <Field name="OptionApprovalDate" type="DATE" column="OPTN_APPVL_DT" DIS="true" requirement="O"/>
+    <Field name="MarginApprovalIndicator" type="STRING" length="1" column="MRGN_APPVL_FL" DIS="true" requirement="O" domain="Y|N"/>
+    <Field name="MaintenanceRequirementPercentage" type="INTEGER" length="3" column="MAINT_RQMT_PT" DIS="true" requirement="O" threshold="GREATER_THAN_OR_EQUAL_ZERO"/>
+    <Field name="BranchCode" type="STRING" length="20" column="DMCLD_BRCH_CD" DIS="true" requirement="O"/>
+    <Field name="CountryofDomicile" type="STRING" length="3" column="INSTN_CNTRY_CD" DIS="true" requirement="O"/>
+    <Field name="LegalEntityIdentifier" type="STRING" length="100" column="LEGAL_NTITY_ID" DIS="true" requirement="O"/>
+    <Field name="GlobalRelationshipIndicator" type="STRING" length="1" column="GLOBL_RLSHP_FL" DIS="true" requirement="O" domain="Y|N" default="N"/>
+    <Field name="SegmentIdentifier" type="STRING" length="10" column="SGMNT_ID" DIS="true" requirement="O"/>
+    <Field name="MarketingCampaign" type="STRING" length="5" column="MKTG_CAMP_CD" DIS="true" requirement="O"/>
+    <Field name="PaymentBasis" type="STRING" length="1" column="PAY_BASIS_TYPE_CD" DIS="true" requirement="O" domain="F|C|B"/>
+    <Field name="CommissionSchedule" type="STRING" length="4" column="CMSN_SCHED_TBL_CD" DIS="true" requirement="O"/>
+    <Field name="LastStatementDate" type="DATE" column="LAST_STMT_DT" DIS="true" requirement="O"/>
+    <Field name="CustomerStatementQuantity" type="INTEGER" length="2" column="STMT_CUST_QT" DIS="true" requirement="O"/>
+    <Field name="AccountReportingCurrency" type="STRING" length="3" column="ACCT_RPTNG_CRNCY_CD" DIS="true" requirement="O"/>
+    <Field name="StatementSuppressionIndicator" type="STRING" length="1" column="STMT_SUPR_FL" DIS="true" requirement="O" domain="Y|N"/>
+    <Field name="NotificationLetterSuppressionIndicator" type="STRING" length="1" column="NOTFY_LTR_SUPR_FL" DIS="true" requirement="O" domain="Y|N"/>
+    <Field name="CashReportExemptionIndicator" type="STRING" length="1" column="CASH_RPT_EXMPT_FL" DIS="true" requirement="O" domain="Y|N" default="N"/>
+    <Field name="InvestmentAdvisorReferralIndicator" type="STRING" length="1" column="NVSMT_MGR_RETL_REFRL_FL" DIS="true" requirement="O" domain="Y|N"/>
+    <Field name="PrimeBrokerAccountIndicator" type="STRING" length="1" column="ACCT_PRM_BRKR_CD" DIS="true" requirement="O"/>
+    <Field name="TestAccountIndicator" type="STRING" length="1" column="TEST_ACCT_FL" DIS="true" requirement="O" default="N"/>
+    <Field name="DiscretionaryAccountIndicator" type="STRING" length="1" column="DSCRN_FL" DIS="true" requirement="O" domain="Y|N"/>
+    <Field name="EmployeeAccountIndicator" type="STRING" length="1" column="EMP_ACCT_FL" DIS="true" requirement="O" domain="Y|N"/>
+    <Field name="HighActivityAccountIndicator" type="STRING" length="1" column="HIGH_ACTVY_ACCT_FL" DIS="true" requirement="O" domain="Y|N"/>
+    <Field name="SuitabilitySurveillanceLevel" type="INTEGER" length="2" column="STBLTY_SURVL_LEVEL_NB" DIS="true" requirement="O" domain="1|2|3|4|5|6"/>
+    <Field name="DayTradingApprovalStatusRequestedDate" type="DATE" column="DAY_TRD_APRVL_REQ_DT" DIS="true" requirement="O"/>
+    <Field name="DayTradingApprovalStatus" type="STRING" length="10" column="DAY_TRD_APRVL_STAT_CD" DIS="true" requirement="O" domain="1|2|3|4|5|6|7|8"/>
+    <Field name="DayTradingApprovalStatusLastUpdateDate" type="DATE" column="DAY_TRD_APRVL_UPDT_DT" DIS="true" requirement="O"/>
+    <Field name="DayTradingApprovalUserIdentifier" type="STRING" length="50" column="DAY_TRD_APRVL_UPDT_U_INTRL_ID" DIS="true" requirement="O"/>
+    <Field name="Pattern-Day-TraderIndicator" type="STRING" length="1" column="PTTRN_DAY_TRD_FL" DIS="true" requirement="O" domain="Y|N"/>
+    <Field name="GeographyRisk" type="INTEGER" length="3" column="ACCT_GEO_RISK_NB" DIS="true" requirement="O" domain="0|1|2|3|4|5|6|7|8|9|10" default="0"/>
+    <Field name="BusinessRisk" type="INTEGER" length="3" column="ACCT_BUS_RISK_NB" DIS="true" requirement="O" domain="0|1|2|3|4|5|6|7|8|9|10" default="0"/>
+    <Field name="CustomRisk1" type="INTEGER" length="3" column="CSTM_RISK1_NB" DIS="true" requirement="O" domain="0|1|2|3|4|5|6|7|8|9|10" default="0"/>
+    <Field name="CustomRisk2" type="INTEGER" length="3" column="CSTM_RISK2_NB" DIS="true" requirement="O" domain="0|1|2|3|4|5|6|7|8|9|10" default="0"/>
+    <Field name="BusinessDomains" type="STRING" length="65" column="BUS_DMN_LIST_TX" DIS="true" requirement="M"/>
+    <Field name="Jurisdiction" type="STRING" length="4" column="JRSDCN_CD" DIS="true" requirement="M"/>
+    <Field name="SourceSystem" type="STRING" length="3" column="SRC_SYS_CD" DIS="true" requirement="O" sourceCodeset="FSDF_SRC_SYS_CD"/>
+    <Field name="Custom1Date" type="DATE" column="CSTM_1_DT" DIS="true" requirement="O"/>
+    <Field name="Custom2Date" type="DATE" column="CSTM_2_DT" DIS="true" requirement="O"/>
+    <Field name="Custom3Date" type="DATE" column="CSTM_3_DT" DIS="true" requirement="O"/>
+    <Field name="Custom1Real" type="REAL" length="20" column="CSTM_1_RL" DIS="true" requirement="O"/>
+    <Field name="Custom2Real" type="REAL" length="20" column="CSTM_2_RL" DIS="true" requirement="O"/>
+    <Field name="Custom3Real" type="REAL" length="20" column="CSTM_3_RL" DIS="true" requirement="O"/>
+    <Field name="Custom1Text" type="STRING" length="255" column="CSTM_1_TX" DIS="true" requirement="O"/>
+    <Field name="Custom2Text" type="STRING" length="255" column="CSTM_2_TX" DIS="true" requirement="O"/>
+    <Field name="Custom3Text" type="STRING" length="255" column="CSTM_3_TX" DIS="true" requirement="O"/>
+    <Field name="Custom4Text" type="STRING" length="255" column="CSTM_4_TX" DIS="true" requirement="O"/>
+    <Field name="Custom5Text" type="STRING" length="255" column="CSTM_5_TX" DIS="true" requirement="O"/>
+    <Field name="ServiceTeamIdentifier" type="STRING" length="50" column="SRVC_TEAM_INTRL_ID" DIS="true" requirement="O"/>
+    <Field name="RiskTolerance" type="STRING" length="6" column="RISK_TLRNC_CD" DIS="true" requirement="O" domain="CON|CONMOD|MOD|MODAGG|AGG"/>
+    <Field name="PaymentBasisStartDate" type="DATE" column="PAY_BASIS_START_DT" DIS="true" requirement="O"/>
+    <Field name="FeeSchedule" type="STRING" length="2" column="FEE_SCHED_CD" DIS="true" requirement="O"/>
+    <Field name="PrimaryCustomerAccountPassword" type="STRING" length="20" column="PRMRY_CUST_PIN_NB" DIS="true" requirement="O"/>
+    <Field name="AccountPeerGroupIdentifier" type="STRING" length="50" column="ACCT_PEER_GRP_INTRL_ID" DIS="true" requirement="O"/>
+    <Field name="PortfolioManagerIdentifier" type="STRING" length="50" column="PRTFLO_MGR_INTRL_ID" DIS="true" requirement="O"/>
+    <Field name="HighProfileAccountIndicator" type="STRING" length="1" column="HIGH_PRFL_FL" DIS="true" requirement="O" domain="Y|N" default="N"/>
+    <Field name="ProductIdentifier" type="STRING" length="50" column="PROD_INTRL_ID" DIS="true" requirement="O"/>
+    <Field name="SourceofInitialFunds" type="STRING" length="30" column="SRC_INIT_FUNDS" DIS="true" requirement="O"/>
+    <Field name="MethodofInitialFunds" type="STRING" length="80" column="MTHD_INIT_FUNDS" DIS="true" requirement="O"/>
+    <Field name="MethodofAccountOpening" type="STRING" length="20" column="MTHD_ACCT_OPNG" DIS="true" requirement="O"/>
+    <Field name="AccountCloseDate" type="DATE" column="ACCT_CLOSE_DT" DIS="true" requirement="O"/>
+    <Field name="AccountReportCategoryCode" type="STRING" length="25" column="ACCT_RPT_CAT_CD" DIS="true" requirement="O"/>
+    <Field name="AccountVerificationProfileDate" type="DATE" column="AVP_DT" DIS="true" requirement="O"/>
+    <Field name="AdministratorCode" type="STRING" length="25" column="ADMIN_CD" DIS="true" requirement="O"/>
+    <Field name="BackupAdministratorCode" type="STRING" length="25" column="BKUP_ADMIN_CD" DIS="true" requirement="O"/>
+    <Field name="BillingProductCode" type="STRING" length="4" column="BLLNG_PRDCT_CD" DIS="true" requirement="O" uppercase="true"/>
+    <Field name="BookingCenterCode" type="STRING" length="25" column="BKNG_CTR_CD" DIS="true" requirement="O"/>
+    <Field name="CapacityCode" type="STRING" length="25" column="CPCTY_CD" DIS="true" requirement="O"/>
+    <Field name="ControlGroupCode" type="STRING" length="25" column="CNTRL_GRP_CD" DIS="true" requirement="O"/>
+    <Field name="Filler1" type="STRING" length="30" DIS="true" requirement="O"/>
+    <Field name="ControlIdentifier" type="STRING" length="25" column="CNTRL_ID" DIS="true" requirement="O"/>
+    <Field name="DiscretionCode" type="STRING" length="3" column="DSCRN_CD" DIS="true" requirement="O"/>
+    <Field name="HardHold" type="STRING" length="1" column="HARD_HOLD_FL" DIS="true" requirement="O" domain="Y|N"/>
+    <Field name="HoldAllMail" type="STRING" length="1" column="HOLD_ALL_MAIL_CD" DIS="true" requirement="O"/>
+    <Field name="IncomeRange" type="STRING" length="1" column="INCM_RNG_CD" DIS="true" requirement="O" domain="A|B|C|D|E|F|G|H|I|J|K|L|M"/>
+    <Field name="LocalAccountOfficer" type="STRING" length="30" column="LOCAL_ACCT_OFFCR" DIS="true" requirement="O"/>
+    <Field name="ManagedAccountIndicator" type="STRING" length="1" column="MANGD_ACCT_FL" DIS="true" requirement="O" domain="Y|N"/>
+    <Field name="ManagerName" type="STRING" length="100" column="MGR_NM" DIS="true" requirement="O" uppercase="true"/>
+    <Field name="OwnershipCategoryCode" type="STRING" length="4" column="OWNRSHP_CAT_CD" DIS="true" requirement="O"/>
+    <Field name="PlanNumber" type="STRING" length="3" column="PLAN_NB_TX" DIS="true" requirement="O"/>
+    <Field name="PledgeIndicator" type="STRING" length="1" column="PLEDGE_FL" DIS="true" requirement="O" domain="Y|N"/>
+    <Field name="RealEstateOfficerCode" type="STRING" length="25" column="REAL_EST_OFFCR_CD" DIS="true" requirement="O"/>
+    <Field name="RelationshipIdentifier" type="STRING" length="5" column="RLSHP_ID" DIS="true" requirement="O"/>
+    <Field name="ServiceLevel" type="STRING" length="4" column="SRVC_LEVEL_TX" DIS="true" requirement="O"/>
+    <Field name="SpeculationIndicator" type="STRING" length="1" column="SPCLTN_FL" DIS="true" requirement="O" domain="Y|N"/>
+    <Field name="StateCode" type="STRING" length="25" column="STATE_CD" DIS="true" requirement="O"/>
+    <Field name="StockOptionPlanIndicator" type="STRING" length="1" column="STOCK_OPTN_PLAN_FL" DIS="true" requirement="O" domain="Y|N"/>
+    <Field name="StopPaymentIndicator" type="STRING" length="1" column="STOP_PAYMT_FL" DIS="true" requirement="O" domain="Y|N"/>
+    <Field name="Style" type="STRING" length="2" column="STYLE_CD" DIS="true" requirement="O"/>
+    <Field name="TrustReviewDate" type="DATE" column="TRST_REVIEW_DT" DIS="true" requirement="O"/>
+    <Field name="TitleLine4" type="STRING" length="100" column="TITL_LINE4_TX" DIS="true" requirement="O"/>
+    <Field name="Filler2" type="STRING" length="25" DIS="true" requirement="O"/>
+    <Field name="Filler3" type="STRING" length="1" DIS="true" requirement="O"/>
+    <Field name="Filler4" type="STRING" length="1" DIS="true" requirement="O"/>
+    <Field name="Filler5" type="STRING" length="1" DIS="true" requirement="O"/>
+    <Field name="Filler6" type="STRING" length="1" DIS="true" requirement="O"/>
+    <Field name="InvestmentOfficerCode" type="STRING" length="25" column="NVSMT_OFFCR_CD" DIS="true" requirement="O"/>
+    <Field name="PermanentAccountIdentifier" type="STRING" length="50" column="PERM_ACCT_INTRL_ID" DIS="true" requirement="O"/>
+    <Field name="OFACReason" type="STRING" length="1" column="OFAC_REASN_CD" DIS="true" requirement="O"/>
+    <Field name="SpeculationLevel" type="STRING" length="1" column="SPCLTN_LVL" DIS="true" requirement="O"/>
+    <Field name="OptionApprovalCode" type="STRING" length="2" column="OPTN_APRVL_CD" DIS="true" requirement="O"/>
+    <Field name="ConsolidationNumber" type="STRING" length="4" column="CNSLDTN_NBR_CD" DIS="true" requirement="O"/>
+    <Field name="DiscretionManagedCode" type="STRING" length="3" column="DSC_MANGD_CD" DIS="true" requirement="O"/>
+    <Field name="LeadAccountIndicator" type="STRING" length="1" column="LEAD_ACCT_FL" DIS="true" requirement="O" domain="Y|N"/>
+    <Field name="LeadTrackingCode" type="STRING" length="20" column="LEAD_TRACK_CD" DIS="true" requirement="O"/>
+    <Field name="QualifiedPlanEmployerName" type="STRING" length="200" column="QLFID_PLAN_EMP_NM" DIS="true" requirement="O"/>
+    <Field name="RolloverIndicator" type="STRING" length="1" column="RLLVR_FL" DIS="true" requirement="O" domain="Y|N"/>
+    <Field name="PrimaryClientIndicator" type="STRING" length="1" column="PRMRY_CLNT_FL" DIS="true" requirement="O" domain="Y|N"/>
+    <Field name="InsiderAccountIndicator" type="STRING" length="1" column="INSDR_ACCT_FL" DIS="true" requirement="O" domain="Y|N"/>
+    <Field name="SmallHouseholdIndicator" type="STRING" length="1" column="SMALL_HH_FL" DIS="true" requirement="O" domain="Y|N"/>
+    <Field name="CPIIndicator" type="STRING" length="1" column="CPI_FL" DIS="true" requirement="O" domain="Y|N" default="N"/>
+    <Field name="StandingInstructionstoUSAccountIndicator" type="STRING" length="1" column="STNDG_INSTR_US_ACCT_FL" DIS="true" requirement="O" domain="Y|N"/>
+    <Field name="USPOAorSignatoryIndicator" type="STRING" length="1" column="US_POA_SIGN_FL" DIS="true" requirement="O" domain="Y|N"/>
+    <Field name="RecalcitrantIndicator" type="STRING" length="1" column="RECALCITRANT_FL" DIS="true" requirement="O" domain="Y|N"/>
+    <Field name="PriorReportPeriodEndNetWorthAmount" type="REAL" length="20" column="PRIOR_PRD_END_NET_WRTH_AM" DIS="true" requirement="O"/>
+    <Field name="AccountNetWorthReportingPeriodEndDate" type="DATE" column="NET_WRTH_AM_PRD_END_DT" DIS="true" requirement="O"/> 
+    <Field name="GeographicJurisdiction" type="STRING" length="100" column="GEO_JRSDCN_CD" DIS="true" requirement="O"/>
+	<Field name="FATCAIndicia" type="STRING" length="1" column="FATCA_INDICIA_FL" DIS="true" requirement="O" domain="Y|N"/>
+    <Field name="FATCAPooledReportType" type="STRING" length="20" column="FATCA_POOLED_RPT_TYPE_CD" DIS="true" requirement="O" domain="FATCA201|FATCA202|FATCA203|FATCA204|FATCA205|FATCA206"/>
+    <Field name="FATCAStatus" type="STRING" length="10" column="FATCA_STATUS_CD" DIS="true" requirement="O" domain="ACT NFFE|CDC|DRT NFFE|EBO|EXC NFFE|EXEM|INDETER|NPFFI|NUSP|OWN DC FFI|PAS NFFE|PFFI|RDC|RECALC|USP"/>
+	<Field name="InterestAmount" type="REAL" length="20" column="INT_AM" DIS="true" requirement="O"/>
+    <Field name="DividendAmount" type="REAL" length="20" column="DIVIDEND_AM" DIS="true" requirement="O"/>
+    <Field name="GrossProceedsorRedemptionAmount" type="REAL" length="20" column="GROSS_PROCEEDS_RDMPT_AM" DIS="true" requirement="O"/>
+    <Field name="OtherIncomeAmount" type="REAL" length="20" column="OTHER_INCM_AM" DIS="true" requirement="O"/>
+	<Field name="AccountBalanceYearEndorClosing" type="REAL" length="20" column="YEAR_CLSG_ACCT_BAL_AM" DIS="true" requirement="O"/>
+	<Field name="InitialDepositAmount-Base" type="REAL" length="20" column="INIT_DEPST_BASE_AM" DIS="true" requirement="O"/>
+	<Field name="InitialDepositAmount-Reporting" type="REAL" length="20" column="INIT_DEPST_RPTNG_AM" DIS="true" requirement="O"/>
+	<Field name="MaturityDate" type="DATE" column="MATURITY_DT" DIS="true" requirement="O"/>
+	<Field name="Tenor" type="INTEGER" length="5" column="TNR" DIS="true" requirement="O"/>
+	<Field name="TenorUnit" type="STRING" length="1" column="TNR_UNIT" DIS="true" requirement="O"/>
+	<Field name="OriginalInterestRate" type="REAL" length="20" column="ORIG_INT_RT" DIS="true" requirement="O"/>
+	<Field name="CurrentInterestRate" type="REAL" length="20" column="CURR_INT_RT" DIS="true" requirement="O"/>
+	<Field name="AccountFunctionalCurrency" type="STRING" length="3" column="FUNC_CRNCY_CD" DIS="true" requirement="O"/>
+	<Field name="CustomerRisk" type="INTEGER" column="ACCT_CUST_RISK_NB" default="0" derivation="CONSTANT" />
+    <Field name="ExternalInvestmentAccountIndicator" type="STRING" column="EXTRL_NVSMT_ACCT_FL" default="0" derivation="CONSTANT"/>
+	<Field name="FSDFStagingSource" type="STRING" column="FSDF_STG_SRC"/>
+    <Field name="AccountEffectiveRisk" type="INTEGER" column="ACCT_EFCTV_RISK_NB"/>
+    <Field name="MantasAccountIdentifier" type="INTEGER" column="ACCT_SEQ_ID" derivation="SEQUENCE_ID"/>
+    <Field name="ProcessingBatch" type="STRING" column="PRCSNG_BATCH_NM" derivation="PROCESSING_BATCH"/>
+    <Field name="SubmissionDate" type="DATE" column="DATA_DUMP_DT" derivation="PROCESSING_DATE"/>
+</DataMap>

@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="AccountToClientBank" table="ACCT_ID_INSTN_ID_MAP" businessKey="InsititutionIdentifier,InsititutionIdentifierType,AccountIdentifier" loadOperation="Update">
+<Query>
+<![CDATA[
+WITH M0432ACCTINSTNMAPSTAGE AS 
+(
+SELECT 
+     DISTINCT AIMS.ACCT_INTRL_ID,
+     CASE
+          WHEN AIMS.INSTN_ID_TYPE_CD = 'BIC' THEN SUBSTR(AIMS.INSTN_ID, 1, 6)
+          ELSE AIMS.INSTN_ID
+     END AS INSTN_ID,
+     AIMS.INSTN_ID_TYPE_CD
+FROM  
+     ACCT_INSTN_MAP_STAGE AIMS
+     INNER JOIN  KDD_PRCSNG_BATCH_CONTROL KPBC ON KPBC.PRCSNG_BATCH_NM = AIMS.PRCSNG_BATCH_NM
+                                        AND AIMS.DATA_DUMP_DT =  KPBC.DATA_DUMP_DT
+WHERE
+     NOT EXISTS
+     (SELECT 1
+     FROM ACCT_ID_INSTN_ID_MAP AIIIM
+     WHERE AIIIM.INSTN_ID_TYPE_CD = AIMS.INSTN_ID_TYPE_CD
+          AND CASE 
+               WHEN AIMS.INSTN_ID_TYPE_CD = 'BIC' THEN SUBSTR(AIMS.INSTN_ID, 1, 6) 
+               ELSE AIMS.INSTN_ID END = AIIIM.INSTN_ID 
+          AND AIMS.ACCT_INTRL_ID = AIIIM.ACCT_INTRL_ID)
+),
+ACCTIDINSTN AS 
+(
+SELECT
+     TAMS.ACCT_INTRL_ID,
+     TAIM.INSTN_SEQ_ID INSTN_SEQ_ID_ACCT,/*Seq id from lkp_AIIIM_ON_ACCT */
+     TID.INSTN_SEQ_ID INSTN_SEQ_ID_INSTN,/*Seq id from lkp_AIIIM_ON_INSTN_ID */
+     TAMS.INSTN_ID,
+     TAMS.INSTN_ID_TYPE_CD,
+     TID.VNDR_REC_ID
+FROM M0432ACCTINSTNMAPSTAGE TAMS
+     INNER JOIN 
+     (
+     SELECT 
+          INSTN_SEQ_ID,
+          INSTN_ID,
+          INSTN_ID_TYPE_CD,
+          VNDR_REC_ID
+     FROM ACCT_ID_INSTN_ID_MAP) TID ON TAMS.INSTN_ID = TID.INSTN_ID
+               AND TAMS.INSTN_ID_TYPE_CD = TID.INSTN_ID_TYPE_CD
+     LEFT JOIN 
+     (
+     SELECT 
+          ACCT_INTRL_ID,
+          INSTN_SEQ_ID
+     FROM ACCT_ID_INSTN_ID_MAP) TAIM ON TAMS.ACCT_INTRL_ID = TAIM.ACCT_INTRL_ID
+) 				   
+SELECT 
+     MAIN.ACCT_INTRL_ID,
+     MAIN.INSTN_SEQ_ID_INSTN AS INSTN_SEQ_ID,
+     MAIN.INSTN_ID,
+     MAIN.INSTN_ID_TYPE_CD,
+     MAIN.VNDR_REC_ID
+FROM ACCTIDINSTN MAIN
+WHERE 
+     MAIN.INSTN_SEQ_ID_ACCT IS NOT NULL 
+     AND (MAIN.INSTN_SEQ_ID_ACCT <> MAIN.INSTN_SEQ_ID_INSTN)
+]]>
+</Query>
+    <Field name="InsititutionIdentifier" type="STRING" column="INSTN_ID"/>
+    <Field name="InsititutionIdentifierType" type="STRING" column="INSTN_ID_TYPE_CD"/>
+    <Field name="AccountIdentifier" type="STRING" column="ACCT_INTRL_ID"/>
+    <Field name="ProcessingBatch" type="STRING" column="PRCSNG_BATCH_NM" derivation="PROCESSING_BATCH"/>
+    <Field name="SubmissionDate" type="DATE" column="DATA_DUMP_DT" derivation="PROCESSING_DATE"/>
+    <Field name="ReceivingCorrespondentBank" type="STRING" column="VNDR_REC_ID"/>
+    <Field name="MantasInstitutionIdentifier" type="INTEGER" column="INSTN_SEQ_ID"/>
+</DataMap>

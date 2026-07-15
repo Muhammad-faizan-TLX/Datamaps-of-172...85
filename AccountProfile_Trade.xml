@@ -1,0 +1,231 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="AccountProfile_Trade" table="ACCT_SMRY_MNTH" businessKey="AccountIdentifier,SummaryStartDate" loadOperation="InsertOrUpdate">
+    <Query>
+      <![CDATA[
+      WITH
+	ID_QUERY AS (
+		SELECT DISTINCT ACCT_INTRL_ID,f_trunc_date(trade_dt,'MM') AS MNTH_SMRY_START_DT
+        FROM 
+			ACCT_TRADE_SMRY_DAILY ATS, 
+			KDD_PRCSNG_BATCH_CONTROL B
+        WHERE 
+			ATS.LAST_DATA_DUMP_DT = B.DATA_DUMP_DT
+        AND 
+			ATS.PRCSNG_BATCH_NM = B.PRCSNG_BATCH_NM),
+		   
+	AGG_DAILYTRADE AS( 
+	SELECT
+		ATSM.ACCT_INTRL_ID AS ACCT_INTRL_ID,
+		B.MNTH_SMRY_START_DT AS MNTH_SMRY_START_DT ,
+		SUM(ATSM.TOT_TRD_CMSN_AM) AS TOT_TRD_CMSN_AM,
+		SUM(ATSM.OPTN_TRD_CMSN_AM) AS OPTN_TRD_CMSN_AM,
+		SUM(ATSM.NON_OPTN_TRD_CMSN_AM) AS NON_OPTN_TRD_CMSN_AM,
+		SUM(ATSM.SOLCD_TRD_CMSN_AM) AS SOLCD_TRD_CMSN_AM,
+		SUM(ATSM.TOT_TRD_CT) AS TOT_TRD_CT,
+		SUM(ATSM.OPTN_TRD_CT) AS OPTN_TRD_CT,
+		SUM(ATSM.NON_OPTN_TRD_CT) AS NON_OPTN_TRD_CT,
+ 		SUM(ATSM.SOLCD_TRD_CT) AS SOLCD_TRD_CT,
+ 		SUM(ATSM.EQTY_TRD_RNG1_CT) AS EQTY_TRD_RNG1_CT, 
+ 		SUM(ATSM.EQTY_TRD_RNG2_CT) AS EQTY_TRD_RNG2_CT,
+		SUM(ATSM.EQTY_TRD_RNG3_CT) AS EQTY_TRD_RNG3_CT,
+		SUM(ATSM.EQTY_TRD_RNG4_CT) AS EQTY_TRD_RNG4_CT,
+		SUM(ATSM.EQTY_TRD_RNG5_CT) AS EQTY_TRD_RNG5_CT,
+		SUM(ATSM.EQTY_TRD_RNG6_CT) AS EQTY_TRD_RNG6_CT,
+		SUM(ATSM.EQTY_TRD_RNG7_CT) AS EQTY_TRD_RNG7_CT,
+		SUM(ATSM.OPTN_TRD_RNG1_CT) AS OPTN_TRD_RNG1_CT,
+		SUM(ATSM.OPTN_TRD_RNG2_CT) AS OPTN_TRD_RNG2_CT,
+		SUM(ATSM.OPTN_TRD_RNG3_CT) AS OPTN_TRD_RNG3_CT,
+		SUM(ATSM.OPTN_TRD_RNG4_CT) AS OPTN_TRD_RNG4_CT,
+		SUM(ATSM.OPTN_TRD_RNG5_CT) AS OPTN_TRD_RNG5_CT,
+		SUM(ATSM.OPTN_TRD_RNG6_CT) AS OPTN_TRD_RNG6_CT,
+		SUM(ATSM.OPTN_TRD_RNG7_CT) AS OPTN_TRD_RNG7_CT,
+		SUM(ATSM.LP_SCRTY_TRD_RNG1_CT) AS LP_SCRTY_TRD_RNG1_CT,
+		SUM(ATSM.LP_SCRTY_TRD_RNG2_CT) AS LP_SCRTY_TRD_RNG2_CT,
+		SUM(ATSM.LP_SCRTY_TRD_RNG3_CT) AS LP_SCRTY_TRD_RNG3_CT,
+		SUM(ATSM.LP_SCRTY_TRD_RNG4_CT) AS LP_SCRTY_TRD_RNG4_CT,
+		SUM(ATSM.LP_SCRTY_TRD_RNG5_CT) AS LP_SCRTY_TRD_RNG5_CT,
+		SUM(ATSM.LP_SCRTY_TRD_RNG6_CT) AS LP_SCRTY_TRD_RNG6_CT,
+		SUM(ATSM.LP_SCRTY_TRD_RNG7_CT) AS LP_SCRTY_TRD_RNG7_CT,
+		SUM(ATSM.MFUND_TRD_RNG1_CT) AS MFUND_TRD_RNG1_CT,
+		SUM(ATSM.MFUND_TRD_RNG2_CT) AS MFUND_TRD_RNG2_CT,
+		SUM(ATSM.MFUND_TRD_RNG3_CT) AS MFUND_TRD_RNG3_CT,
+		SUM(ATSM.MFUND_TRD_RNG4_CT) AS MFUND_TRD_RNG4_CT,
+		SUM(ATSM.MFUND_TRD_RNG5_CT) AS MFUND_TRD_RNG5_CT,
+		SUM(ATSM.MFUND_TRD_RNG6_CT) AS MFUND_TRD_RNG6_CT,
+		SUM(ATSM.MFUND_TRD_RNG7_CT) AS MFUND_TRD_RNG7_CT,
+		SUM(ATSM.BOND_TRD_CT) AS BOND_TRD_CT,
+		SUM(ATSM.EQTY_TRD_CT) AS EQTY_TRD_CT,
+		SUM(ATSM.MFUND_TRD_CT) AS MFUND_TRD_CT,
+		SUM(ATSM.TOT_NON_OPTN_BUY_AM) AS TOT_NON_OPTN_BUY_AM,
+		SUM(ATSM.TOT_BUY_AM) AS TOT_BUY_AM,
+		SUM(ATSM.TOT_BUY_CT) AS TOT_BUY_CT,
+		SUM(ATSM.TOT_SELL_CT) AS TOT_SELL_CT,
+		SUM(ATSM.TOT_SELL_AM) AS TOT_SELL_AM,
+		SUM(ATSM.TOT_TRD_PRFT_LOSS_AM) AS TOT_TRD_PRFT_LOSS_AM,
+		SUM(ATSM.OPTN_TRD_PRFT_LOSS_AM) AS OPTN_TRD_PRFT_LOSS_AM,
+		MAX(ATSM.LAST_ITD_UNRLZD_PRFT_LOSS_DT) AS LAST_ITD_UNRLZD_PRFT_LOSS_DT,
+		MAX(ATSM.LAST_YTD_UNRLZD_PRFT_LOSS_DT) AS LAST_YTD_UNRLZD_PRFT_LOSS_DT, 
+		SUM(ATSM.DAY_TRD_CT) AS DAY_TRD_CT, 
+		SUM(ATSM.DAY_TRD_CMSN_AM) AS DAY_TRD_CMSN_AM, 
+		SUM(ATSM.DAY_TRD_PRFT_LOSS_AM) AS DAY_TRD_PRFT_LOSS_AM,
+		MAX(ATSM.LAST_DATA_DUMP_DT) AS LAST_UPDT_DT,
+		MAX(ATSM.PRCSNG_BATCH_NM) AS LAST_PRCSNG_BATCH_NM,
+		MAX(ATSM.FUNC_CRNCY_CD) AS FUNC_CRNCY_CD
+	FROM 
+		ACCT_TRADE_SMRY_DAILY ATSM,
+		ID_QUERY B
+	WHERE 
+		ATSM.ACCT_INTRL_ID = B.ACCT_INTRL_ID
+    AND
+		F_TRUNC_DATE(ATSM.TRADE_DT, 'MM') = B.MNTH_SMRY_START_DT
+    GROUP BY
+		ATSM.ACCT_INTRL_ID, B.MNTH_SMRY_START_DT
+	 ),
+		
+	--ACCT_PNL_STAGE	
+	PRFT_LOSS AS
+	(SELECT 
+		ATSM.ITD_UNRLZD_PRFT_LOSS_AM AS ITD_UNRLZD_PRFT_LOSS_AM, 
+		ATSM.YTD_UNRLZD_PRFT_LOSS_AM AS YTD_UNRLZD_PRFT_LOSS_AM,
+		ATSM.CURR_YTD_PRFT_LOSS_AM AS CURR_YTD_PRFT_LOSS_AM,
+		ATSM.PREV_YRND_PRFT_LOSS_AM AS PREV_YRND_PRFT_LOSS_AM,
+		ATSM.ACCT_INTRL_ID AS ACCT_INTRL_ID
+		
+	FROM
+		ACCT_TRADE_SMRY_DAILY ATSM,
+		KDD_PRCSNG_BATCH_CONTROL KPBC
+		
+	WHERE 
+	
+		ATSM.TRADE_DT = KPBC.DATA_DUMP_DT
+	)
+	
+	SELECT
+		A.ACCT_INTRL_ID AS ACCT_INTRL_ID ,
+		A.MNTH_SMRY_START_DT AS MNTH_SMRY_START_DT,
+		A.TOT_TRD_CMSN_AM AS TOT_TRD_CMSN_AM,
+		A.OPTN_TRD_CMSN_AM AS OPTN_TRD_CMSN_AM,
+		A.NON_OPTN_TRD_CMSN_AM AS NON_OPTN_TRD_CMSN_AM,
+		A.SOLCD_TRD_CMSN_AM AS SOLCD_TRD_CMSN_AM,
+		A.TOT_TRD_CT AS TOT_TRD_CT,
+		A.OPTN_TRD_CT AS OPTN_TRD_CT,
+		A.NON_OPTN_TRD_CT AS NON_OPTN_TRD_CT,
+		A.SOLCD_TRD_CT AS SOLCD_TRD_CT,
+		A.EQTY_TRD_RNG1_CT AS EQTY_TRD_RNG1_CT,
+		A.EQTY_TRD_RNG2_CT AS EQTY_TRD_RNG2_CT,
+		A.EQTY_TRD_RNG3_CT AS EQTY_TRD_RNG3_CT,
+		A.EQTY_TRD_RNG4_CT AS EQTY_TRD_RNG4_CT,
+		A.EQTY_TRD_RNG5_CT AS EQTY_TRD_RNG5_CT,
+		A.EQTY_TRD_RNG6_CT AS EQTY_TRD_RNG6_CT,
+		A.EQTY_TRD_RNG7_CT AS EQTY_TRD_RNG7_CT,
+		A.OPTN_TRD_RNG1_CT AS OPTN_TRD_RNG1_CT,
+		A.OPTN_TRD_RNG2_CT AS OPTN_TRD_RNG2_CT,
+		A.OPTN_TRD_RNG3_CT AS OPTN_TRD_RNG3_CT,
+		A.OPTN_TRD_RNG4_CT AS OPTN_TRD_RNG4_CT,
+		A.OPTN_TRD_RNG5_CT AS OPTN_TRD_RNG5_CT,
+		A.OPTN_TRD_RNG6_CT AS OPTN_TRD_RNG6_CT,
+		A.OPTN_TRD_RNG7_CT AS OPTN_TRD_RNG7_CT,
+		A.LP_SCRTY_TRD_RNG1_CT AS LP_SCRTY_TRD_RNG1_CT,
+		A.LP_SCRTY_TRD_RNG2_CT AS LP_SCRTY_TRD_RNG2_CT,
+		A.LP_SCRTY_TRD_RNG3_CT AS LP_SCRTY_TRD_RNG3_CT,
+		A.LP_SCRTY_TRD_RNG4_CT AS LP_SCRTY_TRD_RNG4_CT,
+		A.LP_SCRTY_TRD_RNG5_CT AS LP_SCRTY_TRD_RNG5_CT,
+		A.LP_SCRTY_TRD_RNG6_CT AS LP_SCRTY_TRD_RNG6_CT,
+		A.LP_SCRTY_TRD_RNG7_CT AS LP_SCRTY_TRD_RNG7_CT,
+		A.MFUND_TRD_RNG1_CT AS MFUND_TRD_RNG1_CT,
+		A.MFUND_TRD_RNG2_CT AS MFUND_TRD_RNG2_CT,
+		A.MFUND_TRD_RNG3_CT AS MFUND_TRD_RNG3_CT,
+		A.MFUND_TRD_RNG4_CT AS MFUND_TRD_RNG4_CT,
+		A.MFUND_TRD_RNG5_CT AS MFUND_TRD_RNG5_CT,
+		A.MFUND_TRD_RNG6_CT AS MFUND_TRD_RNG6_CT,
+		A.MFUND_TRD_RNG7_CT AS MFUND_TRD_RNG7_CT,
+		A.BOND_TRD_CT AS BOND_TRD_CT,
+		A.EQTY_TRD_CT AS EQTY_TRD_CT,
+		A.MFUND_TRD_CT AS MFUND_TRD_CT,
+		A.TOT_NON_OPTN_BUY_AM AS TOT_NON_OPTN_BUY_AM,
+		A.TOT_BUY_AM  AS TOT_BUY_AM,
+		A.TOT_BUY_CT AS TOT_BUY_CT,
+		A.TOT_SELL_CT AS TOT_SELL_CT,
+		A.TOT_SELL_AM AS TOT_SELL_AM,
+		A.TOT_TRD_PRFT_LOSS_AM AS TOT_TRD_PRFT_LOSS_AM,
+		A.OPTN_TRD_PRFT_LOSS_AM AS OPTN_TRD_PRFT_LOSS_AM,
+		A.LAST_ITD_UNRLZD_PRFT_LOSS_DT AS LAST_ITD_UNRLZD_PRFT_LOSS_DT,
+		A.LAST_YTD_UNRLZD_PRFT_LOSS_DT AS LAST_YTD_UNRLZD_PRFT_LOSS_DT,
+		A.DAY_TRD_CT AS DAY_TRD_CT,
+		A.DAY_TRD_CMSN_AM AS DAY_TRD_CMSN_AM,
+		A.DAY_TRD_PRFT_LOSS_AM AS DAY_TRD_PRFT_LOSS_AM,
+	  D.CURR_YTD_PRFT_LOSS_AM AS CURR_YTD_PRFT_LOSS_AM,
+    D.PREV_YRND_PRFT_LOSS_AM AS PREV_YRND_PRFT_LOSS_AM, 
+		D.ITD_UNRLZD_PRFT_LOSS_AM AS ITD_UNRLZD_PRFT_LOSS_AM, 
+		D.YTD_UNRLZD_PRFT_LOSS_AM AS YTD_UNRLZD_PRFT_LOSS_AM,
+		NVL(A.FUNC_CRNCY_CD,ACCT.FUNC_CRNCY_CD) AS FUNC_CRNCY_CD
+FROM 
+		AGG_DAILYTRADE A
+LEFT OUTER JOIN PRFT_LOSS D ON
+		A.ACCT_INTRL_ID = D.ACCT_INTRL_ID
+LEFT OUTER JOIN ACCT ON ACCT.ACCT_INTRL_ID = A.ACCT_INTRL_ID		
+		
+    ]]>
+    </Query>
+    <Field name="AccountIdentifier" type="STRING" column="ACCT_INTRL_ID"/>
+    <Field name="SummaryStartDate" type="DATE" column="MNTH_SMRY_START_DT"/>
+    <Field name="MantasAccountMonthlyProfileIdentifier" type="INTEGER" column="ACCT_SMRY_SEQ_ID" derivation="SEQUENCE_ID"/>
+    <Field name="LastProcessingBatch" type="STRING" column="LAST_PRCSNG_BATCH_NM" derivation="PROCESSING_BATCH"/>
+    <Field name="LastUpdateDate" type="DATE" column="LAST_UPDT_DT" derivation="PROCESSING_DATE"/>
+    <Field name="TotalBuyTradeAmount" type="REAL" column="TOT_BUY_AM" default="0"/>
+    <Field name="Non-OptionTradePurchaseAmount" type="REAL" column="TOT_NON_OPTN_BUY_AM" default="0"/>
+    <Field name="MutualFundTradeCount" type="INTEGER" column="MFUND_TRD_CT" default="0"/>
+    <Field name="EquityTradeCount" type="INTEGER" column="EQTY_TRD_CT" default="0"/>
+    <Field name="FixedIncomeTradeCount" type="INTEGER" column="BOND_TRD_CT" default="0"/>
+    <Field name="MutualFundRange7OpeningTradeCount" type="INTEGER" column="MFUND_TRD_RNG7_CT" default="0"/>
+    <Field name="MutualFundRange6OpeningTradeCount" type="INTEGER" column="MFUND_TRD_RNG6_CT" default="0"/>
+    <Field name="MutualFundRange5OpeningTradeCount" type="INTEGER" column="MFUND_TRD_RNG5_CT" default="0"/>
+    <Field name="MutualFundRange4OpeningTradeCount" type="INTEGER" column="MFUND_TRD_RNG4_CT" default="0"/>
+    <Field name="MutualFundRange3OpeningTradeCount" type="INTEGER" column="MFUND_TRD_RNG3_CT" default="0"/>
+    <Field name="MutualFundRange2OpeningTradeCount" type="INTEGER" column="MFUND_TRD_RNG2_CT" default="0"/>
+    <Field name="MutualFundRange1OpeningTradeCount" type="INTEGER" column="MFUND_TRD_RNG1_CT" default="0"/>
+    <Field name="Low-PricedEquityRange7OpeningTradeCount" type="INTEGER" column="LP_SCRTY_TRD_RNG7_CT" default="0"/>
+    <Field name="Low-PricedEquityRange6OpeningTradeCount" type="INTEGER" column="LP_SCRTY_TRD_RNG6_CT" default="0"/>
+    <Field name="Low-PricedEquityRange5OpeningTradeCount" type="INTEGER" column="LP_SCRTY_TRD_RNG5_CT" default="0"/>
+    <Field name="Low-PricedEquityRange4OpeningTradeCount" type="INTEGER" column="LP_SCRTY_TRD_RNG4_CT" default="0"/>
+    <Field name="Low-PricedEquityRange3OpeningTradeCount" type="INTEGER" column="LP_SCRTY_TRD_RNG3_CT" default="0"/>
+    <Field name="Low-PricedEquityRange2OpeningTradeCount" type="INTEGER" column="LP_SCRTY_TRD_RNG2_CT" default="0"/>
+    <Field name="Low-PricedEquityRange1OpeningTradeCount" type="INTEGER" column="LP_SCRTY_TRD_RNG1_CT" default="0"/>
+    <Field name="OptionsRange7OpeningTradeCount" type="INTEGER" column="OPTN_TRD_RNG7_CT" default="0"/>
+    <Field name="OptionsRange6OpeningTradeCount" type="INTEGER" column="OPTN_TRD_RNG6_CT" default="0"/>
+    <Field name="OptionsRange5OpeningTradeCount" type="INTEGER" column="OPTN_TRD_RNG5_CT" default="0"/>
+    <Field name="OptionsRange4OpeningTradeCount" type="INTEGER" column="OPTN_TRD_RNG4_CT" default="0"/>
+    <Field name="OptionsRange3OpeningTradeCount" type="INTEGER" column="OPTN_TRD_RNG3_CT" default="0"/>
+    <Field name="OptionsRange2OpeningTradeCount" type="INTEGER" column="OPTN_TRD_RNG2_CT" default="0"/>
+    <Field name="OptionsRange1OpeningTradeCount" type="INTEGER" column="OPTN_TRD_RNG1_CT" default="0"/>
+    <Field name="EquityRange7OpeningTradeCount" type="INTEGER" column="EQTY_TRD_RNG7_CT" default="0"/>
+    <Field name="EquityRange6OpeningTradeCount" type="INTEGER" column="EQTY_TRD_RNG6_CT" default="0"/>
+    <Field name="EquityRange5OpeningTradeCount" type="INTEGER" column="EQTY_TRD_RNG5_CT" default="0"/>
+    <Field name="EquityRange4OpeningTradeCount" type="INTEGER" column="EQTY_TRD_RNG4_CT" default="0"/>
+    <Field name="EquityRange3OpeningTradeCount" type="INTEGER" column="EQTY_TRD_RNG3_CT" default="0"/>
+    <Field name="EquityRange2OpeningTradeCount" type="INTEGER" column="EQTY_TRD_RNG2_CT" default="0"/>
+    <Field name="EquityRange1OpeningTradeCount" type="INTEGER" column="EQTY_TRD_RNG1_CT" default="0"/>
+    <Field name="DayTradeCount" type="INTEGER" column="DAY_TRD_CT" default="0"/>
+    <Field name="SolicitedTradeCount" type="INTEGER" column="SOLCD_TRD_CT" default="0"/>
+    <Field name="Non-OptionTradeCount" type="INTEGER" column="NON_OPTN_TRD_CT" default="0"/>
+    <Field name="OptionTradeCount" type="INTEGER" column="OPTN_TRD_CT" default="0"/>
+    <Field name="TotalTradeCount" type="INTEGER" column="TOT_TRD_CT" default="0"/>
+    <Field name="Day-TradeCommissionAmount" type="REAL" column="DAY_TRD_CMSN_AM" default="0"/>
+    <Field name="SolicitedTradeCommissionAmount" type="REAL" column="SOLCD_TRD_CMSN_AM" default="0"/>
+    <Field name="NonOptionCommissionAmount" type="REAL" column="NON_OPTN_TRD_CMSN_AM" default="0"/>
+    <Field name="TotalOptionsCommissionAmount" type="REAL" column="OPTN_TRD_CMSN_AM" default="0"/>
+    <Field name="TotalTradeCommissionAmount" type="REAL" column="TOT_TRD_CMSN_AM" default="0"/>
+    <Field name="Day-TradeProfitLossAmount" type="REAL" column="DAY_TRD_PRFT_LOSS_AM" default="0"/>
+    <Field name="OptionsProfitLossAmount" type="REAL" column="OPTN_TRD_PRFT_LOSS_AM" default="0"/>
+    <Field name="TotalProfitLossAmount" type="REAL" column="TOT_TRD_PRFT_LOSS_AM" default="0"/>
+    <Field name="TotalBuyTradeCount" type="INTEGER" column="TOT_BUY_CT" default="0"/>
+    <Field name="TotalSellTradeAmount" type="REAL" column="TOT_SELL_AM" default="0"/>
+    <Field name="TotalSellTradeCount" type="INTEGER" column="TOT_SELL_CT" default="0"/>
+    <Field name="Year-to-DateRealizedProfitLoss-Base" type="REAL" column="CURR_YTD_PRFT_LOSS_AM" default="0"/>
+    <Field name="PreviousYearEndRealizedProfitLoss-Base" type="REAL" column="PREV_YRND_PRFT_LOSS_AM" default="0"/>
+    <Field name="Inception-to-DateUnrealizedProfitLoss-Base" type="REAL" column="ITD_UNRLZD_PRFT_LOSS_AM" default="0"/>
+    <Field name="LastInception-to-DateUnrealizedProfitLossDate" type="DATE" column="LAST_ITD_UNRLZD_PRFT_LOSS_DT"/>
+	<Field name="LastYear-to-DateUnrealizedProfitLossDate" type="DATE" column="LAST_YTD_UNRLZD_PRFT_LOSS_DT"/>
+    <Field name="Year-to-DateUnrealizedProfitLoss-Base" type="REAL" column="YTD_UNRLZD_PRFT_LOSS_AM" default="0"/>
+	<Field name="FunctionalCurrency" type="STRING"  column="FUNC_CRNCY_CD"/>
+</DataMap>

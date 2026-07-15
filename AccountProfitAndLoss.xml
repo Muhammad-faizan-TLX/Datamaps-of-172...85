@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="AccountProfitAndLoss" table="ACCT_PNL_STAGE" businessKey="AccountIdentifier" loadOperation="Stage" sourceTable="STG_TRADING_ACCOUNT">
+    <Field name="AccountIdentifier" type="STRING" length="50" column="ACCT_INTRL_ID" DIS="true" requirement="M" sourceColumn="V_ACCOUNT_NUMBER"/>
+    <Field name="TotalProfitLoss-Base" type="REAL" length="20" column="TOTAL_PRFT_LOSS_BASE_AM" DIS="true" requirement="O" sourceColumn="N_TOTAL_PROFIL_LOSS_LCY"/>
+    <Field name="OptionProfitLoss-Base" type="REAL" length="20" column="OPTION_PRFT_LOSS_BASE_AM" DIS="true" requirement="O" sourceColumn="N_OPTION_PROFIT_LOSS_LCY"/>
+    <Field name="Inception-to-DateUnrealizedProfitLoss-Base" type="REAL" length="20" column="ITD_UNRLZD_PRFT_LOSS_AM" DIS="true" requirement="O" sourceColumn="N_UNREALIZED_PROFIT_LOSS_ITD"/>
+    <Field name="Year-to-DateUnrealizedProfitLoss-Base" type="REAL" length="20" column="YTD_UNRLZD_PRFT_LOSS_AM" DIS="true" requirement="O" sourceColumn="N_UNREALIZED_PROFIT_LOSS_YTD"/>
+    <Field name="SubmissionDate" type="DATE" column="DATA_DUMP_DT" derivation="PROCESSING_DATE"/>
+    <Field name="ProcessingBatch" type="STRING" column="PRCSNG_BATCH_NM" derivation="PROCESSING_BATCH"/>
+</DataMap>

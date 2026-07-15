@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="Account" table="ACCT" businessKey="AccountIdentifier" loadOperation="Update">
+<Query>
+      <![CDATA[
+WITH CUSTRISK AS
+(
+SELECT   C.CUST_EFCTV_RISK_NB,
+                  C.CUST_LIST_SRC_CD,
+                  C.CUST_EFCTV_RISK_FACTR_TX,
+                  /* CASE WHEN (C.CUST_BUS_RISK_NB < 0 OR C.CUST_GEO_RISK_NB < 0 OR C.CUST_EFCTV_RISK_NB < 0)
+                             THEN LEAST (C.CUST_BUS_RISK_NB, C.CUST_GEO_RISK_NB, C.CUST_EFCTV_RISK_NB)
+                             ELSE GREATEST(C.CUST_BUS_RISK_NB, C.CUST_GEO_RISK_NB, C.CUST_EFCTV_RISK_NB) 
+                             END AS ALT_RISK_NB, */
+                  A.ACCT_INTRL_ID,
+                  A.ACCT_EFCTV_RISK_NB,
+                  A.ACCT_BUS_RISK_NB,
+                  A.ACCT_GEO_RISK_NB,
+                  A.ACCT_CUST_RISK_NB
+FROM ACCT  A
+INNER JOIN KDD_PRCSNG_BATCH_CONTROL KPBC
+ON KPBC.DATA_DUMP_DT=A.DATA_DUMP_DT
+LEFT OUTER JOIN CUST C ON
+A.PRMRY_CUST_INTRL_ID = C.CUST_INTRL_ID
+),
+
+
+ACCTRISK AS
+(
+SELECT   ASP.ACCT_INTRL_ID, 
+                   ASP.ACCT_KYC_RISK_NB 
+FROM  ACCT_SUPPLEMENTAL_ATTR ASP
+),
+
+
+KYCRSK AS
+(
+SELECT   AR.ACCT_INTRL_ID,
+                  AR.ACCT_KYC_RISK_NB,
+                  CR.CUST_EFCTV_RISK_NB,
+                  CR.CUST_LIST_SRC_CD,
+                  CR.CUST_EFCTV_RISK_FACTR_TX,
+                  --CR.ALT_RISK_NB,
+                  CR.ACCT_INTRL_ID ACCT_INTRL_ID1,
+                  CR.ACCT_EFCTV_RISK_NB,
+                  CR.ACCT_BUS_RISK_NB,
+                  CR.ACCT_GEO_RISK_NB,
+                  CR.ACCT_CUST_RISK_NB,
+                  COALESCE(CR.CUST_EFCTV_RISK_NB,0) AS V_CUST_RISK_TO_USE,                                
+                  (CASE WHEN CUST_EFCTV_RISK_FACTR_TX = 'KYC' OR CUST_LIST_SRC_CD IS NULL 
+                               THEN 'CUST BUS/GEO/KYC'
+                               ELSE 'CUST LIST' END) AS V_CUST_RISK_FACTR_TO_USE,             
+                  (CASE WHEN CR.ACCT_BUS_RISK_NB<0 OR CR.ACCT_GEO_RISK_NB < 0 OR COALESCE(AR.ACCT_KYC_RISK_NB,0)<0 
+                               THEN LEAST(CR.ACCT_BUS_RISK_NB,  CR.ACCT_GEO_RISK_NB, COALESCE(AR.ACCT_KYC_RISK_NB,0))
+                               ELSE GREATEST(CR.ACCT_BUS_RISK_NB,  CR.ACCT_GEO_RISK_NB, COALESCE(AR.ACCT_KYC_RISK_NB,0))
+                               END) AS V_ACCT_EFCTV_RISK_NB
+FROM CUSTRISK CR  
+LEFT OUTER JOIN ACCTRISK AR
+ON AR.ACCT_INTRL_ID=CR.ACCT_INTRL_ID
+),
+
+
+ACCTEFFCTVRSK AS
+(
+SELECT   KR.ACCT_KYC_RISK_NB,
+                   KR.CUST_EFCTV_RISK_NB,
+                   KR.CUST_LIST_SRC_CD,
+                   --KR.ALT_RISK_NB,
+                   KR.ACCT_INTRL_ID1 ACCT_INTRL_ID,
+                   KR.ACCT_EFCTV_RISK_NB,
+                   KR.V_CUST_RISK_TO_USE,
+                   KR.V_CUST_RISK_FACTR_TO_USE,
+                   KR.V_ACCT_EFCTV_RISK_NB,
+                   KR.ACCT_CUST_RISK_NB,
+                   (CASE WHEN KR.V_ACCT_EFCTV_RISK_NB =0 THEN NULL
+                         WHEN KR.V_ACCT_EFCTV_RISK_NB= KR.ACCT_BUS_RISK_NB THEN 'BUS'
+                         WHEN KR.V_ACCT_EFCTV_RISK_NB=KR.ACCT_GEO_RISK_NB THEN 'GEO'
+                         WHEN KR.V_ACCT_EFCTV_RISK_NB=KR.ACCT_KYC_RISK_NB THEN 'KYC'
+                         END)  AS V_ACCT_EFCTV_RISK_FACTR_TX,
+                   (CASE WHEN KR.V_CUST_RISK_TO_USE IN(-1,-2) AND @AccountTrustFromCustomer = 'Y'  THEN KR.V_CUST_RISK_TO_USE
+                                WHEN KR.V_ACCT_EFCTV_RISK_NB IN(-1,-2) THEN KR.V_ACCT_EFCTV_RISK_NB
+                                WHEN KR.V_CUST_RISK_TO_USE > KR.V_ACCT_EFCTV_RISK_NB THEN KR.V_CUST_RISK_TO_USE
+                                ELSE KR.V_ACCT_EFCTV_RISK_NB END) AS O_ACCT_EFCTV_RISK_NB              
+FROM KYCRSK KR        
+)
+
+SELECT    
+	AER.ACCT_INTRL_ID,
+   	AER.V_CUST_RISK_TO_USE ACCT_CUST_RISK_NB,
+      	AER.O_ACCT_EFCTV_RISK_NB  ACCT_EFCTV_RISK_NB,
+	(CASE WHEN AER.V_CUST_RISK_TO_USE IN(-1,-2) AND @AccountTrustFromCustomer = 'Y' THEN AER.V_CUST_RISK_FACTR_TO_USE
+   		WHEN AER.V_ACCT_EFCTV_RISK_NB IN(-1,-2) THEN  AER.V_ACCT_EFCTV_RISK_FACTR_TX
+           	WHEN AER.V_CUST_RISK_TO_USE > V_ACCT_EFCTV_RISK_NB THEN AER.V_CUST_RISK_FACTR_TO_USE
+       	ELSE AER.V_ACCT_EFCTV_RISK_FACTR_TX END) AS ACCT_EFCTV_RISK_FACTR_TX,
+   	AER.CUST_LIST_SRC_CD ACCT_CUST_LIST_SRC_CD                                                  
+FROM    ACCTEFFCTVRSK AER
+WHERE AER.CUST_EFCTV_RISK_NB != AER.ACCT_CUST_RISK_NB OR
+                AER.ACCT_EFCTV_RISK_NB != AER.O_ACCT_EFCTV_RISK_NB                       
+      
+	]]>
+    </Query>
+
+    <Field name="AccountIdentifier" type="STRING" column="ACCT_INTRL_ID"/>
+    <Field name="WatchListRisk" type="INTEGER" column="ACCT_CUST_RISK_NB"/>
+    <Field name="WatchListRisk" type="INTEGER" column="ACCT_EFCTV_RISK_NB"/>
+    <Field name="AccountEffectiveRiskFactor" type="STRING" column="ACCT_EFCTV_RISK_FACTR_TX"/>
+    <Field name="CustomerRiskWatchListIdentifier" type="STRING" column="ACCT_CUST_LIST_SRC_CD"/>
+
+  </DataMap>

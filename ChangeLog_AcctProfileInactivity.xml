@@ -1,0 +1,146 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="ChangeLog" table="CHG_LOG" businessKey="MantasChangeLogIdentifier" loadOperation="Append">
+	<Query>
+      <![CDATA[      
+		WITH ASMS AS(
+			SELECT
+				COALESCE(A.ACCT_INTRL_ID,B.ACCT_INTRL_ID) AS ACCT_INTRL_ID,
+				COALESCE(A.DATA_DUMP_DT,B.TRADE_DT) AS DATA_DUMP_DT,
+				F_TRUNC_DATE(COALESCE(A.DATA_DUMP_DT,B.TRADE_DT), 'MM') AS MNTH_SMRY_START_DT,
+				COALESCE(A.TOT_WDRWL_AM,0) AS TOT_WDRWL_AM,
+				COALESCE(A.TOT_DEPST_CT,0) AS TOT_DEPST_CT,
+				COALESCE(A.TOT_WDRWL_CT,0) AS TOT_WDRWL_CT,
+				COALESCE(A.TOT_DEPST_AM,0) AS TOT_DEPST_AM,
+				COALESCE(B.TOT_TRD_CT,0) AS TOT_TRD_CT,
+				COALESCE(A.PRCSNG_BATCH_NM,B.PRCSNG_BATCH_NM) AS PRCSNG_BATCH_NM
+			FROM
+				(
+				SELECT
+					ATxSD.ACCT_INTRL_ID,
+					ATxSD.DATA_DUMP_DT, 			
+					ATxSD.TOT_WDRWL_AM,
+					ATxSD.TOT_DEPST_CT,
+					ATxSD.TOT_WDRWL_CT,
+					ATxSD.TOT_DEPST_AM,
+					KPBC.PRCSNG_BATCH_NM
+				FROM
+					ACCT_TRXN_SMRY_DAILY ATxSD	
+				INNER JOIN KDD_PRCSNG_BATCH_CONTROL KPBC
+						ON ( KPBC.EOD_PRCSNG_BATCH_FL = 'Y' 
+							AND ATxSD.DATA_DUMP_DT = KPBC.DATA_DUMP_DT )
+				) A
+			FULL OUTER JOIN 
+				(
+				SELECT
+					ATrSD.ACCT_INTRL_ID,
+					ATrSD.TRADE_DT, 
+					ATrSD.TOT_TRD_CT,
+					KPBC.PRCSNG_BATCH_NM
+				FROM
+					ACCT_TRADE_SMRY_DAILY ATrSD
+				INNER JOIN KDD_PRCSNG_BATCH_CONTROL KPBC
+						ON ( KPBC.EOD_PRCSNG_BATCH_FL = 'Y' 
+							AND ATrSD.TRADE_DT = KPBC.DATA_DUMP_DT )
+				) B 
+				ON A.DATA_DUMP_DT = B.TRADE_DT
+					AND A.ACCT_INTRL_ID = B.ACCT_INTRL_ID
+		),
+
+		ASMS_CL AS (
+			SELECT
+				ASMS.ACCT_INTRL_ID,
+				ASMS.MNTH_SMRY_START_DT,
+				ASMS.TOT_TRD_CT,
+				ASMS.TOT_WDRWL_AM,
+				ASMS.TOT_DEPST_CT,
+				ASMS.TOT_WDRWL_CT,
+				ASMS.TOT_DEPST_AM, 
+				ASMS.PRCSNG_BATCH_NM AS LAST_PRCSNG_BATCH_NM,
+				ASMS.DATA_DUMP_DT,
+				SUM(COALESCE(ASM.TOT_TRD_CT, 0)) AS ASM_TOT_TRD_CT,
+				SUM(COALESCE(ASM.TOT_WDRWL_AM, 0)) AS ASM_TOT_WDRWL_AM,
+				SUM(COALESCE(ASM.TOT_DEPST_CT, 0)) AS ASM_TOT_DEPST_CT,
+				SUM(COALESCE(ASM.TOT_WDRWL_CT, 0)) AS ASM_TOT_WDRWL_CT,
+				SUM(COALESCE(ASM.TOT_DEPST_AM, 0)) AS ASM_TOT_DEPST_AM
+			FROM
+				ASMS
+				LEFT OUTER JOIN ACCT_SMRY_MNTH ASM
+					ON (ASMS.ACCT_INTRL_ID = ASM.ACCT_INTRL_ID AND 
+						ASM.MNTH_SMRY_START_DT >= ADD_MONTHS(ASMS.MNTH_SMRY_START_DT, -(@AccountInactivityInMonths - 1)) )
+			GROUP BY
+				ASMS.ACCT_INTRL_ID,
+				ASMS.MNTH_SMRY_START_DT,
+				ASMS.TOT_TRD_CT,
+				ASMS.TOT_WDRWL_AM,
+				ASMS.TOT_DEPST_CT,
+				ASMS.TOT_WDRWL_CT,
+				ASMS.TOT_DEPST_AM,
+				ASMS.PRCSNG_BATCH_NM,
+				ASMS.DATA_DUMP_DT
+		),
+
+		/* Expression Transformation:-
+		Compares the level of account activity represented by the sum of the existing monthly records over the inactivity period (as defined by the parameter) with the updated level of activity and, based on the comparison, determines whether or not to write to the Change Log table.
+		AND
+		Filters-out 6 month account summary records where the criteria for writing a CHG_LOG record have not been satisfied. These critieria are based on a comparison of the total withdrawls, deposits, and trades represented by the original 6-month summary record and the total represented by the updated 6-month summary record.
+		*/
+		ASMS_CL_TRANS1 AS(
+			SELECT
+				ACCT_INTRL_ID,
+				MNTH_SMRY_START_DT,
+				LAST_PRCSNG_BATCH_NM,
+				'CHG_LOG' AS IN_SEQUENCE_NAME, -- This expression is used to set the input value to the Stored Procedure trasformation Sp_SeqID_CHG_LOG.
+				DATA_DUMP_DT,		
+				'ACCT_SMRY_MNTH' AS IO_CHG_TBL_NM,
+				'TOT_TRD_DEPST_WDRWL_CT' AS IO_CHG_COL_NM,
+				'000000' AS IO_CHG_LOG_TM,
+				'NUMBER(28,8)' AS IO_CHG_LOG_COL_FRMT_TX,
+				TO_CHAR(((ASM_TOT_TRD_CT + ASM_TOT_DEPST_CT + ASM_TOT_WDRWL_CT) - TOT_TRD_CT - TOT_DEPST_CT - TOT_WDRWL_CT)) AS IO_OLD_TRD_DEPST_WDRWL_CT,
+				TO_CHAR((ASM_TOT_TRD_CT + ASM_TOT_DEPST_CT + ASM_TOT_WDRWL_CT)) AS IO_NEW_TRD_DEPST_WDRWL_CT,
+				'U' AS IO_INS_DEL_UPDT_FL
+			FROM
+				ASMS_CL	
+			WHERE 
+				(
+					-- Old Count < 3 to generate CL record
+					((ASM_TOT_TRD_CT + ASM_TOT_DEPST_CT + ASM_TOT_WDRWL_CT) - TOT_TRD_CT - TOT_DEPST_CT - TOT_WDRWL_CT) < 3 
+					AND
+					-- NEW COUNT > OLD COUNT
+					(ASM_TOT_TRD_CT + ASM_TOT_DEPST_CT + ASM_TOT_WDRWL_CT) > ((ASM_TOT_TRD_CT + ASM_TOT_DEPST_CT + ASM_TOT_WDRWL_CT) - TOT_TRD_CT - TOT_DEPST_CT - TOT_WDRWL_CT)
+				)
+		)
+
+		-- Main Select for target Table 
+		SELECT	
+			CL.IO_CHG_TBL_NM AS TBL_NM,
+			CL.IO_CHG_COL_NM AS COL_NM,
+			CL.IO_CHG_LOG_COL_FRMT_TX AS FMT_TX,
+			CL.DATA_DUMP_DT as CHG_DT,
+			CL.IO_CHG_LOG_TM AS CHG_TM,
+			CL.IO_OLD_TRD_DEPST_WDRWL_CT AS OLD_VAL_TX,
+			CL.IO_NEW_TRD_DEPST_WDRWL_CT AS NEW_VAL_TX,
+			CL.ACCT_INTRL_ID as KEY1_TX,
+			CL.MNTH_SMRY_START_DT as KEY2_TX,		
+			CL.IO_INS_DEL_UPDT_FL as INS_DEL_UPDT_FL,	
+			CL.DATA_DUMP_DT as CHG_UTC_DT,
+			CL.IO_CHG_LOG_TM as CHG_UTC_TM
+		FROM
+			ASMS_CL_TRANS1 CL
+      ]]>
+    </Query>
+    <Field name="TableName" type="STRING" length="30" column="TBL_NM"/>
+    <Field name="ColumnName" type="STRING" length="30" column="COL_NM"/>    
+    <Field name="Format" type="STRING" length="15" column="FMT_TX"/>
+    <Field name="ChangeDate" type="DATE" column="CHG_DT"/>
+    <Field name="OldValue" type="STRING" length="256" column="OLD_VAL_TX"/>
+    <Field name="NewValue" type="STRING" length="256" column="NEW_VAL_TX"/>
+    <Field name="Key1" type="STRING" length="50" column="KEY1_TX"/>
+    <Field name="Key2" type="STRING" length="30" column="KEY2_TX"/>
+    <Field name="ChangeType" type="STRING" length="1" column="INS_DEL_UPDT_FL"/>    
+    <Field name="ProcessingBatch" type="STRING" column="PRCSNG_BATCH_NM" derivation="PROCESSING_BATCH"/>
+    <Field name="ChangeTime" type="STRING" column="CHG_TM"/>
+    <Field name="MantasChangeLogIdentifier" type="INTEGER" column="CHG_LOG_SEQ_ID" derivation="SEQUENCE_ID"/>
+    <Field name="SubmissionDate" type="DATE" column="DATA_DUMP_DT" derivation="PROCESSING_DATE"/>    
+    <Field name="ChangeDate-UTC" type="DATE" column="CHG_UTC_DT"/>
+    <Field name="ChangeTime-UTC" type="STRING" column="CHG_UTC_TM"/>
+</DataMap>

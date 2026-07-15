@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="CurrencyTransaction" table="CURRENCY_TRXN" businessKey="TransactionReferenceIdentifier,TransactionDate,OracleCurrencyTransactionIdentifier" loadOperation="Update">
+  <Query>
+SELECT CT.TRXN_INTRL_REF_ID,
+       CT.TRXN_DT,
+       CT.CRNCY_TRXN_SEQ_ID,
+       'Y' as EXMPT_FL
+  FROM CURRENCY_TRXN            CT,
+       KDD_EXEMPTION            KE,
+       KDD_CENTRICITY           KC,
+       KDD_PRCSNG_BATCH_CONTROL KPBC
+ WHERE CT.ACCT_INTRL_ID = KE.ENTITY_ID
+   AND KE.CNTRY_ID = KC.CNTRY_ID
+   AND KC.CNTRY_TYPE_CD = 'AC'
+   AND CT.DATA_DUMP_DT = KPBC.DATA_DUMP_DT
+   AND KE.EXEMPT_EXP_DT > KPBC.DATA_DUMP_DT
+UNION
+SELECT CT.TRXN_INTRL_REF_ID,
+       CT.TRXN_DT,
+       CT.CRNCY_TRXN_SEQ_ID,
+       'Y' as EXMPT_FL
+  FROM CURRENCY_TRXN            CT,
+       KDD_EXEMPTION            KE,
+       KDD_CENTRICITY           KC,
+       KDD_PRCSNG_BATCH_CONTROL KPBC,
+       CUST_ACCT                CA,
+       CUST_ACCT_ROLE           CAR
+ WHERE CT.ACCT_INTRL_ID = CA.ACCT_INTRL_ID
+   AND KE.CNTRY_ID = KC.CNTRY_ID
+   AND KC.CNTRY_TYPE_CD = 'CU'
+   AND KE.ENTITY_ID = CA.CUST_INTRL_ID
+   AND CT.DATA_DUMP_DT = KPBC.DATA_DUMP_DT
+   AND KE.EXEMPT_EXP_DT > KPBC.DATA_DUMP_DT
+   AND CA.CUST_ACCT_ROLE_CD = CAR.CUST_ACCT_ROLE_CD
+   AND CAR.OWNRSHP_FL = 'Y'
+UNION
+SELECT CT.TRXN_INTRL_REF_ID,
+       CT.TRXN_DT,
+       CT.CRNCY_TRXN_SEQ_ID,
+       'Y' as EXMPT_FL
+  FROM CURRENCY_TRXN            CT,
+       KDD_EXEMPTION            KE,
+       KDD_CENTRICITY           KC,
+       KDD_PRCSNG_BATCH_CONTROL KPBC,
+       CUST_ACCT                CA,
+       CUST_ACCT_ROLE           CAR,
+       CUST                     CU
+ WHERE CT.ACCT_INTRL_ID = CA.ACCT_INTRL_ID
+   AND KE.CNTRY_ID = KC.CNTRY_ID
+   AND KC.CNTRY_TYPE_CD = 'TI'
+   AND CU.TAX_ID = KE.TAX_ID
+   AND CU.TAX_ID_FRMT_CD = KE.TAX_ID_FRMT_CD
+   AND KE.ENTITY_ID = CU.TAX_ID
+   AND CA.CUST_INTRL_ID = CU.CUST_INTRL_ID
+   AND CT.DATA_DUMP_DT = KPBC.DATA_DUMP_DT
+   AND KE.EXEMPT_EXP_DT > KPBC.DATA_DUMP_DT
+   AND CA.CUST_ACCT_ROLE_CD = CAR.CUST_ACCT_ROLE_CD
+   AND CAR.OWNRSHP_FL = 'Y'
+   AND NOT EXISTS (SELECT 1 FROM KDD_EXMPT_XCLD_ACCT KAEE    
+                            WHERE KAEE.ACCT_INTRL_ID = CT.ACCT_INTRL_ID AND UPPER(KAEE.ACTV_FL) = 'Y')
+
+</Query>  
+	<Field name="TransactionReferenceIdentifier" type="STRING" column="TRXN_INTRL_REF_ID" />
+    <Field name="TransactionDate" type="DATE" column="TRXN_DT" />
+	<Field name="ExemptIndicator" type="STRING" column="EXMPT_FL"/>
+    <Field name="OracleCurrencyTransactionIdentifier" type="INTEGER" column="CRNCY_TRXN_SEQ_ID"/>
+	
+   </DataMap>

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="Customer" table="CUST" businessKey="CustomerIdentifier" loadOperation="Update">
+<Query>
+<![CDATA[
+SELECT COUNT(ACCT.ACCT_INTRL_ID) AS TOT_ACCT_CT,
+       ACCT.ULTMT_INSTL_CUST_INTRL_ID AS CUST_INTRL_ID      
+  FROM ACCT
+ INNER JOIN CUST ON ACCT.ULTMT_INSTL_CUST_INTRL_ID = CUST.CUST_INTRL_ID
+ WHERE ACCT.MANTAS_ACCT_BUS_TYPE_CD = 'IBR'
+   AND ACCT.ULTMT_INSTL_CUST_INTRL_ID IS NOT NULL
+ GROUP BY ACCT.ULTMT_INSTL_CUST_INTRL_ID
+]]>
+</Query>
+    <Field name="CustomerIdentifier" type="STRING" column="CUST_INTRL_ID" />
+    <Field name="TotalNumberofAccounts" type="INTEGER" column="TOT_ACCT_CT"/>	
+</DataMap>

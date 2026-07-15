@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="AnticipatoryProfile" table="NTCPTRY_PRFL" businessKey="AccountIdentifier,CustomerIdentifier" loadOperation="Overwrite">
+    <Field name="AccountIdentifier" type="STRING" length="50" column="ACCT_INTRL_ID" DIS="true" requirement="O"/>
+    <Field name="CustomerIdentifier" type="STRING" length="50" column="CUST_INTRL_ID" DIS="true" requirement="O"/>
+    <Field name="ProfileMetric" type="STRING" length="15" column="PRFL_METRIC_CD" DIS="true" requirement="M" domain="TTL|USD-CASH|FRN-CASH|CHK|CASH-EQ-MI|FRN-CHK|DOM-WIRE|INTL-WIRE|TAX|BONUS|INV|COMMODITIES-PM|UNRLTD-JOURNAL"/>
+    <Field name="DebitCreditIndicator" type="STRING" length="1" column="DBT_CDT_CD" DIS="true" requirement="M" domain="C|D"/>
+    <Field name="ProfilePeriod" type="STRING" length="2" column="PERIOD_TYPE_CD" DIS="true" requirement="M" domain="D|W|M|Q|S|A"/>
+    <Field name="PeriodAverageTransactionCount" type="INTEGER" length="8" column="PERIOD_AVG_TRXN_CT" DIS="true" requirement="M" threshold="GREATER_THAN_OR_EQUAL_ZERO"/>
+    <Field name="PeriodAverageTotalTransactionAmount-Base" type="REAL" length="20" column="PERIOD_AVG_TOT_TRXN_AM" DIS="true" requirement="M" threshold="GREATER_THAN_OR_EQUAL_ZERO"/>
+    <Field name="PeriodLowTotalTransactionAmount-Base" type="REAL" length="20" column="PERIOD_LOW_TOT_TRXN_AM" DIS="true" requirement="O" threshold="GREATER_THAN_OR_EQUAL_ZERO"/>
+    <Field name="PeriodHighTotalTransactionAmount-Base" type="REAL" length="20" column="PERIOD_HIGH_TOT_TRXN_AM" DIS="true" requirement="O" threshold="GREATER_THAN_OR_EQUAL_ZERO"/>
+    <Field name="PeriodAverageIndividualTransactionAmount-Base" type="REAL" length="20" column="PERIOD_AVG_TRXN_AM" DIS="true" requirement="O" threshold="GREATER_THAN_OR_EQUAL_ZERO"/>
+    <Field name="PeriodLowIndividualTransactionAmount-Base" type="REAL" length="20" column="PERIOD_LOW_TRXN_AM" DIS="true" requirement="O" threshold="GREATER_THAN_OR_EQUAL_ZERO"/>
+    <Field name="PeriodHighTransactionAmount-Base" type="REAL" length="20" column="PERIOD_HIGH_TRXN_AM" DIS="true" requirement="O" threshold="GREATER_THAN_OR_EQUAL_ZERO"/>
+    <Field name="SourceofFundsCountry" type="STRING" length="3" column="SRC_FUNDS_CNTRY_CD" DIS="true" requirement="O"/>
+    <Field name="SourceofFundsFinancialInstitutionIdentifier" type="STRING" length="50" column="SRC_FUNDS_INSTN_ID" DIS="true" requirement="O"/>
+    <Field name="SourceofFundsInstitutionIdentifierType" type="STRING" length="20" column="SRC_FUNDS_INSTN_ID_TYPE_CD" DIS="true" requirement="O" domain="FED|BIC|CHU|CHP|CDL|EPN|DTC|KID|BLZ|IBAN|ABLZ|BCHH|BSB|CPAP|HEBIC|IDIC|IFSC|NSC|OTF|PNCC|RCBIC|SDIC|Swiss BC|Swiss SIC|UKDSC"/>
+    <Field name="SourceSystem" type="STRING" length="3" column="SRC_SYS_CD" DIS="true" requirement="O" sourceCodeset="FSDF_SRC_SYS_CD"/>
+    <Field name="ProcessingBatch" type="STRING" column="PRCSNG_BATCH_NM" derivation="PROCESSING_BATCH"/>
+    <Field name="SubmissionDate" type="DATE" column="DATA_DUMP_DT" derivation="PROCESSING_DATE"/>
+    <Field name="MantasAnticipatoryProfileIdentifier" type="INTEGER" column="NTCPTRY_PRFL_SEQ_ID" derivation="SEQUENCE_ID"/>
+</DataMap>

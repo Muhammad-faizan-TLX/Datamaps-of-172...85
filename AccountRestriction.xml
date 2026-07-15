@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="AccountRestriction" table="ACCT_RSTRN" businessKey="AccountIdentifier,AccountRestriction" loadOperation="Overwrite" sourceTable="STG_ACCOUNT_RESTRICTION">
+    <Field name="AccountIdentifier" type="STRING" length="50" column="ACCT_INTRL_ID" DIS="true" requirement="M" sourceColumn="V_ACCOUNT_NUMBER"/>
+    <Field name="AccountRestriction" type="STRING" length="2" column="ACCT_RSTRN_CD" DIS="true" requirement="M" sourceColumn="V_ACCOUNT_RESTRICTION"/>
+    <Field name="EnteringUserIdentifier" type="STRING" length="50" column="RSTRN_ENTRY_USER_INTRL_ID" DIS="true" requirement="O" sourceColumn="V_EMPLOYEE_ID"/>
+    <Field name="RestrictionEffectiveDate" type="DATE" column="RSTRN_ADD_DT" DIS="true" requirement="M" sourceColumn="D_RESTRICTION_EFF_DATE"/>
+    <Field name="RestrictionExpirationDate" type="DATE" column="RSTRN_EXPRN_DT" DIS="true" requirement="O" sourceColumn="D_RESTRICTION_EXP_DATE"/>
+	<Field name="EnteringSystemLogonIdentifier" type="STRING" length="50" column="RSTRN_ENTRY_NTWK_LOGON_ID" DIS="true" requirement="O"/>
+    <Field name="SourceSystem" type="STRING" length="3" column="SRC_SYS_CD" DIS="true" requirement="O" sourceColumn="V_DATA_ORIGIN" sourceCodeset="FSDF_SRC_SYS_CD"/>
+    <Field name="ProcessingBatch" type="STRING" column="PRCSNG_BATCH_NM" derivation="PROCESSING_BATCH"/>
+    <Field name="MantasAccountRestrictionIdentifier" type="INTEGER" column="ACCT_RSTRN_SEQ_ID" derivation="SEQUENCE_ID"/>
+    <Field name="SubmissionDate" type="DATE" column="DATA_DUMP_DT" derivation="PROCESSING_DATE"/>
+</DataMap>

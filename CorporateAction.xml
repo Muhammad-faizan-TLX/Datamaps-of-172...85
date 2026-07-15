@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="CorporateAction" table="CORP_ACTN" businessKey="MantasCorporateActionIdentifier" loadOperation="Append" sourceTable="STG_CORPORATE_ACTIONS">
+    <Field name="SecurityIdentifier" type="STRING" length="50" column="SCRTY_INTRL_ID" DIS="true" requirement="M" sourceColumn="V_INSTRUMENT_CODE"/>
+    <Field name="ActionType" type="STRING" length="2" column="CORP_ACTN_TYPE_CD" DIS="true" requirement="M" domain="SP|RS|SD|CD|B|P" sourceColumn="V_CORP_ACTION_TYPE"/>
+    <Field name="ActionEffectiveDate" type="DATE" column="CORP_ACTN_EFCTV_DT" DIS="true" requirement="M" sourceColumn="D_CORP_ACTION_DATE"/>
+    <Field name="ActionAmount-Issuing" type="REAL" length="20" column="CORP_ACTN_ISSNG_AM" DIS="true" requirement="O" threshold="GREATER_THAN_OR_EQUAL_ZERO" sourceColumn="N_CORP_ACTION_AMOUNT"/>
+    <Field name="ResultingSecurityIdentifier" type="STRING" length="50" column="NEW_SCRTY_INTRL_ID" DIS="true" requirement="O" sourceColumn="V_RESULTING_INSTRUMENT_CD"/>
+    <Field name="ActionRatio" type="REAL" length="10" column="CORP_ACTN_RT" DIS="true" requirement="O" sourceColumn="N_CORP_ACTION_RATIO"/>
+    <Field name="SourceSystem" type="STRING" length="3" column="SRC_SYS_CD" DIS="true" requirement="O" sourceColumn="V_DATA_ORIGIN" sourceCodeset="FSDF_SRC_SYS_CD"/>
+    <Field name="ProcessingBatch" type="STRING" column="PRCSNG_BATCH_NM" derivation="PROCESSING_BATCH"/>
+    <Field name="SubmissionDate" type="DATE" column="DATA_DUMP_DT" derivation="PROCESSING_DATE"/>
+    <Field name="MantasCorporateActionIdentifier" type="INTEGER" column="CORP_ACTN_SEQ_ID" derivation="SEQUENCE_ID"/>
+</DataMap>

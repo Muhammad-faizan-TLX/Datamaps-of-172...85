@@ -1,0 +1,120 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="AccountProfile_Stage" table="ACCT_SMRY_MNTH" businessKey="AccountIdentifier,SummaryStartDate" loadOperation="InsertOrUpdate">
+    <Query>
+      <![CDATA[
+      -- This sql is conversion of APSToAcctProfile.Java
+      WITH ID_QRY AS
+      (
+      SELECT DISTINCT ACCT_INTRL_ID, 
+             F_TRUNC_DATE(PRFL_DT,'MM') AS MONTH_START_DATE 
+             FROM ACCT_PRFL_STAGE 
+      ),
+      
+      SRC_APS AS
+      (
+      SELECT 
+             APS.ACCT_INTRL_ID,
+             F_TRUNC_DATE(APS.PRFL_DT, 'MM') PRFL_MNTH_STRT_DT,
+             APS.NET_EQTY_BASE_AM, 
+             APS.TOT_COST_AM, 
+             APS.NET_EQTY_ADJ_AM, 
+             APS.PRTFLO_VAL_AM,
+             APS.TOT_RLZD_DVDND_BASE_AM, 
+             APS.MRGN_INT_RCVD_BASE_AM,
+             APS.NET_MRGN_DEBT_BASE_AM, 
+             APS.NET_WRTH_AM,
+             ROW_NUMBER() OVER (PARTITION BY APS.ACCT_INTRL_ID ORDER BY  APS.PRFL_DT DESC) NUM
+      FROM ACCT_PRFL_STAGE APS, ID_QRY I
+      WHERE APS.ACCT_INTRL_ID = I.ACCT_INTRL_ID
+      AND F_TRUNC_DATE(APS.PRFL_DT, 'MM') = I.MONTH_START_DATE
+      ),
+      
+      
+      PREVAGG_ASM AS
+      (
+      SELECT
+            SUM(TOT_BUY_AM) AS TOT_BUY_AM, 
+            SUM(TOT_SELL_AM) AS TOT_SELL_AM, 
+            ASM.ACCT_INTRL_ID 
+      FROM ACCT_SMRY_MNTH ASM, ID_QRY I 
+      WHERE ASM.ACCT_INTRL_ID = I.ACCT_INTRL_ID
+      AND MNTH_SMRY_START_DT < I.MONTH_START_DATE
+      GROUP BY ASM.ACCT_INTRL_ID
+      ),
+      
+      PREV_NETEQTY AS
+      (
+      SELECT 
+             NET_EQTY_ADJ_AM AS PREV_NET_EQTY_ADJ_AM,
+             ROW_NUMBER() OVER (PARTITION BY ASM.ACCT_INTRL_ID ORDER BY MNTH_SMRY_START_DT DESC) NUM,
+             ASM.ACCT_INTRL_ID
+      FROM ACCT_SMRY_MNTH ASM, ID_QRY I 
+      WHERE ASM.ACCT_INTRL_ID = I.ACCT_INTRL_ID
+      AND MNTH_SMRY_START_DT < I.MONTH_START_DATE
+      )
+      
+      SELECT
+            S.ACCT_INTRL_ID,
+            S.PRFL_MNTH_STRT_DT MNTH_SMRY_START_DT,
+            S.NET_EQTY_BASE_AM,
+            S.TOT_COST_AM,
+            S.NET_EQTY_ADJ_AM,
+            S.NET_WRTH_AM AS TOT_NET_WRTH_AM,
+            S.NET_MRGN_DEBT_BASE_AM,
+            S.PRTFLO_VAL_AM,
+            S.TOT_RLZD_DVDND_BASE_AM,
+            S.MRGN_INT_RCVD_BASE_AM,
+            (CASE WHEN S.NET_EQTY_ADJ_AM != 0  THEN (S.TOT_COST_AM/S.NET_EQTY_ADJ_AM) * 100 
+                  ELSE 0 END) ACTL_COST_EQTY_PT,
+            (CASE WHEN S.NET_EQTY_ADJ_AM != 0 THEN ((S.TOT_COST_AM/S.NET_EQTY_ADJ_AM) * 100) * 12
+                  ELSE 0 END) ANNL_COST_EQTY_PT,
+            (CASE WHEN S.NET_EQTY_ADJ_AM != 0 THEN ((ASM.OPTN_TRD_CMSN_AM/S.NET_EQTY_ADJ_AM) * 100)
+                  ELSE 0 END) OPTNS_CMSN_EQTY_PT,
+            (CASE WHEN S.NET_EQTY_BASE_AM != 0 THEN
+                  (LEAST(ASM.TOT_BUY_AM,ASM.TOT_SELL_AM)/S.NET_EQTY_BASE_AM)
+                  ELSE 0 END) ACTL_TRNOVR_RT ,
+             (CASE WHEN S.NET_EQTY_BASE_AM != 0 THEN
+                   (LEAST(P.TOT_BUY_AM,P.TOT_SELL_AM)/S.NET_EQTY_BASE_AM)
+                   ELSE 0 END)  ANNL_TRNOVR_RT,
+            (S.NET_EQTY_ADJ_AM - COALESCE(N.PREV_NET_EQTY_ADJ_AM,0)) ACTL_CHG_EQTY_AM,
+            (CASE WHEN COALESCE(N.PREV_NET_EQTY_ADJ_AM,0) != 0 THEN 
+                  ((S.NET_EQTY_ADJ_AM - COALESCE(N.PREV_NET_EQTY_ADJ_AM,0))/COALESCE(N.PREV_NET_EQTY_ADJ_AM,0)) * 100
+                  ELSE 0
+                  END)ACTL_CHG_EQTY_PT,
+            NVL(ASM.FUNC_CRNCY_CD,ACCT.FUNC_CRNCY_CD) AS FUNC_CRNCY_CD				  
+            
+      FROM SRC_APS S 
+      INNER JOIN ID_QRY I ON S.ACCT_INTRL_ID = I.ACCT_INTRL_ID
+      AND S.PRFL_MNTH_STRT_DT = I.MONTH_START_DATE
+      LEFT JOIN PREVAGG_ASM P ON S.ACCT_INTRL_ID = P.ACCT_INTRL_ID
+      LEFT JOIN (SELECT * FROM PREV_NETEQTY N WHERE N.NUM = 1)N ON P.ACCT_INTRL_ID = N.ACCT_INTRL_ID
+      LEFT JOIN ACCT_SMRY_MNTH ASM ON ASM.ACCT_INTRL_ID = S.ACCT_INTRL_ID
+	                                  AND ASM.MNTH_SMRY_START_DT = S.PRFL_MNTH_STRT_DT
+      LEFT JOIN ACCT ON ACCT.ACCT_INTRL_ID = S.ACCT_INTRL_ID
+                        AND S.PRFL_MNTH_STRT_DT = ASM.MNTH_SMRY_START_DT
+      WHERE
+      S.NUM = 1
+      ]]>
+    </Query>
+    <Field name="AccountIdentifier" type="STRING" column="ACCT_INTRL_ID"/>
+    <Field name="SummaryStartDate" type="DATE" column="MNTH_SMRY_START_DT"/>
+    <Field name="MantasAccountMonthlyProfileIdentifier" type="INTEGER" column="ACCT_SMRY_SEQ_ID" derivation="SEQUENCE_ID"/>
+    <Field name="LastProcessingBatch" type="STRING" column="LAST_PRCSNG_BATCH_NM" derivation="PROCESSING_BATCH"/>
+    <Field name="LastUpdateDate" type="DATE" column="LAST_UPDT_DT" derivation="PROCESSING_DATE"/>
+    <Field name="NetEquity-Base" type="REAL" column="NET_EQTY_BASE_AM" default="0"/>
+    <Field name="TotalCost" type="REAL" column="TOT_COST_AM" default="0"/>
+    <Field name="NetEquity-Adjusted" type="REAL" column="NET_EQTY_ADJ_AM" default="0"/>
+    <Field name="PortfolioValue" type="REAL" column="PRTFLO_VAL_AM" default="0"/>
+    <Field name="TotalRealizedDividends-Base" type="REAL" column="TOT_RLZD_DVDND_BASE_AM" default="0"/>
+    <Field name="MarginInterestReceived-Base" type="REAL" column="MRGN_INT_RCVD_BASE_AM" default="0"/>
+    <Field name="ActualCostEquityPercentage" type="REAL" column="ACTL_COST_EQTY_PT" default="0"/>
+    <Field name="AnnualizedCostEquityPercentage" type="REAL" column="ANNL_COST_EQTY_PT" default="0"/>
+    <Field name="AbsoluteTurnoverRate" type="REAL" column="ACTL_TRNOVR_RT" default="0"/>
+    <Field name="AnnualizedAbsoluteTurnoverRate" type="REAL" column="ANNL_TRNOVR_RT" default="0"/>
+    <Field name="ActualChangeinEquity" type="REAL" column="ACTL_CHG_EQTY_AM" default="0"/>
+    <Field name="ActualChangeinEquityPercentage" type="REAL" column="ACTL_CHG_EQTY_PT" default="0"/>
+    <Field name="OptionsCommissionEquityPercentage" type="REAL" column="OPTNS_CMSN_EQTY_PT" default="0"/>
+    <Field name="NetMarginDebt-Base" type="REAL" column="NET_MRGN_DEBT_BASE_AM" default="0"/>
+    <Field name="TotalNetWorth-Base" type="REAL" column="TOT_NET_WRTH_AM" default="0"/>
+	<Field name="FunctionalCurrency" type="STRING"  column="FUNC_CRNCY_CD"/>
+</DataMap>

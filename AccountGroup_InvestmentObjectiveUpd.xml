@@ -1,0 +1,69 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="AccountGroup" table="ACCT_GRP" businessKey="AccountGroupIdentifier" loadOperation="Update">
+    <Query>
+      <![CDATA[
+      
+WITH REVIEW_IND AS
+(
+     	SELECT 	ACCT_GRP_ID,
+            	IOS_RVW_FL
+     	FROM(                 
+     		SELECT  AGN.ACCT_GRP_ID,
+	                (CASE WHEN (IOS_APRVL_CD='S' AND IOS_APRVL_DT IS NULL) 
+	                      THEN 'Y'
+	                      ELSE 'N' END) IOS_RVW_FL ,  
+                     	ROW_NUMBER() OVER (PARTITION BY AGN.ACCT_GRP_ID ORDER  BY AGN.SUPRT_SEQ_NB DESC) RIN
+     		FROM ACCT_GRP_NVST_OBJ AGN
+      		INNER JOIN  ACCT_GRP AG ON
+      		AG.ACCT_GRP_ID=AGN.ACCT_GRP_ID) 
+     		WHERE RIN=1
+),
+
+RISK_RATING AS
+(    
+	SELECT  ACCT_GRP_ID,
+            	IOS_RISK_RTNG_CD,
+            	LAST_NVSMT_OBJ_CD,
+            	LAST_RISK_TLRNC_CD
+     	FROM(                
+                SELECT  AGN.ACCT_GRP_ID,
+                        (CASE 
+                             WHEN AG.IOS_RISK_RTNG_CD IS NULL 
+                             THEN (CASE 
+                                       WHEN (ACCT_GRP_NVSMT_OBJ_CD= 'CP' OR ACCT_GRP_NVSMT_OBJ_CD = 'IN') AND RISK_TLRNC_CD='CON' THEN  '1'
+                                       WHEN ACCT_GRP_NVSMT_OBJ_CD = 'IN' AND RISK_TLRNC_CD = 'MOD' THEN  '2'
+                                       WHEN ACCT_GRP_NVSMT_OBJ_CD = 'IG' AND RISK_TLRNC_CD = 'MOD' THEN  '3'
+                                       WHEN ACCT_GRP_NVSMT_OBJ_CD = 'IG' AND RISK_TLRNC_CD = 'AGG' THEN  '4'                   
+                                       WHEN ACCT_GRP_NVSMT_OBJ_CD = 'GR' AND RISK_TLRNC_CD = 'AGG' THEN  '5'
+                                  END) 
+                             ELSE AG.IOS_RISK_RTNG_CD
+                        END)  IOS_RISK_RTNG_CD,
+                        AGN.ACCT_GRP_NVSMT_OBJ_CD  LAST_NVSMT_OBJ_CD,
+                        AGN.RISK_TLRNC_CD  LAST_RISK_TLRNC_CD  ,
+                        ROW_NUMBER() OVER ( PARTITION BY AGN.ACCT_GRP_ID ORDER BY AGN.SUPRT_SEQ_NB DESC) RRN                           
+                FROM ACCT_GRP_NVST_OBJ   AGN
+                INNER JOIN  ACCT_GRP AG ON
+                AG.ACCT_GRP_ID=AGN.ACCT_GRP_ID 
+                WHERE AGN.ACTV_VRSN_FL='Y')
+                WHERE RRN=1
+)
+ 
+SELECT	RI.ACCT_GRP_ID,
+        RR.IOS_RISK_RTNG_CD,
+        COALESCE (RI.IOS_RVW_FL,'N') IOS_RVW_FL,
+        RR.LAST_NVSMT_OBJ_CD,
+        RR.LAST_RISK_TLRNC_CD
+FROM     
+RISK_RATING RR
+RIGHT OUTER JOIN REVIEW_IND RI ON RR.ACCT_GRP_ID=RI.ACCT_GRP_ID
+
+	]]>
+    </Query>
+    <Field name="AccountGroupIdentifier" type="STRING" column="ACCT_GRP_ID"/>
+    <Field name="LastIOSRiskRating" type="STRING" column="IOS_RISK_RTNG_CD"/>
+    <Field name="IOSReviewIndicator" type="STRING" column="IOS_RVW_FL"/>
+    <Field name="LastInvestmentObjective" type="STRING" column="LAST_NVSMT_OBJ_CD" />
+    <Field name="LastRiskTolerance" type="STRING" column="LAST_RISK_TLRNC_CD"/>
+
+</DataMap>
+

@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8" ?> 
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="TradeFinanceBrokerageDistribution" table="TRADE_FIN_BRKRGE_DISTR" businessKey="TradeFinanceBrokerageIdentifier,BrokerIdentifier" loadOperation="Update">
+<Query>
+ <![CDATA[       
+    SELECT TFBD.TRD_FIN_BRKRGE_INTRL_ID,
+		   TFBD.BRKR_INTRL_ID,
+		   IM.INSTN_SEQ_ID AS BA_FI_EXTRL_NTITY_SEQ_ID
+	FROM TRADE_FIN_BRKRGE_DISTR TFBD
+	INNER JOIN INSTN_MASTER IM 
+		ON TFBD.BRKR_ACCT_FNCL_INSTN_ID = IM.INSTN_ID
+		AND TFBD.BA_FNCL_INSTN_ID_TYPE_CD = IM.INSTN_ID_TYPE_CD
+	INNER JOIN KDD_PRCSNG_BATCH_CONTROL KPBC 
+		ON TFBD.PRCSNG_BATCH_NM =  KPBC.PRCSNG_BATCH_NM
+			AND TFBD.DATA_DUMP_DT = KPBC.DATA_DUMP_DT
+			AND TFBD.BA_FI_EXTRL_NTITY_SEQ_ID IS NULL
+  ]]> 
+  </Query>
+  <Field name="TradeFinanceBrokerageIdentifier" type="STRING" length="50" column="TRD_FIN_BRKRGE_INTRL_ID" /> 
+  <Field name="BrokerIdentifier" type="STRING" length="60" column="BRKR_INTRL_ID" /> 
+  <Field name="BrokerAccountFinancialInstitutionDerivedEntityIdentifier" type="INTEGER" column="BA_FI_EXTRL_NTITY_SEQ_ID" /> 
+  </DataMap>

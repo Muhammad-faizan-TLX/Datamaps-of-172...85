@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="AccountToCustomer" table="CUST_ACCT" businessKey="CustomerIdentifier,AccountIdentifier" loadOperation="Overwrite" sourceTable="STG_PARTY_ACCOUNT_ROLE_MAP">
+    <Field name="CustomerIdentifier" type="STRING" length="50" column="CUST_INTRL_ID" DIS="true" requirement="M" sourceColumn="V_PARTY_ID"/>
+    <Field name="AccountIdentifier" type="STRING" length="50" column="ACCT_INTRL_ID" DIS="true" requirement="M" sourceColumn="V_ACCOUNT_NUMBER"/>
+    <Field name="CustomerAccountRole" type="STRING" length="5" column="CUST_ACCT_ROLE_CD" DIS="true" requirement="M" sourceColumn="V_ACCT_PARTY_OPERATN_ROLE_CD"/>
+    <Field name="SourceSystem" type="STRING" length="3" column="SRC_SYS_CD" DIS="true" requirement="O" sourceColumn="V_DATA_ORIGIN" sourceCodeset="FSDF_SRC_SYS_CD"/>
+    <Field name="ProcessingBatch" type="STRING" column="PRCSNG_BATCH_NM" derivation="PROCESSING_BATCH"/>
+    <Field name="MantasCustomerAccountIdentifier" type="INTEGER" column="CUST_ACCT_SEQ_ID" derivation="SEQUENCE_ID"/>
+    <Field name="SubmissionDate" type="DATE" column="DATA_DUMP_DT" derivation="PROCESSING_DATE"/>
+</DataMap>

@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="AccountGroupProductAllocation" table="ACCT_GRP_PRDCT_ALLOCATION" businessKey="MantasAccountGroupAssetAllocationIdentifier" loadOperation="Stage">
+    <Query>
+      <![CDATA[
+      SELECT A.HH_ACCT_GRP_ID AS ACCT_GRP_ID,
+        RTD.CODE_DESC_TX AS PRDCT_CLASS_CD,
+        SUM(AP.MKTVAL_AM) AS PRDCT_CLASS_MKTVAL_AM,
+        NVL(LEAST((SUM(AP.MKTVAL_AM) /
+                  NULLIF(MAX(AG.ACCT_GRP_MKTVAL_AM), 0)) * 100,
+                  99999.9999),
+            0) AS PRDCT_CLASS_CNCTRN_PT
+       FROM ACCT_POSN AP
+        JOIN ACCT A ON (AP.ACCT_INTRL_ID = A.ACCT_INTRL_ID AND
+                  A.HH_ACCT_GRP_ID IS NOT NULL)
+        JOIN KDD_PRCSNG_BATCH_CONTROL KPBC ON 
+		   (AP.DATA_DUMP_DT =    KPBC.DATA_DUMP_DT)
+		   JOIN REF_TABLE_DETAIL RTD ON 
+				(AP.ASSET_SUB_SUB_CLASS_CD = RTD.CODE_VAL1_NM AND
+				 RTD.CODE_SET_ID = 'Product Class')
+		LEFT OUTER JOIN ACCT_GRP AG ON (A.HH_ACCT_GRP_ID = AG.ACCT_GRP_ID)
+		  GROUP BY A.HH_ACCT_GRP_ID, RTD.CODE_DESC_TX
+    
+      ]]>
+    </Query>
+    <Field name="AccountGroupIdentifier" type="STRING" column="ACCT_GRP_ID"/>
+    <Field name="ProductClass" type="STRING" column="PRDCT_CLASS_CD"/>
+    <Field name="ProductClassMarketValue" type="REAL" column="PRDCT_CLASS_MKTVAL_AM"/>
+    <Field name="ProductClassConcentration" type="REAL" column="PRDCT_CLASS_CNCTRN_PT"/>
+    <Field name="ProcessingBatch" type="STRING" column="PRCSNG_BATCH_NM" derivation="PROCESSING_BATCH"/>
+    <Field name="MantasAccountGroupAssetAllocationIdentifier" type="INTEGER" column="ACCT_GRP_PRDCT_ALLCN_SEQ_ID" derivation="SEQUENCE_ID"/>
+</DataMap>

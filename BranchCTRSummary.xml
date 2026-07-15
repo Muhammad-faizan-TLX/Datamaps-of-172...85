@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="BranchCTRSummary" table="BRANCH_CTR_SMRY" businessKey="BranchCTRSummaryReferenceIdentifier,BranchTellerIdentifier,BranchTerminalIdentifier,BranchCTREntryDate,OracleBranchCTRSummaryIdentifier" loadOperation="Append">
+    <Field name="BranchCTRSummaryReferenceIdentifier" type="STRING" length="50" column="BRNCH_CTR_SMRY_INTRL_ID" DIS="true" requirement="M" uppercase="true"/>
+    <Field name="BranchTellerIdentifier" type="STRING" length="50" column="BRNCH_TELLR_ID" DIS="true" requirement="M" uppercase="true"/>
+    <Field name="BranchTerminalIdentifier" type="STRING" length="4" column="BRNCH_TRMNL_ID" DIS="true" requirement="O" uppercase="true"/>
+    <Field name="BranchCTREntryDate" type="DATE" column="BRNCH_CTR_ENTRY_DT" DIS="true" requirement="M"/>
+    <Field name="TransactionLocationIdentifier" type="STRING" length="10" column="TRXN_LOC_ID" DIS="true" requirement="M" uppercase="true"/>
+    <Field name="TotalCash-in" type="REAL" length="20" column="TRXN_IN_AM" DIS="true" requirement="O"/>
+    <Field name="TotalCash-out" type="REAL" length="20" column="TRXN_OUT_AM" DIS="true" requirement="O"/>
+    <Field name="TransactionSummaryCount" type="INTEGER" length="7" column="TRXN_SMRY_CT" DIS="true" requirement="M" threshold="GREATER_THAN_ZERO"/>
+    <Field name="OracleBranchCTRSummaryIdentifier" type="INTEGER" column="BRNCH_CTR_SMRY_SEQ_ID" derivation="SEQUENCE_ID"/>
+    <Field name="ProcessingBatch" type="STRING" column="PRCSNG_BATCH_NM" derivation="PROCESSING_BATCH"/>
+    <Field name="SubmissionDate" type="DATE" column="DATA_DUMP_DT" derivation="PROCESSING_DATE"/>
+</DataMap>

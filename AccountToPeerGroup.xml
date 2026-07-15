@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="AccountToPeerGroup" table="ACCT_PEER_GRP" businessKey="AccountIdentifier,PeerGroupIdentifier" loadOperation="Overwrite" sourceTable="STG_ACCOUNT_PEER_GROUP">
+    <Field name="AccountIdentifier" type="STRING" length="50" column="ACCT_INTRL_ID" DIS="true" requirement="M" sourceColumn="V_ACCOUNT_NUMBER"/>
+    <Field name="PeerGroupIdentifier" type="STRING" length="50" column="PEER_GRP_INTRL_ID" DIS="true" requirement="M" sourceColumn="V_PEER_GROUP_ID"/>
+    <Field name="SourceSystem" type="STRING" length="3" column="SRC_SYS_CD" DIS="true" requirement="M" sourceColumn="V_DATA_ORIGIN" sourceCodeset="FSDF_SRC_SYS_CD"/>
+    <Field name="MantasAccounttoPeerGroupIdentifier" type="INTEGER" column="ACCT_PEER_GRP_SEQ_ID" derivation="SEQUENCE_ID"/>
+    <Field name="ProcessingBatch" type="STRING" column="PRCSNG_BATCH_NM" derivation="PROCESSING_BATCH"/>
+    <Field name="SubmissionDate" type="DATE" column="DATA_DUMP_DT" derivation="PROCESSING_DATE"/>
+</DataMap>

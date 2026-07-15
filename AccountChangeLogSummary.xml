@@ -1,0 +1,373 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="AccountChangeLogSummary" table="ACCT_CHG_LOG_SMRY" businessKey="MantasChangeLogSummaryAccountIdentifier" loadOperation="Append">
+<Query>
+<![CDATA[
+WITH idQuery AS
+(
+SELECT  key1_tx,new_val_tx, old_val_tx, tbl_nm, col_nm, key2_tx, key3_tx,chg_dt
+FROM CHG_LOG CL,KDD_PRCSNG_BATCH_CONTROL KPBC
+WHERE 
+      CL.chg_dt = KPBC.data_dump_dt 
+      AND tbl_nm IN ('ACCT','ACCT_ADDR','ACCT_PHON','ACCT_EMAIL_ADDR','ACCT_RSTRN','INSURANCE_POLICY_CUST') 
+      AND key1_tx IS NOT NULL
+),
+qry as
+(
+select  distinct regexp_substr(old_val_tx, '[^,]+', 1, level) country
+from CHG_LOG
+where col_nm='ADDR_CNTRY_CD'
+connect by level <= length(old_val_tx) - length(replace(old_val_tx,','))+1
+)
+/*,CountryRiskCalc as
+(
+SELECT 
+       coalesce(dervd_addr_efctv_risk_nb,0) dervd_addr_efctv_risk_nb_old,
+       null dervd_addr_efctv_risk_nb_new,
+       i.old_val_tx,
+       i.new_val_tx,
+       i.key1_tx
+FROM 
+      derived_address da, idQuery i
+WHERE 
+      da.addr_cntry_cd in ( SELECT    country
+                            FROM    qry  where country is not null
+                            ) AND
+      i.tbl_nm='ACCT_ADDR' AND
+      i.col_nm='ADDR_CNTRY_CD' AND
+      '*' = NVL(addr_strt_line1_tx, '*') AND 
+      '*' = NVL(addr_strt_line2_tx, '*') AND 
+      '*' = NVL(addr_city_nm, '*') AND 
+      '*' = NVL(addr_state_cd, '*')
+union all
+SELECT 
+       null dervd_addr_efctv_risk_nb_old,
+       coalesce(dervd_addr_efctv_risk_nb,0) dervd_addr_efctv_risk_nb_new,
+       i.old_val_tx,
+       i.new_val_tx,
+       i.key1_tx
+FROM 
+      derived_address da, idQuery i
+WHERE 
+      da.addr_cntry_cd =  i.new_val_tx AND
+      i.tbl_nm='ACCT_ADDR' AND
+      i.col_nm='ADDR_CNTRY_CD' AND
+      '*' = NVL(addr_strt_line1_tx, '*') AND 
+      '*' = NVL(addr_strt_line2_tx, '*') AND 
+      '*' = NVL(addr_city_nm, '*') AND 
+      '*' = NVL(addr_state_cd, '*')
+)*/
+,acct_qry as
+(
+select
+      key1_tx,
+      chg_dt,
+      tbl_nm,
+      col_nm,
+      --case when tbl_nm='ACCT' and col_nm = 'INSTN_CNTRY_CD'   then count(col_nm) end INSTN_CNTRY_CD_CT, --not present in acct_chg_log table
+      case when col_nm = 'ACCT_STAT_CD'   then count(col_nm) end ACCT_STAT_CHG_CT,
+      case when col_nm = 'NOTFY_LTR_SUPR_FL'   then count(col_nm) end NOTFY_LTR_SUPR_CHG_CT,
+      case when col_nm = 'STMT_SUPR_FL'   then count(col_nm) end STMT_SUPR_CHG_CT,
+      case when col_nm = 'PRMRY_CUST_INTRL_ID'   then count(col_nm) end ACCT_PRMRY_CUST_CHG_CT,
+      case when col_nm = 'STNDG_INSTR_US_ACCT_FL'   then count(col_nm) end STNDG_INSTR_US_ACCT_CHG_CT,
+      case when col_nm = 'US_POA_SIGN_FL'   then count(col_nm) end US_POA_SIGN_CHG_CT,
+      case when col_nm = 'RECALCITRANT_FL'   then count(col_nm) end RECALCITRANT_FL_CHG_CT
+from idQuery
+where tbl_nm = 'ACCT' 
+group by tbl_nm,col_nm,key1_tx,CHG_DT
+)
+,acct_addr_qry as
+(
+select
+      i.key1_tx,
+      i.chg_dt,
+      i.tbl_nm,
+      i.col_nm,
+      --case when tbl_nm='ACCT' and col_nm = 'INSTN_CNTRY_CD'   then count(col_nm) end INSTN_CNTRY_CD_CT, --not present in acct_chg_log table
+      count(distinct(key2_tx)) over (partition by i.tbl_nm,i.col_nm,i.key1_tx,i.CHG_DT) ACCT_ADDR_CHG_CT,
+      case when key3_tx = 'M' and col_nm = 'ADDR_CNTRY_CD'        then count(col_nm) over (partition by i.tbl_nm,i.col_nm,i.key1_tx,i.CHG_DT) end MAIL_ADDR_CNTRY_CHG_CT,
+      case when key3_tx = 'M' and col_nm = 'ADDR_RGN_NM'          then count(col_nm) over (partition by i.tbl_nm,i.col_nm,i.key1_tx,i.CHG_DT) end MAIL_ADDR_RGN_CHG_CT,
+      case when key3_tx = 'M' and col_nm = 'ADDR_STATE_CD'        then count(col_nm) over (partition by i.tbl_nm,i.col_nm,i.key1_tx,i.CHG_DT) end MAIL_ADDR_STATE_CHG_CT,
+      case when key3_tx = 'M' and col_nm = 'ADDR_CITY_NM'         then count(col_nm) over (partition by i.tbl_nm,i.col_nm,i.key1_tx,i.CHG_DT) end MAIL_ADDR_CITY_CHG_CT,
+      case when key3_tx = 'M' and col_nm = 'ADDR_POSTL_CD'        then count(col_nm) over (partition by i.tbl_nm,i.col_nm,i.key1_tx,i.CHG_DT) end MAIL_ADDR_POSTL_CD_CHG_CT,
+      case when key3_tx = 'M' and col_nm = 'MAIL_HNDLNG_INSTR'    then count(col_nm) over (partition by i.tbl_nm,i.col_nm,i.key1_tx,i.CHG_DT) end MAIL_HNDLNG_INSTR_CHG_CT, 
+     /* case when key3_tx = 'M' and col_nm = 'ADDR_CNTRY_CD' and max(dervd_addr_efctv_risk_nb_new)  over (partition by i.tbl_nm,i.col_nm,i.key1_tx,i.CHG_DT) 
+                                                                      > max(dervd_addr_efctv_risk_nb_old) over (partition by i.tbl_nm,i.col_nm,i.key1_tx,i.CHG_DT) 
+           then 1 
+           else 0 
+      end  MAIL_ADDR_CNTRY_HR_CHG_CT */
+	  0 MAIL_ADDR_CNTRY_HR_CHG_CT
+from idQuery i --left outer join CountryRiskCalc c on i.key1_tx=c.key1_tx
+where tbl_nm = 'ACCT_ADDR' 
+)
+,insurance_policy_cust_qry as
+(
+select
+      key1_tx,key3_tx,
+      chg_dt,
+      tbl_nm,
+      col_nm,
+      case when col_nm = 'CUST_NSRNC_PLCY_ROLE_CD' and key3_tx= 'BENE' then count(col_nm) end NSRNC_PLCY_BENEF_CHG_CT,
+      case when col_nm = 'CUST_NSRNC_PLCY_ROLE_CD' and key3_tx= 'OWNR' then count(col_nm) end NSRNC_PLCY_OWNR_CHG_CT
+from idQuery
+where tbl_nm = 'INSURANCE_POLICY_CUST' 
+group by tbl_nm,col_nm,key1_tx,key3_tx,CHG_DT
+)
+,acct_rstrn_qry as
+(
+select
+      key1_tx,
+      chg_dt,
+      tbl_nm,
+      col_nm,
+      case when col_nm = 'ACCT_RSTRN_CD' then count(col_nm) end ACCT_RSTRN_CHG_CT
+from idQuery
+where tbl_nm = 'ACCT_RSTRN' 
+group by tbl_nm,col_nm,key1_tx,CHG_DT
+)
+,acct_email_addr_qry as
+(
+select
+      key1_tx,
+      chg_dt,
+      tbl_nm,
+      col_nm,
+      case when col_nm = 'EMAIL_ADDR_TX' then count(col_nm) end EMAIL_ADDR_CHG_CT
+from idQuery
+where tbl_nm = 'ACCT_EMAIL_ADDR' 
+group by tbl_nm,col_nm,key1_tx,CHG_DT
+)
+,acct_phon_qry as
+(
+select
+      key1_tx,
+      chg_dt,
+      tbl_nm,
+      col_nm,
+      case when col_nm = 'CNTRY_OF_PHON' then count(col_nm) end CNTRY_OF_PHON_CHG_CT,
+      case when col_nm in ('PHON_EXT_NB','PHON_NB','CNTRY_OF_PHON') then count(col_nm) end PHON_CHG_CT
+from idQuery
+where tbl_nm = 'ACCT_PHON' 
+group by tbl_nm,col_nm,key1_tx,CHG_DT
+)
+,final_qry as
+(
+select
+      key1_tx ACCT_INTRL_ID,
+      chg_dt CHG_DT,
+      coalesce(ACCT_STAT_CHG_CT,0) ACCT_STAT_CHG_CT,
+      coalesce(NOTFY_LTR_SUPR_CHG_CT,0) NOTFY_LTR_SUPR_CHG_CT,
+      coalesce(STMT_SUPR_CHG_CT,0) STMT_SUPR_CHG_CT,
+      coalesce(ACCT_PRMRY_CUST_CHG_CT,0) ACCT_PRMRY_CUST_CHG_CT,
+      coalesce(STNDG_INSTR_US_ACCT_CHG_CT,0) STNDG_INSTR_US_ACCT_CHG_CT,
+      coalesce(US_POA_SIGN_CHG_CT,0) US_POA_SIGN_CHG_CT,
+      coalesce(RECALCITRANT_FL_CHG_CT,0) RECALCITRANT_FL_CHG_CT,
+      0 NSRNC_PLCY_BENEF_CHG_CT,
+      0 NSRNC_PLCY_OWNR_CHG_CT,
+      0 ACCT_RSTRN_CHG_CT,
+      0 EMAIL_ADDR_CHG_CT,
+      0 CNTRY_OF_PHON_CHG_CT,
+      0 PHON_CHG_CT,
+      0 MAIL_ADDR_CNTRY_CHG_CT,
+      0 MAIL_ADDR_RGN_CHG_CT,
+      0 MAIL_ADDR_STATE_CHG_CT,
+      0 MAIL_ADDR_CITY_CHG_CT,
+      0 MAIL_ADDR_POSTL_CD_CHG_CT,
+      0 MAIL_HNDLNG_INSTR_CHG_CT,
+      0 ACCT_ADDR_CHG_CT,
+      0 MAIL_ADDR_CNTRY_HR_CHG_CT
+from
+    acct_qry a
+union all
+select
+      key1_tx ACCT_INTRL_ID,
+      chg_dt CHG_DT,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      coalesce(NSRNC_PLCY_BENEF_CHG_CT,0),
+      coalesce(NSRNC_PLCY_OWNR_CHG_CT,0),
+      0 ACCT_RSTRN_CHG_CT,
+      0 EMAIL_ADDR_CHG_CT,
+      0 CNTRY_OF_PHON_CHG_CT,
+      0 PHON_CHG_CT,
+      0 MAIL_ADDR_CNTRY_CHG_CT,
+      0 MAIL_ADDR_RGN_CHG_CT,
+      0 MAIL_ADDR_STATE_CHG_CT,
+      0 MAIL_ADDR_CITY_CHG_CT,
+      0 MAIL_ADDR_POSTL_CD_CHG_CT,
+      0 MAIL_HNDLNG_INSTR_CHG_CT,
+      0 ACCT_ADDR_CHG_CT,
+      0 MAIL_ADDR_CNTRY_HR_CHG_CT
+from
+    insurance_policy_cust_qry b 
+union
+select
+      key1_tx ACCT_INTRL_ID,
+      chg_dt CHG_DT,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      coalesce(ACCT_RSTRN_CHG_CT,0) ACCT_RSTRN_CHG_CT,
+      0 EMAIL_ADDR_CHG_CT,
+      0 CNTRY_OF_PHON_CHG_CT,
+      0 PHON_CHG_CT,
+      0 MAIL_ADDR_CNTRY_CHG_CT,
+      0 MAIL_ADDR_RGN_CHG_CT,
+      0 MAIL_ADDR_STATE_CHG_CT,
+      0 MAIL_ADDR_CITY_CHG_CT,
+      0 MAIL_ADDR_POSTL_CD_CHG_CT,
+      0 MAIL_HNDLNG_INSTR_CHG_CT,
+      0 ACCT_ADDR_CHG_CT,
+      0 MAIL_ADDR_CNTRY_HR_CHG_CT
+from
+    acct_rstrn_qry c
+union
+select
+      key1_tx ACCT_INTRL_ID,
+      chg_dt CHG_DT,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      coalesce(EMAIL_ADDR_CHG_CT,0) EMAIL_ADDR_CHG_CT,
+      0 CNTRY_OF_PHON_CHG_CT,
+      0 PHON_CHG_CT,
+      0 MAIL_ADDR_CNTRY_CHG_CT,
+      0 MAIL_ADDR_RGN_CHG_CT,
+      0 MAIL_ADDR_STATE_CHG_CT,
+      0 MAIL_ADDR_CITY_CHG_CT,
+      0 MAIL_ADDR_POSTL_CD_CHG_CT,
+      0 MAIL_HNDLNG_INSTR_CHG_CT,
+      0 ACCT_ADDR_CHG_CT,
+      0 MAIL_ADDR_CNTRY_HR_CHG_CT
+from
+    acct_email_addr_qry d
+union
+select
+      key1_tx ACCT_INTRL_ID,
+      chg_dt CHG_DT,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      coalesce(CNTRY_OF_PHON_CHG_CT,0) CNTRY_OF_PHON_CHG_CT,
+      coalesce(PHON_CHG_CT,0) PHON_CHG_CT,
+      0 MAIL_ADDR_CNTRY_CHG_CT,
+      0 MAIL_ADDR_RGN_CHG_CT,
+      0 MAIL_ADDR_STATE_CHG_CT,
+      0 MAIL_ADDR_CITY_CHG_CT,
+      0 MAIL_ADDR_POSTL_CD_CHG_CT,
+      0 MAIL_HNDLNG_INSTR_CHG_CT,
+      0 ACCT_ADDR_CHG_CT,
+      0 MAIL_ADDR_CNTRY_HR_CHG_CT
+from
+    acct_phon_qry d
+union
+select
+      key1_tx ACCT_INTRL_ID,
+      chg_dt CHG_DT,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      coalesce(MAIL_ADDR_CNTRY_CHG_CT,0) MAIL_ADDR_CNTRY_CHG_CT,
+      coalesce(MAIL_ADDR_RGN_CHG_CT,0) MAIL_ADDR_RGN_CHG_CT,
+      coalesce(MAIL_ADDR_STATE_CHG_CT,0) MAIL_ADDR_STATE_CHG_CT,
+      coalesce(MAIL_ADDR_CITY_CHG_CT,0) MAIL_ADDR_CITY_CHG_CT,
+      coalesce(MAIL_ADDR_POSTL_CD_CHG_CT,0) MAIL_ADDR_POSTL_CD_CHG_CT,
+      coalesce(MAIL_HNDLNG_INSTR_CHG_CT,0) MAIL_HNDLNG_INSTR_CHG_CT,
+      coalesce(ACCT_ADDR_CHG_CT,0) ACCT_ADDR_CHG_CT,
+      coalesce(MAIL_ADDR_CNTRY_HR_CHG_CT,0) MAIL_ADDR_CNTRY_HR_CHG_CT
+from
+    acct_addr_qry d
+)
+select
+      ACCT_INTRL_ID,      
+      CHG_DT,
+      max(ACCT_ADDR_CHG_CT) ACCT_ADDR_CHG_CT,
+      sum(ACCT_PRMRY_CUST_CHG_CT) ACCT_PRMRY_CUST_CHG_CT,
+      sum(ACCT_RSTRN_CHG_CT) ACCT_RSTRN_CHG_CT,
+      sum(ACCT_STAT_CHG_CT) ACCT_STAT_CHG_CT,
+      sum(CNTRY_OF_PHON_CHG_CT) CNTRY_OF_PHON_CHG_CT,
+      sum(EMAIL_ADDR_CHG_CT) EMAIL_ADDR_CHG_CT,
+      sum(MAIL_ADDR_CITY_CHG_CT) MAIL_ADDR_CITY_CHG_CT,
+      sum(MAIL_ADDR_CNTRY_CHG_CT) MAIL_ADDR_CNTRY_CHG_CT,
+      sum(MAIL_ADDR_CNTRY_HR_CHG_CT) MAIL_ADDR_CNTRY_HR_CHG_CT,
+      sum(MAIL_ADDR_POSTL_CD_CHG_CT) MAIL_ADDR_POSTL_CD_CHG_CT,
+      sum(MAIL_ADDR_RGN_CHG_CT) MAIL_ADDR_RGN_CHG_CT,
+      sum(MAIL_ADDR_STATE_CHG_CT) MAIL_ADDR_STATE_CHG_CT,
+      sum(MAIL_HNDLNG_INSTR_CHG_CT) MAIL_HNDLNG_INSTR_CHG_CT,
+      sum(NOTFY_LTR_SUPR_CHG_CT) NOTFY_LTR_SUPR_CHG_CT,
+      sum(NSRNC_PLCY_BENEF_CHG_CT) NSRNC_PLCY_BENEF_CHG_CT,
+      sum(NSRNC_PLCY_OWNR_CHG_CT) NSRNC_PLCY_OWNR_CHG_CT,
+      sum(PHON_CHG_CT) PHON_CHG_CT,
+      sum(RECALCITRANT_FL_CHG_CT) RECALCITRANT_FL_CHG_CT,
+      sum(STMT_SUPR_CHG_CT) STMT_SUPR_CHG_CT,
+      sum(STNDG_INSTR_US_ACCT_CHG_CT) STNDG_INSTR_US_ACCT_CHG_CT,
+      sum(US_POA_SIGN_CHG_CT) US_POA_SIGN_CHG_CT
+from 
+     final_qry
+group by 
+      ACCT_INTRL_ID,CHG_DT
+
+]]>
+</Query>
+    <Field  name="AccountorInsurancePolicyIdentifier"  type="STRING" column="ACCT_INTRL_ID"/>  
+	<Field name="ChangeDate" type="DATE" column="CHG_DT"/>
+    <Field  name="AddressChangeCount"  type="INTEGER" column="ACCT_ADDR_CHG_CT"/>  
+    <Field  name="PrimaryCustomerChangeCount"  type="INTEGER" column="ACCT_PRMRY_CUST_CHG_CT"/>   
+    <Field  name="RestrictionChangeCount"  type="INTEGER" column="ACCT_RSTRN_CHG_CT"/>
+    <Field  name="AccountStatusChangeCount"  type="INTEGER" column="ACCT_STAT_CHG_CT"/>
+    <Field  name="CountryofPhoneNumberChangeCount"  type="INTEGER" column="CNTRY_OF_PHON_CHG_CT"/>	
+	<Field  name="EmailAddressChangeCount"  type="INTEGER" column="EMAIL_ADDR_CHG_CT"/>
+	<Field  name="MailingAddressCityChangeCount"  type="INTEGER" column="MAIL_ADDR_CITY_CHG_CT"/>
+	<Field  name="MailingAddressCountryChangeCount"  type="INTEGER" column="MAIL_ADDR_CNTRY_CHG_CT"/>
+	<Field  name="MailingAddressCountryChangewithIncreasedRisk"  type="INTEGER" column="MAIL_ADDR_CNTRY_HR_CHG_CT"/>
+	<Field  name="MailingAddressPostalCodeChangeCount"  type="INTEGER" column="MAIL_ADDR_POSTL_CD_CHG_CT"/>
+	<Field  name="MailingAddressRegionChangeCount"  type="INTEGER" column="MAIL_ADDR_RGN_CHG_CT"/>
+    <Field  name="MailingAddressStateChangeCount"  type="INTEGER" column="MAIL_ADDR_STATE_CHG_CT"/>
+	<Field  name="MailHandlingInstructionChangeCount"  type="INTEGER" column="MAIL_HNDLNG_INSTR_CHG_CT"/>
+	<Field  name="LetterSupressionNotificationChangeCount"  type="INTEGER" column="NOTFY_LTR_SUPR_CHG_CT"/>
+	<Field  name="InsurancePolicyBeneficiaryChangeCount"  type="INTEGER" column="NSRNC_PLCY_BENEF_CHG_CT"/>
+    <Field  name="InsurancePolicyOwnerChangeCount"  type="INTEGER" column="NSRNC_PLCY_OWNR_CHG_CT"/>
+	<Field  name="PhoneNumberChangeCount"  type="INTEGER" column="PHON_CHG_CT"/>
+	<Field  name="RecalcitrantChangeCount"  type="INTEGER" column="RECALCITRANT_FL_CHG_CT"/>
+	<Field  name="StatementSuppressionChangeCount"  type="INTEGER" column="STMT_SUPR_CHG_CT"/>
+	<Field  name="StandingInstructionstoUSAccountChangeCount"  type="INTEGER" column="STNDG_INSTR_US_ACCT_CHG_CT"/>
+	<Field  name="USPOAorSignatoryChangeCount"  type="INTEGER" column="US_POA_SIGN_CHG_CT"/>
+	 <Field name="MantasChangeLogSummaryAccountIdentifier" type="INTEGER" column="ACCT_CHG_LOG_SMRY_SEQ_ID" derivation="SEQUENCE_ID"/>
+    <Field name="ProcessingBatch" type="STRING" column="PRCSNG_BATCH_NM" derivation="PROCESSING_BATCH"/>
+    <Field name="SubmissionDate" type="DATE" column="DATA_DUMP_DT" derivation="PROCESSING_DATE"/>
+ </DataMap>

@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="Borrower" table="BORROWER" businessKey="LoanOriginationIdentifier,BorrowerCo-BorrowerType" loadOperation="Overwrite" sourceTable="STG_APPLICANT">
+    <Field name="LoanOriginationIdentifier" type="STRING" length="50" column="LOAN_ORIG_INTRL_ID" DIS="true" requirement="M" sourceColumn="V_APPLN_NUMBER" uppercase="true"/>
+    <Field name="BorrowerCo-BorrowerType" type="STRING" length="1" column="BRRWR_TYPE_CD" DIS="true" requirement="M" domain="1|2" sourceColumn="V_APPLICANT_COAPPLICANT_TYPE"/>
+    <Field name="FirstName" type="STRING" length="30" column="FIRST_NM" DIS="true" requirement="O" sourceColumn="V_FIRST_NAME" uppercase="true"/>
+    <Field name="MiddleName" type="STRING" length="30" column="MIDL_NM" DIS="true" requirement="O" sourceColumn="V_MIDDLE_NAME" uppercase="true"/>
+    <Field name="LastName" type="STRING" length="30" column="LAST_NM" DIS="true" requirement="O" sourceColumn="V_LAST_NAME" uppercase="true"/>
+    <Field name="DisplayName" type="STRING" length="150" column="DSPLY_NM" DIS="true" requirement="O" sourceColumn="V_DISPLAY_NAME"/>
+    <Field name="Gender" type="STRING" length="1" column="GNDR_CD" DIS="true" requirement="O" domain="1|2|3|4" sourceColumn="V_GENDER"/>
+    <Field name="Ethnicity" type="STRING" length="1" column="ETHNCTY_CD" DIS="true" requirement="O" domain="1|2|3|4" sourceColumn="V_ETHNICITY"/>
+    <Field name="Race" type="STRING" length="10" column="RACE_CD" DIS="true" requirement="O" domain="1|2|3|4|5|6|7" sourceColumn="V_RACE"/>
+    <Field name="SourceSystem" type="STRING" length="3" column="SRC_SYS_CD" DIS="true" requirement="O" sourceColumn="V_DATA_ORIGIN" sourceCodeset="FSDF_SRC_SYS_CD"/>
+    <Field name="Custom1Date" type="DATE" column="CSTM_1_DT" DIS="true" requirement="O"/>
+    <Field name="Custom2Date" type="DATE" column="CSTM_2_DT" DIS="true" requirement="O"/>
+    <Field name="Custom3Date" type="DATE" column="CSTM_3_DT" DIS="true" requirement="O"/>
+    <Field name="Custom1Real" type="REAL" length="20" column="CSTM_1_RL" DIS="true" requirement="O"/>
+    <Field name="Custom2Real" type="REAL" length="20" column="CSTM_2_RL" DIS="true" requirement="O"/>
+    <Field name="Custom3Real" type="REAL" length="20" column="CSTM_3_RL" DIS="true" requirement="O"/>
+    <Field name="Custom1Text" type="STRING" length="255" column="CSTM_1_TX" DIS="true" requirement="O"/>
+    <Field name="Custom2Text" type="STRING" length="255" column="CSTM_2_TX" DIS="true" requirement="O"/>
+    <Field name="Custom3Text" type="STRING" length="255" column="CSTM_3_TX" DIS="true" requirement="O"/>
+    <Field name="Custom4Text" type="STRING" length="255" column="CSTM_4_TX" DIS="true" requirement="O"/>
+    <Field name="Custom5Text" type="STRING" length="255" column="CSTM_5_TX" DIS="true" requirement="O"/>
+    <Field name="MantasBorrowerIdentifier" type="INTEGER" column="BRRWR_SEQ_ID" derivation="SEQUENCE_ID"/>
+    <Field name="MinorityProtectedClassCode" type="STRING" column="MNRTY_PRTCTD_CLASS_CD"/>
+    <Field name="ProcessingBatch" type="STRING" column="PRCSNG_BATCH_NM" derivation="PROCESSING_BATCH"/>
+    <Field name="SubmissionDate" type="DATE" column="DATA_DUMP_DT" derivation="PROCESSING_DATE"/>
+</DataMap>

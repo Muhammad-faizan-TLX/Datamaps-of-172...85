@@ -1,0 +1,85 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="ApprovalActionsAudit" table="KDD_APRVL_ACTVY_AUDIT" businessKey="ActionIdentifier" loadOperation="Append">
+    <Query>
+      <![CDATA[
+      /*
+      Mapping Name: 
+      m_p1501_Exp_Trusted_Pair
+      m_p1502_Risk_Review_Trusted_Pair
+      
+      Source(s): KDD_TRUSTED_PAIR
+      Mode: INSERT
+      Target: KDD_APRVL_ACTVY_AUDIT
+      
+      Description: 
+      1) 1501: Insert the EXP record of kdd_trusted_pair table in the KDD_APRVL_ACTVY_AUDIT table
+      2) 1502: Insert RRC record either which is inserted or updated in KDD_TRUSTED_PAIR with sysdate as review date
+      
+      Notes:
+      Insert records in KDD_APRVL_ACTVY_AUDIT table
+      ACTN_ID has to be generated from kdd_counter table where sequence_name = 'APRVL_ACTN_ID_SEQ'
+      
+      GRANT SELECT ON KDD_REVIEW_OWNER TO BUSINESS_TEST59_1;
+      
+      CREATE OR REPLACE SYNONYM KDD_REVIEW_OWNER
+        FOR MANTAS_TEST59_1.KDD_REVIEW_OWNER;
+      
+      1) Run this SQL after
+      m_p1501_Exp_Trusted_Pair
+      m_p1502_Risk_Review_Trusted_Pair
+      
+      or after
+      1) TrustedPairMemberRiskChangeToTrustedPairMember.sql
+      2) TrustedPairExpiredStatusToTrustedPair.sql
+      3) TrustedPairRRCToTrustedPairInsert.sql
+      4) TrustedPairRRCToTrustedPairUpdate.sql
+      
+      2) Possible issue here could be comparing with sysdate would create problem if 
+      prior SQL's and this SQL are run at during different dates.
+      */
+      /*1501*/
+      SELECT
+              'TP' BASE_REC_TYPE_CD,         
+              TP_SEQ_ID REC_SEQ_ID,
+              TP_VRSN_NB REC_VRSN_NB,
+              TRUNC(SYSDATE) ACTN_DT,
+              (SELECT KRO.OWNER_SEQ_ID FROM KDD_REVIEW_OWNER KRO WHERE KRO.OWNER_ID = 'MANTAS' AND ROWNUM = 1) CREAT_ID,         
+              /*Set The Status_Cd To 'EXP' In Kdd_Trusted_Pair Table. Also Set The Actn_Cd To 'tp006' For Audit Table.*/
+              'TP006' ACTN_CD,
+              'EXP' RESULT_STATUS_CD,
+              '' NOTE_ID
+      FROM KDD_TRUSTED_PAIR KTP
+      WHERE
+               STATUS_CD ='EXP' AND
+               TP_EXPRN_DT < (SELECT max(DATA_DUMP_DT) FROM KDD_PRCSNG_BATCH_CONTROL) AND
+               NOT EXISTS (SELECT 
+                             1
+                           FROM KDD_APRVL_ACTVY_AUDIT KAA
+                           WHERE KTP.TP_SEQ_ID=KAA.REC_SEQ_ID)
+      UNION
+      /*1502 mapping*/
+      SELECT
+              'TP' BASE_REC_TYPE_CD,
+              TP_SEQ_ID REC_SEQ_ID,
+              TP_VRSN_NB REC_VRSN_NB,
+              TRUNC(SYSDATE) ACTN_DT,
+              (SELECT KRO.OWNER_SEQ_ID FROM KDD_REVIEW_OWNER KRO WHERE KRO.OWNER_ID = 'MANTAS' AND ROWNUM = 1) CREAT_ID,         
+              'TP007' ACTN_CD,
+              STATUS_CD RESULT_STATUS_CD,
+              '' NOTE_ID
+      FROM KDD_TRUSTED_PAIR
+      WHERE
+              STATUS_CD ='RRC'
+              AND REVIEW_DT = TRUNC(SYSDATE)
+      ]]>
+    </Query>
+    <Field name="ActionIdentifier" type="INTEGER" column="ACTN_ID" derivation="SEQUENCE_ID"/>
+    <Field name="BaseRecordType" type="STRING" column="BASE_REC_TYPE_CD"/>
+    <Field name="BaseRecordIdentifier" type="INTEGER" column="REC_SEQ_ID"/>
+    <Field name="BaseRecordVersionNumber" type="INTEGER" column="REC_VRSN_NB"/>
+    <Field name="ActionDateandTime" type="DATE" column="ACTN_DT"/>
+    <Field name="ActionPerformerIdentifier" type="INTEGER" column="CREAT_ID"/>
+    <Field name="Free-formCommentIdentifier" type="INTEGER" column="NOTE_ID"/>
+    <Field name="ActionTypeTaken" type="STRING" column="ACTN_CD"/>
+    <Field name="ResultingStatus" type="STRING" column="RESULT_STATUS_CD"/>
+</DataMap>

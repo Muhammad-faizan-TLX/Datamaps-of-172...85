@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="AccountEmailAddress" table="ACCT_EMAIL_ADDR" businessKey="AccountIdentifier,E-mailRecordNumber" loadOperation="Overwrite" sourceTable="STG_ACCOUNT_EMAIL_ADDRESS" entityKey="AccountIdentifier">
+    <Field name="AccountIdentifier" type="STRING" length="50" column="ACCT_INTRL_ID" DIS="true" requirement="M" sourceColumn="V_ACCOUNT_NUMBER"/>
+    <Field name="E-mailRecordNumber" type="STRING" length="20" column="EMAIL_SEQ_NB" DIS="true" requirement="M" sourceColumn="N_SEQUENCE_NUMBER"/>
+    <Field name="E-mailAddress" type="STRING" length="120" column="EMAIL_ADDR_TX" DIS="true" requirement="M" sourceColumn="V_EMAIL_ADDRESS"/>
+    <Field name="SourceSystem" type="STRING" length="3" column="SRC_SYS_CD" DIS="true" requirement="O" sourceColumn="V_DATA_ORIGIN" sourceCodeset="FSDF_SRC_SYS_CD"/>
+    <Field name="MantasAccountE-mailIdentifier" type="INTEGER" column="ACCT_EMAIL_SEQ_ID" derivation="SEQUENCE_ID"/>
+    <Field name="ProcessingBatch" type="STRING" column="PRCSNG_BATCH_NM" derivation="PROCESSING_BATCH"/>
+    <Field name="SubmissionDate" type="DATE" column="DATA_DUMP_DT" derivation="PROCESSING_DATE"/>
+</DataMap>

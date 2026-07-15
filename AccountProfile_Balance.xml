@@ -1,0 +1,319 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="AccountProfile_Balance" table="ACCT_SMRY_MNTH" businessKey="AccountIdentifier,SummaryStartDate" loadOperation="InsertOrUpdate" partition="MONTHLY">
+    <Query>
+      <![CDATA[
+      WITH ABPS1 AS
+   ( SELECT
+            ABPS.ACCT_INTRL_ID,
+            ABPS.NET_WRTH_AM,
+			ABPS.NET_WRTH_FUNC_AM,
+            ABPS.FEE_AM,
+            ABPS.SUPR_CMSN_AM,
+            ABPS.OVR_DRFT_BAL_AM,
+            ABPS.ACCT_GROSS_ASSETS_BASE_AM,
+            ABPS.PRCSNG_BATCH_NM,
+            A.HH_ACCT_GRP_ID,
+            A.PRMRY_CUST_INTRL_ID,
+            KPBC.DATA_DUMP_DT
+            FROM ACCT_BAL_POSN_SMRY ABPS
+            INNER JOIN ACCT A
+            ON A.ACCT_INTRL_ID = ABPS.ACCT_INTRL_ID
+            INNER JOIN KDD_PRCSNG_BATCH_CONTROL KPBC ON
+            ABPS.PRCSNG_BATCH_NM =KPBC.PRCSNG_BATCH_NM
+            AND KPBC.EOD_PRCSNG_BATCH_FL = 'Y'
+            WHERE ABPS.DATA_DUMP_DT = KPBC.DATA_DUMP_DT
+          ), 
+     ASM1 AS
+         (SELECT 
+          ASM.ACCT_INTRL_ID AS ASM_ACCT_INTRL_ID,
+          ASM.MNTH_SMRY_START_DT AS ASM_MNTH_SMRY_START_DT,
+          ASM.TOT_TRD_CMSN_AM AS ASM_TOT_TRD_CMSN_AM,
+          ASM.AVG_DLY_NET_WRTH_AM AS ASM_AVG_DLY_NET_WRTH_AM,
+		  ASM.AVG_DLY_NET_WRTH_FUNC_AM AS ASM_AVG_DLY_NET_WRTH_FUNC_AM,   
+          ASM.TOT_NVSMT_MGR_FEE_AM AS ASM_TOT_NVSMT_MGR_FEE_AM,
+          ASM.SMRY_DY_CT AS ASM_SMRY_DY_CT,
+          ASM.TOT_NON_OPTN_BUY_AM AS ASM_TOT_NON_OPTN_BUY_AM,
+          ASM.TOT_BUY_AM AS ASM_TOT_BUY_AM,
+          ASM.FEE_AM,
+          ASM.SUPR_CMSN_AM,
+          ASM.OVR_DRFT_NEG_BAL_CT,
+          ASM.AVG_DLY_GROSS_ASSETS_AM,
+          ASM.GROSS_ASSET_SMRY_DY_CT,
+          ACCT.HH_ACCT_GRP_ID,
+          ACCT.PRMRY_CUST_INTRL_ID,
+          KPBC.DATA_DUMP_DT,
+          KPBC.PRCSNG_BATCH_NM,
+		  NVL(ASM.FUNC_CRNCY_CD,ACCT.FUNC_CRNCY_CD) AS FUNC_CRNCY_CD,
+          ASM.LAST_UPDT_DT
+           FROM ACCT_SMRY_MNTH ASM
+          INNER JOIN ACCT ON
+             ASM.ACCT_INTRL_ID = ACCT.ACCT_INTRL_ID
+          INNER JOIN KDD_PRCSNG_BATCH_CONTROL KPBC ON
+             ASM.LAST_PRCSNG_BATCH_NM =KPBC.PRCSNG_BATCH_NM
+             AND KPBC.EOD_PRCSNG_BATCH_FL = 'Y'
+          WHERE ASM.MNTH_SMRY_START_DT = TRUNC (KPBC.DATA_DUMP_DT, 'MM') 
+          ),
+     SQ_ABPS AS
+      (
+      SELECT 
+            ASM1.ASM_ACCT_INTRL_ID,
+            ASM1.ASM_MNTH_SMRY_START_DT,
+            COALESCE(ASM1.ASM_TOT_TRD_CMSN_AM,0) ASM_TOT_TRD_CMSN_AM,
+            COALESCE(ASM1.ASM_AVG_DLY_NET_WRTH_AM,0) ASM_AVG_DLY_NET_WRTH_AM,
+			COALESCE(ASM1.ASM_AVG_DLY_NET_WRTH_FUNC_AM,0) ASM_AVG_DLY_NET_WRTH_FUNC_AM,
+            COALESCE(ASM1.ASM_TOT_NVSMT_MGR_FEE_AM,0) ASM_TOT_NVSMT_MGR_FEE_AM,
+            COALESCE(ASM1.ASM_SMRY_DY_CT,0) ASM_SMRY_DY_CT,
+            COALESCE(ASM1.ASM_TOT_NON_OPTN_BUY_AM,0) ASM_TOT_NON_OPTN_BUY_AM,
+            COALESCE(ASM1.ASM_TOT_BUY_AM,0) ASM_TOT_BUY_AM,
+            COALESCE(ASM1.FEE_AM,0) ASM_FEE_AM,
+            COALESCE(ASM1.SUPR_CMSN_AM,0) ASM_SUPR_CMSN_AM,
+            COALESCE(ASM1.OVR_DRFT_NEG_BAL_CT,0) ASM_OVR_DRFT_NEG_BAL_CT,
+            COALESCE(ASM1.AVG_DLY_GROSS_ASSETS_AM,0) AVG_DLY_GROSS_ASSETS_AM,
+            COALESCE(ASM1.GROSS_ASSET_SMRY_DY_CT,0) GROSS_ASSET_SMRY_DY_CT,
+            ABPS1.ACCT_INTRL_ID ABPS_ACCT_INTRL_ID,
+            TRUNC (ABPS1.DATA_DUMP_DT, 'MM') AS ABPS_START_DT,
+            COALESCE(ABPS1.NET_WRTH_AM,0) NET_WRTH_AM,
+			COALESCE(ABPS1.NET_WRTH_FUNC_AM,0) NET_WRTH_FUNC_AM,
+            COALESCE(ABPS1.FEE_AM,0) ABPS_FEE_AM,
+            COALESCE(ABPS1.SUPR_CMSN_AM,0) ABPS_SUPR_CMSN_AM,
+            COALESCE(ABPS1.OVR_DRFT_BAL_AM, 0) ABPS_OVR_DRFT_BAL_AM,
+            COALESCE(ABPS1.ACCT_GROSS_ASSETS_BASE_AM,0) ACCT_GROSS_ASSETS_BASE_AM,
+            --ABPS1.HH_ACCT_GRP_ID HH_ACCT_GRP_ID,
+            --ABPS1.PRMRY_CUST_INTRL_ID PRMRY_CUST_INTRL_ID,
+            COALESCE(ASM1.HH_ACCT_GRP_ID,ABPS1.HH_ACCT_GRP_ID) HH_ACCT_GRP_ID,
+            COALESCE(ASM1.PRMRY_CUST_INTRL_ID,ABPS1.PRMRY_CUST_INTRL_ID) PRMRY_CUST_INTRL_ID,
+            ABPS1.DATA_DUMP_DT AS DATA_DUMP_DT,
+            ASM1.LAST_UPDT_DT AS LAST_UPDT_DT,
+            COALESCE(ASM1.PRCSNG_BATCH_NM,ABPS1.PRCSNG_BATCH_NM) PRCSNG_BATCH_NM,
+            (CASE
+                WHEN ABPS1.NET_WRTH_AM IS NULL OR ABPS1.NET_WRTH_AM = 0 THEN
+                     ASM_SMRY_DY_CT
+                ELSE
+                     COALESCE(ASM_SMRY_DY_CT,0) + 1 END )    AS V_NEW_SMRY_DY_CT,
+       
+            (CASE 
+                WHEN ABPS1.NET_WRTH_AM IS NULL THEN 
+                     (ASM_SMRY_DY_CT*ASM1.ASM_AVG_DLY_NET_WRTH_AM)
+                ELSE 
+                    (COALESCE(ASM_SMRY_DY_CT,0) *COALESCE(ASM1.ASM_AVG_DLY_NET_WRTH_AM,0)) + ABPS1.NET_WRTH_AM
+                END ) AS V_TOTAL_NET_WORTH ,
+
+			(CASE 
+                WHEN ABPS1.NET_WRTH_FUNC_AM IS NULL THEN 
+                     (ASM_SMRY_DY_CT*ASM1.ASM_AVG_DLY_NET_WRTH_FUNC_AM)
+                ELSE 
+                    (COALESCE(ASM_SMRY_DY_CT,0) *COALESCE(ASM1.ASM_AVG_DLY_NET_WRTH_FUNC_AM,0)) + ABPS1.NET_WRTH_FUNC_AM
+                END ) AS V_TOTAL_NET_FUNC_WORTH , 
+       
+       
+            (CASE 
+                WHEN (ABPS1.ACCT_GROSS_ASSETS_BASE_AM IS NULL OR ABPS1.ACCT_GROSS_ASSETS_BASE_AM = 0) THEN
+                      ASM1.GROSS_ASSET_SMRY_DY_CT
+                ELSE 
+                      COALESCE(ASM1.GROSS_ASSET_SMRY_DY_CT,0) + 1
+                END ) V_NEW_GROSSSMRY_DY_CT,
+            
+			ASM1.FUNC_CRNCY_CD FUNC_CRNCY_CD,
+      
+            (CASE 
+                WHEN ABPS1.ACCT_GROSS_ASSETS_BASE_AM IS NULL THEN
+                     (ASM1.GROSS_ASSET_SMRY_DY_CT*ASM1.AVG_DLY_GROSS_ASSETS_AM)
+                ELSE 
+                     (COALESCE(ASM1.GROSS_ASSET_SMRY_DY_CT,0)*(COALESCE(ASM1.AVG_DLY_GROSS_ASSETS_AM,0)) + ABPS1.ACCT_GROSS_ASSETS_BASE_AM)
+                END) V_TOTAL_GROSS_ASSETS_BASE_AM
+   FROM  ABPS1
+  FULL OUTER JOIN  ASM1 ON
+   ASM1.ASM_ACCT_INTRL_ID = ABPS1.ACCT_INTRL_ID),
+    /* PREV_OVRDRFT_AM AS
+      (
+      SELECT ABPS.OVR_DRFT_BAL_AM AS OVR_DRFT_BAL_AM, 
+             ABPS.ACCT_INTRL_ID AS ACCT_INTRL_ID, 
+             ABPS.DATA_DUMP_DT AS DATA_DUMP_DT 
+      FROM ACCT_BAL_POSN_SMRY ABPS
+           WHERE ABPS.DATA_DUMP_DT = (SELECT CLNDR_DT FROM KDD_CAL WHERE CLNDR_NM = 'SYSCAL' AND BUS_DAY_FL = 'Y' AND BUS_DAY_AGE=1)
+           AND ABPS.OVR_DRFT_BAL_AM <> 0
+           ), */
+      
+      EXP_ASM_ABPS AS
+      (
+      SELECT
+            COALESCE(ASM_ACCT_INTRL_ID,ABPS_ACCT_INTRL_ID) ACCT_INTRL_ID,
+            COALESCE(ASM_MNTH_SMRY_START_DT,ABPS_START_DT) MNTH_SMRY_START_DT,
+            COALESCE(DATA_DUMP_DT,LAST_UPDT_DT) DATA_DUMP_DT,
+            V_TOTAL_NET_WORTH,
+			V_TOTAL_NET_FUNC_WORTH,
+            V_NEW_SMRY_DY_CT,
+            V_NEW_GROSSSMRY_DY_CT,
+            ASM_OVR_DRFT_NEG_BAL_CT,
+            ASM_TOT_TRD_CMSN_AM,
+            ASM_TOT_NVSMT_MGR_FEE_AM,
+            ASM_TOT_NON_OPTN_BUY_AM,
+            ASM_TOT_BUY_AM,
+            ACCT_GROSS_ASSETS_BASE_AM,
+            GROSS_ASSET_SMRY_DY_CT,
+            AVG_DLY_GROSS_ASSETS_AM,
+            ASM_FEE_AM,
+            ASM_SUPR_CMSN_AM,
+            ABPS_FEE_AM,
+            ABPS_SUPR_CMSN_AM,
+            PRMRY_CUST_INTRL_ID,
+            HH_ACCT_GRP_ID,
+            PRCSNG_BATCH_NM,
+           -- DATA_DUMP_DT,
+            ABPS_OVR_DRFT_BAL_AM,
+            
+            (CASE WHEN V_NEW_SMRY_DY_CT = 0 THEN
+                  0.0000 
+             ELSE 
+                  V_TOTAL_NET_WORTH/V_NEW_SMRY_DY_CT
+             END ) V_AVG_DLY_NET_WRTH_AM,
+			 
+			 (CASE WHEN V_NEW_SMRY_DY_CT = 0 THEN
+                  0.0000 
+             ELSE 
+                  V_TOTAL_NET_FUNC_WORTH/V_NEW_SMRY_DY_CT
+             END ) V_AVG_DLY_NET_WRTH_FUNC_AM,
+            
+      
+            (CASE WHEN V_NEW_SMRY_DY_CT = 0 OR V_TOTAL_NET_WORTH/V_NEW_SMRY_DY_CT < 0 THEN
+                  'Y'
+             ELSE 
+                  'N'
+             END) V_NEG_NET_WRTH_FL,
+      
+            (CASE WHEN ACCT_GROSS_ASSETS_BASE_AM IS NULL THEN
+                       (GROSS_ASSET_SMRY_DY_CT* AVG_DLY_GROSS_ASSETS_AM)
+                  ELSE 
+                       (GROSS_ASSET_SMRY_DY_CT* AVG_DLY_GROSS_ASSETS_AM) + ACCT_GROSS_ASSETS_BASE_AM
+                  END) V_TOTAL_GROSS_ASSETS_BASE_AM,
+            
+            
+            (CASE WHEN V_NEW_GROSSSMRY_DY_CT = 0 THEN 
+                       0.0000
+                  ELSE 
+                       V_TOTAL_GROSS_ASSETS_BASE_AM/V_NEW_GROSSSMRY_DY_CT
+                  END) V_AVG_DLY_GROSS_ASSETS_AM,
+				  
+			FUNC_CRNCY_CD FUNC_CRNCY_CD,
+            
+            (CASE WHEN V_NEW_GROSSSMRY_DY_CT = 0 OR V_TOTAL_GROSS_ASSETS_BASE_AM/V_NEW_GROSSSMRY_DY_CT < 0 THEN
+                     'Y'
+                  ELSE 
+                     'N'
+                  END) V_NEG_GROSS_ASSETS_FL
+            
+        FROM SQ_ABPS)
+        
+           
+      SELECT
+            E.ACCT_INTRL_ID ACCT_INTRL_ID,
+            E.MNTH_SMRY_START_DT,
+            (CASE WHEN V_NEG_NET_WRTH_FL = 'Y' OR ASM_TOT_BUY_AM <=0 THEN
+                       NULL
+                  ELSE 
+                  (
+                      CASE WHEN (CASE WHEN V_AVG_DLY_NET_WRTH_AM = 0 THEN 0.00 ELSE ASM_TOT_BUY_AM /V_AVG_DLY_NET_WRTH_AM END) >= @TurnOverRateUpperLimit THEN
+                                @TurnOverRateUpperLimit - .01
+                           ELSE 
+                               (CASE WHEN V_AVG_DLY_NET_WRTH_AM = 0 THEN 0.00 ELSE ASM_TOT_BUY_AM / V_AVG_DLY_NET_WRTH_AM END)
+                           END)
+                  END) TOT_TRNOVR_RT,
+                  
+             (CASE WHEN V_NEG_NET_WRTH_FL = 'Y' OR ASM_TOT_NON_OPTN_BUY_AM <=0 THEN
+                        NULL
+                   ELSE
+                   (
+                        CASE WHEN (CASE WHEN V_AVG_DLY_NET_WRTH_AM = 0 THEN 0.00 ELSE ASM_TOT_NON_OPTN_BUY_AM /V_AVG_DLY_NET_WRTH_AM END) >= @TurnOverRateUpperLimit THEN
+                                   @TurnOverRateUpperLimit - .01
+                          ELSE 
+                              (CASE WHEN V_AVG_DLY_NET_WRTH_AM = 0 THEN 0.00 ELSE ASM_TOT_NON_OPTN_BUY_AM / V_AVG_DLY_NET_WRTH_AM END)
+                          END)
+                    END)NON_OPTN_TRNOVR_RT,
+                   
+             V_AVG_DLY_NET_WRTH_AM AS AVG_DLY_NET_WRTH_AM,
+			 
+			 V_AVG_DLY_NET_WRTH_FUNC_AM AS AVG_DLY_NET_WRTH_FUNC_AM,
+                   
+            (CASE WHEN V_NEG_NET_WRTH_FL = 'Y' OR ASM_TOT_TRD_CMSN_AM <= 0 THEN
+                       NULL
+                  ELSE
+                  (
+                        CASE WHEN 100 * (CASE WHEN V_AVG_DLY_NET_WRTH_AM = 0 THEN 0.00 ELSE ASM_TOT_TRD_CMSN_AM / V_AVG_DLY_NET_WRTH_AM END) >=  @CommissionEquityPercentUpperLimit THEN
+                               @CommissionEquityPercentUpperLimit - .01 
+                             ELSE 100 * (CASE WHEN V_AVG_DLY_NET_WRTH_AM = 0 THEN 0.00 ELSE ASM_TOT_TRD_CMSN_AM / V_AVG_DLY_NET_WRTH_AM END)
+                             END)
+                   END ) CMSN_VS_AVG_DLY_EQTY_RT,
+                
+            
+             (CASE WHEN V_NEG_NET_WRTH_FL = 'Y' OR  ASM_TOT_NVSMT_MGR_FEE_AM <= 0 THEN   
+                        NULL
+                   ELSE
+                   (
+                         CASE WHEN 100 * (CASE WHEN V_AVG_DLY_NET_WRTH_AM = 0 THEN 0.00 ELSE ASM_TOT_NVSMT_MGR_FEE_AM / V_AVG_DLY_NET_WRTH_AM END) >= @CommissionEquityPercentUpperLimit THEN
+                                   @CommissionEquityPercentUpperLimit - .01
+                              ELSE 
+                                   100 * (CASE WHEN V_AVG_DLY_NET_WRTH_AM = 0 THEN 0.00 ELSE ASM_TOT_NVSMT_MGR_FEE_AM / V_AVG_DLY_NET_WRTH_AM END)
+                              END)
+                    END)IM_FEES_VS_AVG_DLY_EQTY_RT,    
+            
+            V_NEW_SMRY_DY_CT AS SMRY_DY_CT,
+            
+            (CASE WHEN ABPS_OVR_DRFT_BAL_AM = 0 OR (ABPS_OVR_DRFT_BAL_AM) IS NULL THEN
+                       ASM_OVR_DRFT_NEG_BAL_CT 
+                  ELSE 
+                       ASM_OVR_DRFT_NEG_BAL_CT + 1
+                  END) AS  OVR_DRFT_NEG_BAL_CT,    
+                  
+            E.DATA_DUMP_DT AS LAST_UPDT_DT      ,
+            --E.PRCSNG_BATCH_NM AS LAST_PRCSNG_BATCH_NM,
+            E.HH_ACCT_GRP_ID AS HH_ACCT_GRP_ID,
+            E.PRMRY_CUST_INTRL_ID AS PRMRY_CUST_INTRL_ID,
+            ASM_FEE_AM + COALESCE(ABPS_FEE_AM,0) AS FEE_AM ,
+            ASM_SUPR_CMSN_AM + COALESCE(ABPS_SUPR_CMSN_AM,0) AS SUPR_CMSN_AM,
+            V_AVG_DLY_GROSS_ASSETS_AM AS AVG_DLY_GROSS_ASSETS_AM,
+            
+            (CASE WHEN V_NEG_GROSS_ASSETS_FL= 'Y' OR ASM_TOT_TRD_CMSN_AM <= 0 THEN
+                        NULL
+                  ELSE
+                 (
+                       CASE WHEN 100 * (CASE WHEN V_AVG_DLY_GROSS_ASSETS_AM = 0 THEN 0.00 ELSE ASM_TOT_TRD_CMSN_AM / V_AVG_DLY_GROSS_ASSETS_AM END) >= @CommissionEquityPercentUpperLimit THEN
+                                    @CommissionEquityPercentUpperLimit - .01 
+                            ELSE 100 * (CASE WHEN V_AVG_DLY_GROSS_ASSETS_AM = 0 THEN 0.00 ELSE ASM_TOT_TRD_CMSN_AM / V_AVG_DLY_GROSS_ASSETS_AM END)
+                            END)
+                  END  ) AS CMSN_VS_AVG_DLY_GROSS_ASSET_PT,
+              
+            V_NEW_GROSSSMRY_DY_CT AS GROSS_ASSET_SMRY_DY_CT,
+       0 TOT_NET_WRTH_AM,
+	   0 TOT_NET_WRTH_FUNC_AM,
+	   FUNC_CRNCY_CD FUNC_CRNCY_CD,
+       0 NET_MRGN_DEBT_BASE_AM
+      FROM EXP_ASM_ABPS E
+                             
+	  
+      ]]>
+    </Query>
+    <Field name="AccountIdentifier" type="STRING" column="ACCT_INTRL_ID"/>
+    <Field name="SummaryStartDate" type="DATE" column="MNTH_SMRY_START_DT"/>
+    <Field name="MantasAccountMonthlyProfileIdentifier" type="INTEGER" column="ACCT_SMRY_SEQ_ID" derivation="SEQUENCE_ID"/>
+    <Field name="LastProcessingBatch" type="STRING" column="LAST_PRCSNG_BATCH_NM" derivation="PROCESSING_BATCH"/>
+    <Field name="LastUpdateDate" type="DATE" column="LAST_UPDT_DT"/>
+    <Field name="OverdraftNegativeBalanceDayCount" type="INTEGER" column="OVR_DRFT_NEG_BAL_CT" default="0"/>
+    <Field name="SummaryDayCount" type="INTEGER" column="SMRY_DY_CT" default="0"/>
+    <Field name="IAFeesVersusAverageDailyEquityPercentage" type="REAL" column="IM_FEES_VS_AVG_DLY_EQTY_RT" default="0"/>
+    <Field name="CommissionVersusAverageDailyEquityPercentage" type="REAL" column="CMSN_VS_AVG_DLY_EQTY_RT" default="0"/>
+    <Field name="AverageDailyEquity" type="REAL" column="AVG_DLY_NET_WRTH_AM" default="0"/>
+	<Field name="AverageDailyFunctionalEquity" type="REAL" column="AVG_DLY_NET_WRTH_FUNC_AM" default="0"/>
+    <Field name="Non-OptionTurnoverRate" type="REAL" column="NON_OPTN_TRNOVR_RT" default="0"/>
+    <Field name="TotalTurnoverRate" type="REAL" column="TOT_TRNOVR_RT" default="0"/>
+    <Field name="FeeAmount" type="REAL" column="FEE_AM" default="0"/>
+    <Field name="SuppressedCommissionAmount" type="REAL" column="SUPR_CMSN_AM" default="0"/>
+    <Field name="AverageDailyGrossAssets" type="REAL" column="AVG_DLY_GROSS_ASSETS_AM" default="0"/>
+    <Field name="CommissionVersusAverageDailyGrossAssetPercentage" type="REAL" column="CMSN_VS_AVG_DLY_GROSS_ASSET_PT" default="0"/>
+    <Field name="SummaryDayCountforGrossAssets" type="INTEGER" column="GROSS_ASSET_SMRY_DY_CT" default="0"/>
+    <Field name="TotalNetWorth-Base" type="REAL" column="TOT_NET_WRTH_AM" default="0"/>
+	<Field name="TotalNetWorthFunctional-Base" type="REAL" column="TOT_NET_WRTH_FUNC_AM" default="0"/>
+    <Field name="NetMarginDebt-Base" type="REAL" column="NET_MRGN_DEBT_BASE_AM" default="0"/>
+    <Field name="HouseholdIdentifier" type="STRING" column="HH_ACCT_GRP_ID"/>
+    <Field name="PrimaryCustomerIdentifier" type="STRING" column="PRMRY_CUST_INTRL_ID"/>
+	<Field name="FunctionalCurrency" type="STRING"  column="FUNC_CRNCY_CD"/>
+</DataMap>

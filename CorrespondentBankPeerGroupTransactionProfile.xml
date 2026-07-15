@@ -1,0 +1,680 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="CorrespondentBankPeerGroupTransactionProfile" table="CB_PEER_TRXN_SMRY_MNTH" businessKey="CorrespondentBankPeerGroupIdentifier,SummaryStartDate" loadOperation="Stage">
+    <Query>
+      <![CDATA[
+      /*
+      Mapping Name: m_p2203_CBSM_to_CBPTxSM_I
+      Source(s): CLIENT_BANK_SMRY_MNTH,CLIENT_BANK_PEER_GRP
+      Mode: STAGE
+      Target: CB_PEER_TRXN_SMRY_MNTH
+      
+      */
+      
+      
+      SELECT
+      	CBPG.PEER_GRP_INTRL_ID AS CB_PEER_GRP_INTRL_ID,
+      	/* seq id need to be generated at later stage*/
+      	--CBSM.INSTN_SEQ_ID AS CB_PEER_GRP_SMRY_SEQ_ID,
+      	CBSM.MNTH_SMRY_START_DT AS MNTH_SMRY_START_DT,
+      	--MAX(LAST_UPDT_DT) AS LAST_UPDT_DT,
+      	AVG(CASE
+      		  WHEN TOT_DEPST_CT<>0 THEN 
+      		    TOT_DEPST_CT 
+      		  ELSE 
+      		    0
+      		END) AS AVG_TOT_DEPST_CT,
+      	AVG(CASE 
+      		  WHEN TOT_DEPST_AM<>0 THEN 
+      		    TOT_DEPST_AM   
+      		  ELSE 
+      		    0 
+      		END ) AS AVG_TOT_DEPST_AM,
+      	AVG(CASE 
+      		  WHEN TOT_WDRWL_CT<>0 THEN
+           		  TOT_WDRWL_CT  
+      		  ELSE 
+      		    0 
+      		END ) AS AVG_TOT_WDRWL_CT,
+      	AVG(CASE
+      		  WHEN TOT_WDRWL_AM<>0 THEN  
+      		      TOT_WDRWL_AM 
+      		  ELSE 
+      		    0
+      	END ) AS AVG_TOT_WDRWL_AM,
+      	AVG(CASE 
+      		  WHEN JRNL_TRXN_IN_CT<>0 THEN 
+      		    JRNL_TRXN_IN_CT  
+      		  ELSE
+           		0
+      		END ) AS AVG_TOT_FUNDS_JRNL_DEPST_CT,
+      	AVG(CASE 
+      		  WHEN JRNL_TRXN_IN_AM<>0 THEN 
+      		    JRNL_TRXN_IN_AM 
+      		  ELSE 
+      		    0
+      		END ) AS AVG_TOT_FUNDS_JRNL_DEPST_AM,
+      	AVG(CASE 
+      		  WHEN JRNL_TRXN_OUT_CT<>0 THEN 
+      		    JRNL_TRXN_OUT_CT  
+      		  ELSE 
+      		    0 
+      		END ) AS AVG_TOT_FUNDS_JRNL_WDRWL_CT,
+      	AVG(CASE 
+      		  WHEN JRNL_TRXN_OUT_AM<>0 THEN 
+      		    JRNL_TRXN_OUT_AM 
+      		  ELSE 
+      		    0 
+      		END ) AS AVG_TOT_FUNDS_JRNL_WDRWL_AM,
+      	AVG(CASE 
+      		  WHEN CASH_EQUIV_TRXN_IN_CT<>0 THEN 
+      		    CASH_EQUIV_TRXN_IN_CT 
+      		  ELSE 
+      		    0
+      		END ) AS AVG_TOT_CASH_EQUIV_DEPST_CT,
+      	AVG(CASE 
+      		  WHEN CASH_EQUIV_TRXN_IN_AM<>0 THEN 
+      		    CASH_EQUIV_TRXN_IN_AM 
+      		  ELSE 
+      		    0
+      		END ) AS AVG_TOT_CASH_EQUIV_DEPST_AM,
+      	AVG(CASE 
+      		  WHEN CASH_EQUIV_TRXN_OUT_CT<>0 THEN 
+      		    CASH_EQUIV_TRXN_OUT_CT 
+      		  ELSE 
+      		    0
+      		END ) AS AVG_TOT_CASH_EQUIV_WDRWL_CT,
+      	AVG(CASE
+      		  WHEN CASH_EQUIV_TRXN_OUT_AM<>0 THEN 
+      		    CASH_EQUIV_TRXN_OUT_AM 
+      		  ELSE 
+      		    0
+      		END ) AS AVG_TOT_CASH_EQUIV_WDRWL_AM,
+      	AVG(CASE
+      		  WHEN (CHK_TRXN_IN_CT - FRGN_CHK_TRXN_IN_CT<>0) THEN 
+      		    (CHK_TRXN_IN_CT - FRGN_CHK_TRXN_IN_CT) 
+      		  ELSE 
+      		    0
+      		END ) AS AVG_TOT_DOM_CHK_DEPST_CT,
+      	AVG(CASE 
+      		  WHEN (CHK_TRXN_IN_AM - FRGN_CHK_TRXN_IN_AM<>0) THEN
+         		    (CHK_TRXN_IN_AM - FRGN_CHK_TRXN_IN_AM)
+      		  ELSE 
+      		    0 
+      		END) AS AVG_TOT_DOM_CHK_DEPST_AM,
+      	AVG(CASE
+      		  WHEN (CHK_TRXN_OUT_CT - FRGN_CHK_TRXN_OUT_CT<>0) THEN 
+      		    (CHK_TRXN_OUT_CT - FRGN_CHK_TRXN_OUT_CT) 
+      		  ELSE 
+      		    0 
+      		END ) AS AVG_TOT_DOM_CHK_WDRWL_CT,
+      	AVG(CASE
+      		  WHEN (CHK_TRXN_OUT_AM - FRGN_CHK_TRXN_OUT_AM<>0) THEN
+      		    (CHK_TRXN_OUT_AM - FRGN_CHK_TRXN_OUT_AM) 
+      		  ELSE 
+      		    0 
+      		END ) AS AVG_TOT_DOM_CHK_WDRWL_AM,
+      	AVG(CASE 
+      		  WHEN  FRGN_WIRE_TRXN_IN_CT<>0 THEN 
+      		    FRGN_WIRE_TRXN_IN_CT 
+      		  ELSE 
+      		    0
+      		END ) AS AVG_TOT_FRGN_WIRE_DEPST_CT,
+      	AVG(CASE 
+      		  WHEN  FRGN_WIRE_TRXN_IN_AM<>0 THEN
+      		    FRGN_WIRE_TRXN_IN_AM 
+      		  ELSE 
+      		    0 
+      		END ) AS AVG_TOT_FRGN_WIRE_DEPST_AM,
+      	AVG(CASE 
+      		  WHEN  FRGN_WIRE_TRXN_OUT_CT<>0 THEN
+      		    FRGN_WIRE_TRXN_OUT_CT 
+      		  ELSE 
+      		    0 
+      		END) AS AVG_TOT_FRGN_WIRE_WDRWL_CT,
+      	AVG(CASE 
+      		  WHEN  FRGN_WIRE_TRXN_OUT_AM<>0 THEN  
+      		    FRGN_WIRE_TRXN_OUT_AM 
+      		  ELSE 
+      		    0 
+      		END) AS AVG_TOT_FRGN_WIRE_WDRWL_AM,
+      	AVG(CASE 
+      		  WHEN  DOM_WIRE_TRXN_IN_CT<>0 THEN
+          	    DOM_WIRE_TRXN_IN_CT 
+      		  ELSE 
+      		    0
+      		END) AS AVG_TOT_DOM_WIRE_DEPST_CT,
+      	AVG(CASE
+      		  WHEN  DOM_WIRE_TRXN_IN_AM<>0 THEN 
+      		    DOM_WIRE_TRXN_IN_AM 
+      		  ELSE 
+      		    0
+      		END ) AS AVG_TOT_DOM_WIRE_DEPST_AM,
+      	AVG(CASE
+      		  WHEN  DOM_WIRE_TRXN_OUT_CT<>0 THEN 
+      		    DOM_WIRE_TRXN_OUT_CT 
+      		  ELSE 
+      		    0
+      		END ) AS AVG_TOT_DOM_WIRE_WDRWL_CT,
+      	AVG(CASE
+      		  WHEN  DOM_WIRE_TRXN_OUT_AM<>0 THEN 
+      		    DOM_WIRE_TRXN_OUT_AM 
+      		  ELSE 
+      		    0
+      		END) AS AVG_TOT_DOM_WIRE_WDRWL_AM,
+      	AVG(CASE 
+      		  WHEN  EI_TRXN_IN_CT<>0 THEN
+      		    EI_TRXN_IN_CT 
+      		  ELSE 
+      		    0
+      		END ) AS AVG_TOT_EI_DEPST_CT,
+      	AVG(CASE
+      		  WHEN  EI_TRXN_IN_AM<>0 THEN 
+      		    EI_TRXN_IN_AM 
+      		  ELSE 
+      		    0
+       		END ) AS AVG_TOT_EI_DEPST_AM,
+      	AVG(CASE
+      		  WHEN  EI_TRXN_OUT_CT<>0  THEN 
+      		    EI_TRXN_OUT_CT 
+      		  ELSE 
+      		    0 
+       		END ) AS AVG_TOT_EI_WDRWL_CT,
+      	AVG(CASE 
+      		  WHEN  EI_TRXN_OUT_AM<>0 THEN 
+      		    EI_TRXN_OUT_AM 
+      		  ELSE 
+      		    0 
+       		END) AS AVG_TOT_EI_WDRWL_AM,
+      	AVG(CASE
+      		  WHEN  ATM_TRXN_IN_CT<>0 THEN 
+      		    ATM_TRXN_IN_CT 
+      		  ELSE 
+      		    0 
+       		END) AS AVG_TOT_ATM_DEPST_CT,
+      	AVG(CASE
+      		  WHEN  ATM_TRXN_IN_AM<>0 THEN
+      		    ATM_TRXN_IN_AM 
+      		  ELSE 
+      		    0 
+       		END) AS AVG_TOT_ATM_DEPST_AM,
+      	AVG(CASE
+      		  WHEN  ATM_TRXN_OUT_CT<>0 THEN 
+      		    ATM_TRXN_OUT_CT 
+      		  ELSE 
+      		    0 
+       		END) AS AVG_TOT_ATM_WDRWL_CT,
+      	AVG(CASE
+      		  WHEN  ATM_TRXN_OUT_AM<>0 THEN
+      		    ATM_TRXN_OUT_AM 
+      		  ELSE 
+      		    0 
+       		END) AS AVG_TOT_ATM_WDRWL_AM,
+      	AVG(CASE
+      		  WHEN  CASH_TRXN_IN_CT<>0 THEN
+      		    CASH_TRXN_IN_CT 
+      		  ELSE 
+      		    0 
+       		END) AS AVG_TOT_CASH_DEPST_CT,
+      	AVG(CASE
+      		  WHEN  CASH_TRXN_IN_AM<>0 THEN 
+      		    CASH_TRXN_IN_AM 
+      		  ELSE 
+      		    0 
+       		END) AS AVG_TOT_CASH_DEPST_AM,
+      	AVG(CASE 
+      		  WHEN  CASH_TRXN_OUT_CT<>0 THEN
+      		    CASH_TRXN_OUT_CT 
+      		  ELSE 
+      		    0 
+       		END) AS AVG_TOT_CASH_WDRWL_CT,
+      	AVG(CASE
+      		  WHEN  CASH_TRXN_OUT_AM<>0 THEN 
+      		    CASH_TRXN_OUT_AM 
+      		  ELSE 
+      		    0 
+       		END ) AS AVG_TOT_CASH_WDRWL_AM, 
+      	AVG(CASE
+      		  WHEN  THRD_PARTY_WDRWL_CT<>0 THEN 
+      		    THRD_PARTY_WDRWL_CT 
+      		  ELSE 
+      		    0 
+       		END) AS AVG_TOT_THRDPRTY_WDRWL_CT,
+      	AVG(CASE
+      		  WHEN  THRD_PARTY_WDRWL_AM<>0 THEN
+      		    THRD_PARTY_WDRWL_AM 
+      		  ELSE
+      		    0 
+       		END) AS AVG_TOT_THRDPRTY_WDRWL_AM,
+      	AVG(CASE 
+      		  WHEN  THRD_PARTY_CHK_DSBMT_CT<>0 THEN
+      		    THRD_PARTY_CHK_DSBMT_CT 
+      		  ELSE 
+      		    0 
+       		END) AS AVG_TOT_THRDPRTY_CHK_DSBMT_CT,
+      	AVG(CASE 
+      		  WHEN  THRD_PARTY_CHK_DSBMT_AM<>0 THEN
+      		    THRD_PARTY_CHK_DSBMT_AM 
+      		  ELSE 
+      		    0 
+       		END) AS AVG_TOT_THRDPRTY_CHK_DSBMT_AM,
+      	AVG(CASE 
+      		  WHEN  THRD_PARTY_WIRE_IN_CT<>0 THEN
+      		    THRD_PARTY_WIRE_IN_CT 
+      		  ELSE 
+      		    0 
+       		END) AS AVG_TOT_THRDPRTY_WIRE_DEPST_CT,
+      	AVG(CASE 
+      		  WHEN  THRD_PARTY_WIRE_IN_AM<>0 THEN
+      		    THRD_PARTY_WIRE_IN_AM 
+      		  ELSE 
+      		    0 
+       		END) AS AVG_TOT_THRDPRTY_WIRE_DEPST_AM,
+      	AVG(CASE
+      		  WHEN  THRD_PARTY_WIRE_OUT_CT<>0 THEN
+      		    THRD_PARTY_WIRE_OUT_CT 
+      		  ELSE 
+      		    0 
+       		END) AS AVG_TOT_THRDPRTY_WIRE_WDRWL_CT,
+      	AVG(CASE
+      		  WHEN  THRD_PARTY_WIRE_OUT_AM<>0 THEN
+      		    THRD_PARTY_WIRE_OUT_AM 
+      		  ELSE 
+      		    0 
+       		END) AS AVG_TOT_THRDPRTY_WIRE_WDRWL_AM,
+      	AVG(CASE
+      		  WHEN  HRG_WIRE_TRXN_IN_CT<>0 THEN
+      		    HRG_WIRE_TRXN_IN_CT 
+      		  ELSE 
+      		    0 
+       		END) AS AVG_TOT_HRG_WIRE_DEPST_CT,
+      	AVG(CASE
+      		  WHEN  HRG_WIRE_TRXN_IN_AM<>0 THEN 
+      		    HRG_WIRE_TRXN_IN_AM 
+      		  ELSE 
+      		    0 
+       		END) AS AVG_TOT_HRG_WIRE_DEPST_AM,
+      	AVG(CASE
+      		  WHEN  HRG_WIRE_TRXN_OUT_CT<>0 THEN 
+      		    HRG_WIRE_TRXN_OUT_CT 
+      		  ELSE 
+      		    0 
+       		END) AS AVG_TOT_HRG_WIRE_WDRWL_CT,
+      	AVG(CASE
+      		  WHEN  HRG_WIRE_TRXN_OUT_AM<>0 THEN
+      		    HRG_WIRE_TRXN_OUT_AM 
+      		  ELSE 
+      		    0 
+       		END) AS AVG_TOT_HRG_WIRE_WDRWL_AM,
+      	AVG(CASE
+      		  WHEN  HRG_CHK_TRXN_IN_CT<>0 THEN
+      		    HRG_CHK_TRXN_IN_CT 
+      		  ELSE 
+      		    0 
+       		END) AS AVG_TOT_HRG_CHK_DEPST_CT,
+      	AVG(CASE 
+      		  WHEN  HRG_CHK_TRXN_IN_AM<>0 THEN
+      		    HRG_CHK_TRXN_IN_AM 
+      		  ELSE
+      		    0 
+       		END) AS AVG_TOT_HRG_CHK_DEPST_AM,
+      	AVG(CASE
+      		  WHEN  HRG_CHK_TRXN_OUT_CT<>0 THEN
+      		    HRG_CHK_TRXN_OUT_CT 
+      		  ELSE 
+      		    0 
+       		END) AS AVG_TOT_HRG_CHK_WDRWL_CT,
+      	AVG(CASE
+      		  WHEN  HRG_CHK_TRXN_OUT_AM<>0 THEN 
+      		    HRG_CHK_TRXN_OUT_AM 
+      		  ELSE 
+      		    0 
+       		END ) AS AVG_TOT_HRG_CHK_WDRWL_AM,
+      	AVG(CASE 
+      		  WHEN  HRG_CL_TRXN_IN_CT<>0  THEN 
+      		    HRG_CL_TRXN_IN_CT 
+      		  ELSE 
+      		    0 
+       		END ) AS AVG_TOT_HRG_CASH_LTR_DEPST_CT,
+      	AVG(CASE 
+      		  WHEN  HRG_CL_TRXN_IN_AM<>0 THEN 
+      		    HRG_CL_TRXN_IN_AM 
+      		  ELSE 
+      		    0 
+       		END ) AS AVG_TOT_HRG_CASH_LTR_DEPST_AM,
+      	AVG(CASE
+      		  WHEN  HRG_CL_TRXN_OUT_CT<>0 THEN
+      		    HRG_CL_TRXN_OUT_CT 
+      		  ELSE 
+      		    0 
+       		END ) AS AVG_TOT_HRG_CASH_LTR_WDRWL_CT,
+      	AVG(CASE
+      		  WHEN  HRG_CL_TRXN_OUT_AM<>0 THEN
+      		    HRG_CL_TRXN_OUT_AM 
+      		  ELSE 
+      		    0
+       		END ) AS AVG_TOT_HRG_CASH_LTR_WDRWL_AM,
+      	AVG(CASE 
+      		  WHEN  FRGN_CHK_TRXN_IN_CT<>0 THEN
+      		    FRGN_CHK_TRXN_IN_CT 
+      		  ELSE 
+      		    0 
+       		END ) AS AVG_TOT_FRGN_CHK_DEPST_CT,
+      	AVG(CASE 
+      		  WHEN  FRGN_CHK_TRXN_IN_AM<>0 THEN
+      		    FRGN_CHK_TRXN_IN_AM 
+      		  ELSE 
+      		    0 
+       		END ) AS AVG_TOT_FRGN_CHK_DEPST_AM,
+      	AVG(CASE
+      		  WHEN  FRGN_CHK_TRXN_OUT_CT<>0 THEN 
+      		    FRGN_CHK_TRXN_OUT_CT  
+      		  ELSE 
+      		    0 
+       		END ) AS AVG_TOT_FRGN_CHK_WDRWL_CT,
+      	AVG(CASE
+      		  WHEN  FRGN_CHK_TRXN_OUT_AM<>0 THEN
+      		    FRGN_CHK_TRXN_OUT_AM
+      		  ELSE 
+      		    0 
+       		END ) AS AVG_TOT_FRGN_CHK_WDRWL_AM,
+      	-- MAX(CBSM.LAST_PRCSNG_BATCH_NM) AS LAST_PRCSNG_BATCH_NM,
+      	COUNT(1) AS PEER_GRP_CB_CT,
+      	STDDEV(TOT_WDRWL_AM) AS CB_PEER_GRP_WDRWL_STD_DEV,
+      	STDDEV(TOT_DEPST_AM) AS CB_PEER_GRP_DEPST_STD_DEV, 
+      	AVG(CASE
+      		  WHEN (DOM_WIRE_TRXN_IN_AM + FRGN_WIRE_TRXN_IN_AM<>0) THEN
+      		    (DOM_WIRE_TRXN_IN_AM + FRGN_WIRE_TRXN_IN_AM) 
+      		  ELSE
+      		    0 
+       		END ) AS AVG_TOT_WIRE_DEPST_AM,--
+      	AVG(CASE
+      		  WHEN (DOM_WIRE_TRXN_IN_CT + FRGN_WIRE_TRXN_IN_CT<>0)  THEN
+      		    (DOM_WIRE_TRXN_IN_CT + FRGN_WIRE_TRXN_IN_CT) 
+      		  ELSE 
+      		    0 
+       		END  ) AS AVG_TOT_WIRE_DEPST_CT,
+      	AVG(CASE
+      		  WHEN (DOM_WIRE_TRXN_OUT_AM + FRGN_WIRE_TRXN_OUT_AM<>0)  THEN
+      		    (DOM_WIRE_TRXN_OUT_AM + FRGN_WIRE_TRXN_OUT_AM) 
+      		  ELSE 
+      		    0 
+       		END  ) AS AVG_TOT_WIRE_WDRWL_AM,
+      	AVG(CASE
+      		  WHEN (DOM_WIRE_TRXN_OUT_CT + FRGN_WIRE_TRXN_OUT_CT<>0)  THEN 
+      		    (DOM_WIRE_TRXN_OUT_CT + FRGN_WIRE_TRXN_OUT_CT)  
+      		  ELSE 
+      		    0 
+       		END  ) AS AVG_TOT_WIRE_WDRWL_CT,
+      	AVG(CASE
+      		  WHEN (CHK_TRXN_IN_AM+CASH_EQUIV_TRXN_IN_AM<>0)  THEN
+      		    (CHK_TRXN_IN_AM+CASH_EQUIV_TRXN_IN_AM) 
+      		  ELSE
+      		    0 
+       		END  ) AS AVG_TOT_CHK_MI_DEPST_AM,
+        
+          AVG(CASE
+      		  WHEN (CHK_TRXN_IN_CT+CASH_EQUIV_TRXN_IN_CT<>0) THEN 
+      		    (CHK_TRXN_IN_CT+CASH_EQUIV_TRXN_IN_CT) 
+      		  ELSE
+      		    0 
+      		END  ) AS AVG_TOT_CHK_MI_DEPST_CT,
+      	AVG(CASE
+      		  WHEN (CHK_TRXN_OUT_AM+CASH_EQUIV_TRXN_OUT_AM<>0) THEN
+      		    (CHK_TRXN_OUT_AM+CASH_EQUIV_TRXN_OUT_AM) 
+      		  ELSE 
+      		    0 
+       		END  ) AS AVG_TOT_CHK_MI_WDRWL_AM,
+      	AVG(CASE
+      		  WHEN (CHK_TRXN_OUT_CT+CASH_EQUIV_TRXN_OUT_CT<>0) THEN  
+      		    (CHK_TRXN_OUT_CT+CASH_EQUIV_TRXN_OUT_CT) 
+      		  ELSE 
+      		    0 
+       		END  ) AS AVG_TOT_CHK_MI_WDRWL_CT,
+/* RDC Columns */
+			AVG(CASE
+                   WHEN RDC_ALL_IN_AM > 0 THEN
+                    RDC_ALL_IN_AM
+                   ELSE
+                    0
+                 END) AS AVG_TOT_RDC_ALL_IN_AM,
+			AVG(CASE
+                   WHEN RDC_ALL_IN_CT > 0 THEN
+                    RDC_ALL_IN_CT
+                   ELSE
+                    0
+                 END) AS AVG_TOT_RDC_ALL_IN_CT,
+			AVG(CASE
+                   WHEN RDC_MOBILE_IN_AM > 0 THEN
+                    RDC_MOBILE_IN_AM
+                   ELSE
+                    0
+                 END) AS AVG_TOT_RDC_MOBILE_IN_AM,
+			AVG(CASE
+                   WHEN RDC_MOBILE_IN_CT > 0 THEN
+                    RDC_MOBILE_IN_CT
+                   ELSE
+                    0
+                 END) AS AVG_TOT_RDC_MOBILE_IN_CT,
+			AVG(CASE
+                   WHEN RDC_PC_IN_AM > 0 THEN
+                    RDC_PC_IN_AM
+                   ELSE
+                    0
+                 END) AS AVG_TOT_RDC_PC_IN_AM,
+			AVG(CASE
+                   WHEN RDC_PC_IN_CT > 0 THEN
+                    RDC_PC_IN_CT
+                   ELSE
+                    0
+                 END) AS AVG_TOT_RDC_PC_IN_CT,
+			AVG(CASE
+                   WHEN RDC_TERMINAL_IN_AM > 0 THEN
+                    RDC_TERMINAL_IN_AM
+                   ELSE
+                    0
+                 END) AS AVG_TOT_RDC_TERMINAL_IN_AM,
+			AVG(CASE
+                   WHEN RDC_TERMINAL_IN_CT > 0 THEN
+                    RDC_TERMINAL_IN_CT
+                   ELSE
+                    0
+                 END) AS AVG_TOT_RDC_TERMINAL_IN_CT,
+			AVG(CASE
+                   WHEN RDC_MERCHANT_IN_AM > 0 THEN
+                    RDC_MERCHANT_IN_AM
+                   ELSE
+                    0
+                 END) AS AVG_TOT_RDC_MERCHANT_IN_AM,
+			AVG(CASE
+                   WHEN RDC_MERCHANT_IN_CT > 0 THEN
+                    RDC_MERCHANT_IN_CT
+                   ELSE
+                    0
+                 END) AS AVG_TOT_RDC_MERCHANT_IN_CT,
+			AVG(CASE
+                   WHEN RDC_LOCK_BOX_IN_AM > 0 THEN
+                    RDC_LOCK_BOX_IN_AM
+                   ELSE
+                    0
+                 END) AS AVG_TOT_RDC_LOCK_BOX_IN_AM,
+			AVG(CASE
+                   WHEN RDC_LOCK_BOX_IN_CT > 0 THEN
+                    RDC_LOCK_BOX_IN_CT
+                   ELSE
+                    0
+                 END) AS AVG_TOT_RDC_LOCK_BOX_IN_CT,
+			AVG(CASE
+                   WHEN RDC_REDEPOSIT_IN_AM > 0 THEN
+                    RDC_REDEPOSIT_IN_AM
+                   ELSE
+                    0
+                 END) AS AVG_TOT_RDC_REDEPOSIT_IN_AM,
+			AVG(CASE
+                   WHEN RDC_REDEPOSIT_IN_CT > 0 THEN
+                    RDC_REDEPOSIT_IN_CT
+                   ELSE
+                    0
+                 END) AS AVG_TOT_RDC_REDEPOSIT_IN_CT,
+			AVG(CASE
+                   WHEN RDC_KLIK_IN_AM > 0 THEN
+                    RDC_KLIK_IN_AM
+                   ELSE
+                    0
+                 END) AS AVG_TOT_RDC_KLIK_IN_AM,
+			AVG(CASE
+                   WHEN RDC_KLIK_IN_CT > 0 THEN
+                    RDC_KLIK_IN_CT
+                   ELSE
+                    0
+                 END) AS AVG_TOT_RDC_KLIK_IN_CT,
+			AVG(CASE
+                   WHEN RDC_CLIENT_IN_AM > 0 THEN
+                    RDC_CLIENT_IN_AM
+                   ELSE
+                    0
+                 END) AS AVG_TOT_RDC_CLIENT_IN_AM,
+			AVG(CASE
+                   WHEN RDC_CLIENT_IN_CT > 0 THEN
+                    RDC_CLIENT_IN_CT
+                   ELSE
+                    0
+                 END) AS AVG_TOT_RDC_CLIENT_IN_CT,
+			AVG(CASE
+                   WHEN RDC_VENDOR_IN_AM > 0 THEN
+                    RDC_VENDOR_IN_AM
+                   ELSE
+                    0
+                 END) AS AVG_TOT_RDC_VENDOR_IN_AM,
+			AVG(CASE
+                   WHEN RDC_VENDOR_IN_CT > 0 THEN
+                    RDC_VENDOR_IN_CT
+                   ELSE
+                    0
+                 END) AS AVG_TOT_RDC_VENDOR_IN_CT,
+			AVG(CASE
+                   WHEN RDC_OTHER_IN_AM > 0 THEN
+                    RDC_OTHER_IN_AM
+                   ELSE
+                    0
+                 END) AS AVG_TOT_RDC_OTHER_IN_AM,
+			AVG(CASE
+                   WHEN RDC_OTHER_IN_CT > 0 THEN
+                    RDC_OTHER_IN_CT
+                   ELSE
+                    0
+                 END) AS AVG_TOT_RDC_OTHER_IN_CT
+      FROM
+      	--Client Bank Summary Month
+      	CLIENT_BANK_SMRY_MNTH CBSM   --$$PartitionName
+      	-- Client Bank Peer Group
+      	JOIN CLIENT_BANK_PEER_GRP CBPG ON
+      	CBSM.INSTN_SEQ_ID = CBPG.INSTN_SEQ_ID
+      	--Processing Batch Control
+      	JOIN KDD_PRCSNG_BATCH_CONTROL KPBC ON
+      	--on CBPG.DATA_DUMP_DT = KPBC.DATA_DUMP_DT
+      	--and KPBC.EOD_PRCSNG_BATCH_FL = 'Y'
+          KPBC.EOD_PRCSNG_BATCH_FL = 'Y' --$$PeerGrpIntrlIdRange
+      GROUP BY
+      	PEER_GRP_INTRL_ID,
+      	MNTH_SMRY_START_DT
+      ]]>
+    </Query>
+    <Field name="MantasCorrespondentBankPeerGroupMonthlyTransactionProfileIdentifier" type="INTEGER" column="CB_PEER_GRP_SMRY_SEQ_ID" default="0" derivation="SEQUENCE_ID"/>
+    <Field name="CorrespondentBankPeerGroupIdentifier" type="STRING" column="CB_PEER_GRP_INTRL_ID"/>
+    <Field name="SummaryStartDate" type="DATE" column="MNTH_SMRY_START_DT"/>
+    <Field name="AverageATMDepositAmount" type="REAL" column="AVG_TOT_ATM_DEPST_AM" default="0"/>
+    <Field name="AverageATMDepositCount" type="INTEGER" column="AVG_TOT_ATM_DEPST_CT" default="0"/>
+    <Field name="AverageCashDepositAmount" type="REAL" column="AVG_TOT_CASH_DEPST_AM" default="0"/>
+    <Field name="AverageCashDepositCount" type="INTEGER" column="AVG_TOT_CASH_DEPST_CT" default="0"/>
+    <Field name="AverageCashEquivalentDepositAmount" type="REAL" column="AVG_TOT_CASH_EQUIV_DEPST_AM" default="0"/>
+    <Field name="AverageCashEquivalentDepositCount" type="INTEGER" column="AVG_TOT_CASH_EQUIV_DEPST_CT" default="0"/>
+    <Field name="AverageDomesticCheckDepositAmount" type="REAL" column="AVG_TOT_DOM_CHK_DEPST_AM" default="0"/>
+    <Field name="AverageDomesticCheckDepositCount" type="INTEGER" column="AVG_TOT_DOM_CHK_DEPST_CT" default="0"/>
+    <Field name="AverageElectronicInternetDepositAmount" type="REAL" column="AVG_TOT_EI_DEPST_AM" default="0"/>
+    <Field name="AverageElectronicInternetDepositCount" type="INTEGER" column="AVG_TOT_EI_DEPST_CT" default="0"/>
+    <Field name="AverageForeignCheckDepositAmount" type="REAL" column="AVG_TOT_FRGN_CHK_DEPST_AM" default="0"/>
+    <Field name="AverageForeignCheckDepositCount" type="INTEGER" column="AVG_TOT_FRGN_CHK_DEPST_CT" default="0"/>
+    <Field name="AverageForeignWireDepositAmount" type="REAL" column="AVG_TOT_FRGN_WIRE_DEPST_AM" default="0"/>
+    <Field name="AverageForeignWireDepositCount" type="INTEGER" column="AVG_TOT_FRGN_WIRE_DEPST_CT" default="0"/>
+    <Field name="AverageHighRiskCashLetterDepositAmount" type="REAL" column="AVG_TOT_HRG_CASH_LTR_DEPST_AM" default="0"/>
+    <Field name="AverageHighRiskCashLetterDepositCount" type="INTEGER" column="AVG_TOT_HRG_CASH_LTR_DEPST_CT" default="0"/>
+    <Field name="AverageHighRiskCheckDepositAmount" type="REAL" column="AVG_TOT_HRG_CHK_DEPST_AM" default="0"/>
+    <Field name="AverageHighRiskCheckDepositCount" type="INTEGER" column="AVG_TOT_HRG_CHK_DEPST_CT" default="0"/>
+    <Field name="AverageHighRiskWireDepositAmount" type="REAL" column="AVG_TOT_HRG_WIRE_DEPST_AM" default="0"/>
+    <Field name="AverageHighRiskWireDepositCount" type="INTEGER" column="AVG_TOT_HRG_WIRE_DEPST_CT" default="0"/>
+    <Field name="AverageJournalDepositAmount" type="REAL" column="AVG_TOT_FUNDS_JRNL_DEPST_AM" default="0"/>
+    <Field name="AverageJournalDepositCount" type="INTEGER" column="AVG_TOT_FUNDS_JRNL_DEPST_CT" default="0"/>
+    <Field name="AverageThird-PartyWireDepositAmount" type="REAL" column="AVG_TOT_THRDPRTY_WIRE_DEPST_AM" default="0"/>
+    <Field name="AverageThird-PartyWireDepositCount" type="INTEGER" column="AVG_TOT_THRDPRTY_WIRE_DEPST_CT" default="0"/>
+    <Field name="AverageATMWithdrawalAmount" type="REAL" column="AVG_TOT_ATM_WDRWL_AM" default="0"/>
+    <Field name="AverageATMWithdrawalCount" type="INTEGER" column="AVG_TOT_ATM_WDRWL_CT" default="0"/>
+    <Field name="AverageCashWithdrawalAmount" type="REAL" column="AVG_TOT_CASH_WDRWL_AM" default="0"/>
+    <Field name="AverageCashWithdrawalCount" type="INTEGER" column="AVG_TOT_CASH_WDRWL_CT" default="0"/>
+    <Field name="AverageCashEquivalentWithdrawalAmount" type="REAL" column="AVG_TOT_CASH_EQUIV_WDRWL_AM" default="0"/>
+    <Field name="AverageCashEquivalentWithdrawalCount" type="INTEGER" column="AVG_TOT_CASH_EQUIV_WDRWL_CT" default="0"/>
+    <Field name="AverageDomesticCheckWithdrawalAmount" type="REAL" column="AVG_TOT_DOM_CHK_WDRWL_AM" default="0"/>
+    <Field name="AverageDomesticCheckWithdrawalCount" type="INTEGER" column="AVG_TOT_DOM_CHK_WDRWL_CT" default="0"/>
+    <Field name="AverageDomesticWireWithdrawalAmount" type="REAL" column="AVG_TOT_DOM_WIRE_WDRWL_AM" default="0"/>
+    <Field name="AverageDomesticWireWithdrawalCount" type="INTEGER" column="AVG_TOT_DOM_WIRE_WDRWL_CT" default="0"/>
+    <Field name="AverageElectronicInternetWithdrawalAmount" type="REAL" column="AVG_TOT_EI_WDRWL_AM" default="0"/>
+    <Field name="AverageElectronicInternetWithdrawalCount" type="INTEGER" column="AVG_TOT_EI_WDRWL_CT" default="0"/>
+    <Field name="AverageForeignCheckWithdrawalAmount" type="REAL" column="AVG_TOT_FRGN_CHK_WDRWL_AM" default="0"/>
+    <Field name="AverageForeignCheckWithdrawalCount" type="INTEGER" column="AVG_TOT_FRGN_CHK_WDRWL_CT" default="0"/>
+    <Field name="AverageForeignWireWithdrawalAmount" type="REAL" column="AVG_TOT_FRGN_WIRE_WDRWL_AM" default="0"/>
+    <Field name="AverageForeignWireWithdrawalCount" type="INTEGER" column="AVG_TOT_FRGN_WIRE_WDRWL_CT" default="0"/>
+    <Field name="AverageHighRiskCashLetterWithdrawalAmount" type="REAL" column="AVG_TOT_HRG_CASH_LTR_WDRWL_AM" default="0"/>
+    <Field name="AverageHighRiskCashLetterWithdrawalCount" type="INTEGER" column="AVG_TOT_HRG_CASH_LTR_WDRWL_CT" default="0"/>
+    <Field name="AverageHighRiskCheckWithdrawalAmount" type="REAL" column="AVG_TOT_HRG_CHK_WDRWL_AM" default="0"/>
+    <Field name="AverageHighRiskCheckWithdrawalCount" type="INTEGER" column="AVG_TOT_HRG_CHK_WDRWL_CT" default="0"/>
+    <Field name="AverageOutgoingHighRiskWireAmount" type="REAL" column="AVG_TOT_HRG_WIRE_WDRWL_AM" default="0"/>
+    <Field name="AverageOutgoingHighRiskWireCount" type="INTEGER" column="AVG_TOT_HRG_WIRE_WDRWL_CT" default="0"/>
+    <Field name="AverageJournalWithdrawalAmount" type="REAL" column="AVG_TOT_FUNDS_JRNL_WDRWL_AM" default="0"/>
+    <Field name="AverageJournalWithdrawalCount" type="INTEGER" column="AVG_TOT_FUNDS_JRNL_WDRWL_CT" default="0"/>
+    <Field name="AverageThird-PartyWireWithdrawalAmount" type="REAL" column="AVG_TOT_THRDPRTY_WIRE_WDRWL_AM" default="0"/>
+    <Field name="AverageThird-PartyWireWithdrawalCount" type="INTEGER" column="AVG_TOT_THRDPRTY_WIRE_WDRWL_CT" default="0"/>
+    <Field name="AverageThirdPartyCheckWithdrawalAmount" type="REAL" column="AVG_TOT_THRDPRTY_CHK_DSBMT_AM" default="0"/>
+    <Field name="AverageThirdPartyCheckWithdrawalCount" type="INTEGER" column="AVG_TOT_THRDPRTY_CHK_DSBMT_CT" default="0"/>
+    <Field name="AverageThirdPartyWithdrawalAmount" type="REAL" column="AVG_TOT_THRDPRTY_WDRWL_AM" default="0"/>
+    <Field name="AverageThirdPartyWithdrawalCount" type="INTEGER" column="AVG_TOT_THRDPRTY_WDRWL_CT" default="0"/>
+    <Field name="AverageTotalDepositAmount" type="REAL" column="AVG_TOT_DEPST_AM" default="0"/>
+    <Field name="AverageTotalDepositCount" type="INTEGER" column="AVG_TOT_DEPST_CT" default="0"/>
+    <Field name="AverageTotalWithdrawalAmount" type="REAL" column="AVG_TOT_WDRWL_AM" default="0"/>
+    <Field name="AverageTotalWithdrawalCount" type="INTEGER" column="AVG_TOT_WDRWL_CT" default="0"/>
+    <Field name="CorrespondentBankCount" type="INTEGER" column="PEER_GRP_CB_CT" default="0"/>
+    <Field name="DepositAmountStandardDeviation" type="REAL" column="CB_PEER_GRP_DEPST_STD_DEV" default="0"/>
+    <Field name="WithdrawalAmountStandardDeviation" type="REAL" column="CB_PEER_GRP_WDRWL_STD_DEV" default="0"/>
+    <Field name="LastProcessingBatch" type="STRING" column="LAST_PRCSNG_BATCH_NM" default="0" derivation="PROCESSING_BATCH"/>
+    <Field name="LastUpdateDate" type="DATE" column="LAST_UPDT_DT" default="0" derivation="PROCESSING_DATE"/>
+    <Field name="AverageTotalWireDepositAmount" type="REAL" column="AVG_TOT_WIRE_DEPST_AM" default="0"/>
+    <Field name="AverageTotalWireDepositCount" type="INTEGER" column="AVG_TOT_WIRE_DEPST_CT" default="0"/>
+    <Field name="AverageTotalWireWithdrwalAmount" type="REAL" column="AVG_TOT_WIRE_WDRWL_AM" default="0"/>
+    <Field name="AverageTotalWireWithdrawalCount" type="INTEGER" column="AVG_TOT_WIRE_WDRWL_CT" default="0"/>
+    <Field name="AverageCheckMIDepositAmount" type="REAL" column="AVG_TOT_CHK_MI_DEPST_AM" default="0"/>
+    <Field name="AverageCheckMIDepositCount" type="INTEGER" column="AVG_TOT_CHK_MI_DEPST_CT" default="0"/>
+    <Field name="AverageCheckMIWithdrawalAmount" type="REAL" column="AVG_TOT_CHK_MI_WDRWL_AM" default="0"/>
+    <Field name="AverageCheckMIWitdrawalCount" type="INTEGER" column="AVG_TOT_CHK_MI_WDRWL_CT" default="0"/>
+    <Field name="AverageDomesticWireDepositCount" type="REAL" column="AVG_TOT_DOM_WIRE_DEPST_CT" default="0"/>
+    <Field name="AverageDomesticWireDepositAmount" type="REAL" column="AVG_TOT_DOM_WIRE_DEPST_AM" default="0"/>
+    <Field name="AverageTotalCheckDepositsviaRDCAmount" type="REAL" column="AVG_TOT_RDC_ALL_IN_AM" default="0"/>
+    <Field name="AverageTotalCheckDepositsviaRDCCount" type="INTEGER" column="AVG_TOT_RDC_ALL_IN_CT" default="0"/>
+    <Field name="AverageTotalIncomingCheckviaRDCMobileAmount" type="REAL" column="AVG_TOT_RDC_MOBILE_IN_AM" default="0"/>
+    <Field name="AverageTotalIncomingCheckviaRDCMobileCount" type="INTEGER" column="AVG_TOT_RDC_MOBILE_IN_CT" default="0"/>
+    <Field name="AverageTotalIncomingCheckviaRDCPCAmount" type="REAL" column="AVG_TOT_RDC_PC_IN_AM" default="0"/>
+    <Field name="AverageTotalIncomingCheckviaRDCPCCount" type="INTEGER" column="AVG_TOT_RDC_PC_IN_CT" default="0"/>
+    <Field name="AverageTotalIncomingCheckviaRDCTerminalAmount" type="REAL" column="AVG_TOT_RDC_TERMINAL_IN_AM" default="0"/>
+    <Field name="AverageTotalIncomingCheckviaRDCTerminalCount" type="INTEGER" column="AVG_TOT_RDC_TERMINAL_IN_CT" default="0"/>
+    <Field name="AverageTotalIncomingCheckviaRDCMerchantAmount" type="REAL" column="AVG_TOT_RDC_MERCHANT_IN_AM" default="0"/>
+    <Field name="AverageTotalIncomingCheckviaRDCMerchantCount" type="INTEGER" column="AVG_TOT_RDC_MERCHANT_IN_CT" default="0"/>
+    <Field name="AverageTotalIncomingCheckviaRDCLockBoxAmount" type="REAL" column="AVG_TOT_RDC_LOCK_BOX_IN_AM" default="0"/>
+    <Field name="AverageTotalIncomingCheckviaRDCLockBoxCount" type="INTEGER" column="AVG_TOT_RDC_LOCK_BOX_IN_CT" default="0"/>
+    <Field name="AverageTotalIncomingCheckviaRDCRedepositAmount" type="REAL" column="AVG_TOT_RDC_REDEPOSIT_IN_AM" default="0"/>
+    <Field name="AverageTotalIncomingCheckviaRDCRedepositCount" type="INTEGER" column="AVG_TOT_RDC_REDEPOSIT_IN_CT" default="0"/>
+    <Field name="AverageTotalIncomingCheckviaRDCKLIKAmount" type="REAL" column="AVG_TOT_RDC_KLIK_IN_AM" default="0"/>
+    <Field name="AverageTotalIncomingCheckviaRDCKLIKCount" type="INTEGER" column="AVG_TOT_RDC_KLIK_IN_CT" default="0"/>
+    <Field name="AverageTotalIncomingCheckviaRDCClientAmount" type="REAL" column="AVG_TOT_RDC_CLIENT_IN_AM" default="0"/>
+    <Field name="AverageTotalIncomingCheckviaRDCClientCount" type="INTEGER" column="AVG_TOT_RDC_CLIENT_IN_CT" default="0"/>
+    <Field name="AverageTotalIncomingCheckviaRDCVendorAmount" type="REAL" column="AVG_TOT_RDC_VENDOR_IN_AM" default="0"/>
+    <Field name="AverageTotalIncomingCheckviaRDCVendorCount" type="INTEGER" column="AVG_TOT_RDC_VENDOR_IN_CT" default="0"/>
+    <Field name="AverageTotalIncomingCheckviaRDCOtherAmount" type="REAL" column="AVG_TOT_RDC_OTHER_IN_AM" default="0"/>
+    <Field name="AverageTotalIncomingCheckviaRDCOtherCount" type="INTEGER" column="AVG_TOT_RDC_OTHER_IN_CT" default="0"/>
+</DataMap>

@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="CorrespondentBankToPeerGroup" table="CLIENT_BANK_PEER_GRP"  businessKey="MantasCorrespondentBankIdentifier,PeerGroupIdentifier" loadOperation="Stage">
+    <Query>
+      <![CDATA[
+   	SELECT 
+		DISTINCT 
+     		B.INSTN_SEQ_ID AS INSTN_SEQ_ID, 
+		A.PEER_GRP_INTRL_ID AS PEER_GRP_INTRL_ID
+	FROM 
+		ACCT_ID_INSTN_ID_MAP B,
+		ACCT_PEER_GRP A
+	WHERE
+		B.ACCT_INTRL_ID = A.ACCT_INTRL_ID
+		AND B.INSTN_SEQ_ID IS NOT NULL
+      ]]>
+
+    </Query>
+    <Field name="MantasCorrespondentBanktoPeerGroupIdentifier" type="INTEGER" column="CB_PEER_GRP_SEQ_ID" derivation="SEQUENCE_ID"/>
+    <Field name="MantasCorrespondentBankIdentifier" type="INTEGER" column="INSTN_SEQ_ID"/>
+    <Field name="PeerGroupIdentifier" type="STRING" column="PEER_GRP_INTRL_ID"/>
+    <Field name="ProcessingBatch" type="STRING" column="PRCSNG_BATCH_NM" derivation="PROCESSING_BATCH"/>
+    <Field name="SubmissionDate" type="DATE" column="DATA_DUMP_DT" derivation="PROCESSING_DATE"/>
+</DataMap>

@@ -1,0 +1,196 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="AccountManagementStage" table="ACCT_MGMT_STAGE" businessKey="MantasAccountManagementIdentifier" loadOperation="Stage">
+    <Query>
+      <![CDATA[
+      /*
+      */
+      
+      WITH SERVICE_TEAM_QUERY  AS (
+          SELECT 
+      		EMP_INTRL_ID AS EMP_INTRL_ID, 
+      		ACCT_INTRL_ID AS ACCT_INTRL_ID ,
+      		'REP' AS ACCT_MGMT_ROLE_CD,
+      		'SRVC TEAM' AS RLSHP_SRC_CD
+          FROM 
+      		ACCT,
+      		ACCT_SRVC_TEAM_MEMBER SRVC 
+          WHERE 
+      		ACCT.SRVC_TEAM_INTRL_ID = SRVC.SRVC_TEAM_INTRL_ID 
+          AND
+      		SRVC.EMP_INTRL_ID IS NOT NULL),
+      
+          INVESTMENT_ADVISOR_QUERY AS (
+          SELECT 
+      		EMP_INTRL_ID AS EMP_INTRL_ID,
+      		ACCT_INTRL_ID AS ACCT_INTRL_ID ,
+      		'FA' AS ACCT_MGMT_ROLE_CD,
+      		'MANGD ACCT' AS RLSHP_SRC_CD
+          FROM 
+      		MANGD_ACCT, NVSMT_MGR 
+          WHERE 
+      		MANGD_ACCT.NVSMT_MGR_INTRL_ID = NVSMT_MGR.NVSMT_MGR_INTRL_ID 
+          AND 
+      		NVSMT_MGR.EMP_INTRL_ID IS NOT NULL),
+      
+          EMPLOYEE_TO_ACCOUNT_QUERY AS (
+          SELECT
+      		DISTINCT EMP_INTRL_ID AS EMP_INTRL_ID, 
+      		ACCT_INTRL_ID AS ACCT_INTRL_ID, 
+      		EMP_ACCT_ROLE_CD  AS ACCT_MGMT_ROLE_CD,
+      		'EMP ACCT' AS RLSHP_SRC_CD
+          FROM EMP_ACCT),
+          
+          PORTFOLIO_MANAGER_QUERY AS(
+          SELECT
+      		PRTFLO_MGR_INTRL_ID AS EMP_INTRL_ID,
+      		ACCT_INTRL_ID AS ACCT_INTRL_ID,
+      		'PM' AS ACCT_MGMT_ROLE_CD,
+      		'PM' AS RLSHP_SRC_CD
+          FROM 
+      		ACCT
+          WHERE 
+      		PRTFLO_MGR_INTRL_ID IS NOT NULL),
+      
+          --// QUERY TO FETCH ACCOUNT GROUP MEMBER DATA.
+          ACCOUNT_GROUP_MEMBER_QUERY AS(
+          SELECT 
+      		RLTD_ACCT_INTRL_ID, 
+              CLNT_RLSHP_MGR1_INTRL_ID, 
+      	    CLNT_RLSHP_MGR1_TYPE_CD, 
+              CLNT_RLSHP_MGR2_INTRL_ID,
+      	    CLNT_RLSHP_MGR2_TYPE_CD 
+          FROM
+      		ACCT_GRP,
+      		ACCT_RLSHP 
+          WHERE 
+      		ACCT_GRP.ACCT_GRP_ID = ACCT_RLSHP.ACCT_GRP_ID),
+      		
+       ACCOUNT_UNION AS (
+      	(SELECT
+      		CLNT_RLSHP_MGR1_INTRL_ID AS EMP_INTRL_ID,
+      		RLTD_ACCT_INTRL_ID AS ACCT_INTRL_ID,
+      		CLNT_RLSHP_MGR1_TYPE_CD AS ACCT_MGMT_ROLE_CD,
+      		'ACCT GRP' AS RLSHP_SRC_CD
+      	FROM
+      		ACCOUNT_GROUP_MEMBER_QUERY
+      	WHERE 
+      		CLNT_RLSHP_MGR1_INTRL_ID IS NOT NULL
+      	AND 
+      		CLNT_RLSHP_MGR1_TYPE_CD IS NOT NULL)
+      		
+      	UNION ALL
+      	
+      	(SELECT
+      		CLNT_RLSHP_MGR2_INTRL_ID AS EMP_INTRL_ID,
+      		RLTD_ACCT_INTRL_ID AS ACCT_INTRL_ID,
+      		CLNT_RLSHP_MGR2_TYPE_CD AS ACCT_MGMT_ROLE_CD,
+      		'ACCT GRP' AS RLSHP_SRC_CD
+      	FROM
+      		ACCOUNT_GROUP_MEMBER_QUERY
+      	WHERE
+      		CLNT_RLSHP_MGR2_INTRL_ID IS NOT NULL
+      	AND
+      	CLNT_RLSHP_MGR2_TYPE_CD IS NOT NULL ) ),
+      	
+          HOUSEHOLD_QUERY AS (
+          SELECT 
+      		ACCT_INTRL_ID, 
+              CLNT_RLSHP_MGR1_INTRL_ID, 
+      	    CLNT_RLSHP_MGR1_TYPE_CD, 
+              CLNT_RLSHP_MGR2_INTRL_ID, 
+      	    CLNT_RLSHP_MGR2_TYPE_CD 
+          FROM
+      		ACCT_GRP,
+      		ACCT 
+          WHERE ACCT_GRP.ACCT_GRP_ID = ACCT.HH_ACCT_GRP_ID),
+      	
+      	HOUSEHOLDQUERY_UNION AS (
+      	(SELECT
+      		CLNT_RLSHP_MGR1_INTRL_ID AS EMP_INTRL_ID,
+      		ACCT_INTRL_ID,
+      		CLNT_RLSHP_MGR1_TYPE_CD AS ACCT_MGMT_ROLE_CD,
+      		'ACCT HH' AS RLSHP_SRC_CD
+      	FROM
+      		HOUSEHOLD_QUERY
+      	WHERE
+      		CLNT_RLSHP_MGR1_INTRL_ID IS NOT NULL
+      	AND
+      		CLNT_RLSHP_MGR1_TYPE_CD IS NOT NULL)
+      	UNION ALL
+      	
+      	(SELECT
+      		CLNT_RLSHP_MGR2_INTRL_ID AS EMP_INTRL_ID,
+      		ACCT_INTRL_ID,
+      		CLNT_RLSHP_MGR2_TYPE_CD AS ACCT_MGMT_ROLE_CD,
+      		'ACCT HH' AS RLSHP_SRC_CD
+      	FROM
+      		HOUSEHOLD_QUERY
+      	WHERE
+      		CLNT_RLSHP_MGR2_INTRL_ID IS NOT NULL
+      	AND 
+      	CLNT_RLSHP_MGR2_TYPE_CD IS NOT NULL) )
+      	
+      	( (SELECT 
+      		EMP_INTRL_ID,
+      		ACCT_INTRL_ID,
+      		ACCT_MGMT_ROLE_CD,
+      		RLSHP_SRC_CD
+      	FROM
+      		SERVICE_TEAM_QUERY)
+      		
+      	UNION ALL
+      	
+      	(SELECT 
+      		EMP_INTRL_ID,
+      		ACCT_INTRL_ID,
+      		ACCT_MGMT_ROLE_CD,
+      		RLSHP_SRC_CD
+      	FROM
+      		INVESTMENT_ADVISOR_QUERY)
+      		
+      	
+      	UNION ALL
+      	
+      		(SELECT 
+      		EMP_INTRL_ID,
+      		ACCT_INTRL_ID,
+      		ACCT_MGMT_ROLE_CD,
+      		RLSHP_SRC_CD
+      	FROM
+      		EMPLOYEE_TO_ACCOUNT_QUERY)
+      		
+      	UNION ALL
+      		(SELECT 
+      		EMP_INTRL_ID,
+      		ACCT_INTRL_ID,
+      		ACCT_MGMT_ROLE_CD,
+      		RLSHP_SRC_CD
+      	FROM
+      		PORTFOLIO_MANAGER_QUERY)
+      		
+      	UNION ALL
+      		(SELECT 
+      		EMP_INTRL_ID,
+      		ACCT_INTRL_ID,
+      		ACCT_MGMT_ROLE_CD,
+      		RLSHP_SRC_CD
+      	FROM
+      		ACCOUNT_UNION)
+      		
+      	UNION ALL
+      		(SELECT 
+      		EMP_INTRL_ID,
+      		ACCT_INTRL_ID,
+      		ACCT_MGMT_ROLE_CD,
+      		RLSHP_SRC_CD
+      	FROM	
+      	HOUSEHOLDQUERY_UNION) )
+      ]]>
+    </Query>
+    <Field name="MantasAccountManagementIdentifier" type="INTEGER" column="ACCT_MGMT_SEQ_ID" derivation="SEQUENCE_ID"/>
+    <Field name="EmployeeIdentifer" type="STRING" column="EMP_INTRL_ID"/>
+    <Field name="AccountIdentifier" type="STRING" column="ACCT_INTRL_ID"/>
+    <Field name="AccountManagementRoleCode" type="STRING" column="ACCT_MGMT_ROLE_CD"/>
+    <Field name="RelationshipSourceCode" type="STRING" column="RLSHP_SRC_CD"/>
+    <Field name="SubmissionDate" type="DATE" column="DATA_DUMP_DT" derivation="PROCESSING_DATE"/>
+</DataMap>

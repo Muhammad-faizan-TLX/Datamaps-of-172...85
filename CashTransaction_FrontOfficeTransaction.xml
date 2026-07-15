@@ -1,0 +1,514 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="CashTransaction" table="CASH_TRXN" businessKey="MantasCashTransactionIdentifier" loadOperation="Append">
+    <Query>
+      <![CDATA[
+      /*
+      Mapping Name: m_p0440_FOTPS_to_TrxnTables
+      Source(s): FO_TRXN_STAGE, FO_TRXN_PARTY_STAGE
+      Mode: INSERT
+      Target: CASH_TRXN
+      
+      Description: 
+      Select the set of information from todays Front Office Transaction
+      and Front Office Transaction Party to Insert records In Cash Transaction Table
+      */
+      /*Cash Transaction Query*/
+      
+      WITH FrontOfficeCashTrxn AS (
+      SELECT 
+                FOTS.FO_TRXN_SEQ_ID,
+                FOTPS.FO_TRXN_PARTY_ROLE_CD, 
+                FOTPS.FO_TRXN_INTRL_ID, 
+                FOTPS.PARTY_SEQ_NB, 
+                FOTPS.PARTY_NM, 
+                FOTPS.PARTY_AUG_NM, 
+                FOTPS.PARTY_ID, 
+                FOTPS.PARTY_ID_TYPE_CD,
+                FOTPS.PARTY_BRNCH_ID, 
+                FOTPS.PARTY_ID_DERIV_MTHD_TX, 
+                (CASE WHEN FOTPS.PARTY_ID_TYPE_CD IS NULL THEN NULL ELSE FOTPS.INSTN_SEQ_ID END) INSTN_SEQ_ID,
+                (CASE WHEN (FOTPS.PARTY_ID_TYPE_CD = 'XA' OR FOTPS.PARTY_ID_TYPE_CD = 'IA') THEN 'Y' ELSE 'N' END) IS_ACCT_ID_TYPE,
+                FOTPS.PARTY_ADDR_MSTR_SEQ_ID, 
+                FOTPS.PARTY_ADDR_CNTRY_CD,
+                FOTPS.TRXN_ACTVY_AM, 
+                FOTPS.RPTNG_CRNCY_CD TRXN_ACTVY_CRNCY_CD,
+                FOTPS.FEE_ACTVY_AM,
+                FOTPS.ACCTG_RULE_CD,
+                FOTPS.PARTY_ID_CLASS_CD,
+                FOTPS.PARTY_ID_ISSUR_NM,
+                FOTPS.PARTY_RES_CNTRY_CD,
+                FOTPS.PARTY_ADDR_PURP_CD,
+                FOTPS.ADDR_BLDNG_NB,
+                FOTPS.PARTY_DEPT_NM,
+                FOTPS.PARTY_SUB_DEPT_NM,
+                FOSR.FO_PARTY_NTITY_RISK_NB,
+                FOSR.FO_PARTY_ACTVY_RISK_NB,
+				FOSR.GEO_RISK_IN_NB,
+				FOSR.GEO_RISK_OUT_NB,
+                FOTPS.UNKWN_PARTY_NM_FL,
+                FOTPS.INTRL_ACCT_FL,
+                COALESCE(FOTPS.INSTN_PARTY_RLSHP_CD, 'N') INSTN_PARTY_RLSHP_CD,
+                FOSR.EXTRL_NTITY_SEQ_ID, 
+                FOSR.FO_PARTY_NTITY_RISK_FACTR_TX ,
+                FOSR.FO_PARTY_NTITY_LIST_SRC_CD,
+                FOSR.FO_PARTY_NTITY_LIST_MATCH_TX,
+                FOTS.TRXN_TYPE1_CD, 
+                FOTS.TRXN_TYPE2_CD, 
+                FOTS.SRC_SYS_CD,
+                FOTS.TRXN_EXCTN_DT,
+                FOTS.TRXN_POST_DT, 
+                FOTS.TRXN_ISSUE_DT,
+                FOTS.TRXN_CLEAR_DT, 
+                FOTS.TRXN_DEP_DT,           
+                COALESCE(FOTS.TRXN_POST_DT,KPBC.DATA_DUMP_DT) MANTAS_POST_DT, 
+                COALESCE(FOTS.TRXN_ISSUE_DT, KPBC.DATA_DUMP_DT) MANTAS_ISSUE_DT,
+                COALESCE(FOTS.TRXN_CLEAR_DT, KPBC.DATA_DUMP_DT) MANTAS_CLEAR_DT, 
+                COALESCE(FOTS.TRXN_DEP_DT,KPBC.DATA_DUMP_DT) MANTAS_DEP_DT, 
+                FOTS.STD_TRXN_AM,
+                FOSR.FRGN_TRXN_FL,
+                FOTS.BANK_TO_BANK_TRNFR_FL,
+                FOTS.PASS_THRU_FL,
+                FOTS.ON_US_OFF_US_CD,
+                FOTS.INSTR_NM, 
+                FOTS.INSTR_ROUTG_CD, 
+                FOTS.INSTR_NB, 
+                FOTS.AUG_INSTR_NB, 
+                FOTS.MRKNG_TX, 
+                FOTS.CMMNT_TX, 
+                FOTS.BANK_TO_BANK_INSTR_TX, 
+                FOTS.ORIG_TO_BENEF_INSTR_TX, 
+                FOTS.CHANL_RISK_NB,
+                FOTS.PRDCT_RISK_NB,
+                FOTS.DATA_DUMP_DT,
+                FOTS.CSTM_1_TX, 
+                FOTS.CSTM_2_TX, 
+                FOTS.CSTM_3_TX, 
+                FOTS.CSTM_4_TX, 
+                FOTS.CSTM_5_TX, 
+                FOTS.CSTM_1_DT, 
+                FOTS.CSTM_2_DT, 
+                FOTS.CSTM_3_DT, 
+                FOTS.CSTM_1_RL, 
+                FOTS.CSTM_2_RL, 
+                FOTS.CSTM_3_RL, 
+                FOTS.PRCSNG_BATCH_NM, 
+                FOTS.TRXN_CHANL_CD, 
+                FOTS.TRXN_EXCTN_TM, 
+                FOTS.TRXN_EXCTN_TM_OFFST_TX, 
+                FOTS.TRXN_POST_TM, 
+                FOTS.TRXN_POST_TM_OFFST_TX, 
+                FOTS.TRXN_ISSUE_TM, 
+                FOTS.TRXN_ISSUE_TM_OFFST_TX, 
+                FOTS.TRXN_CLEAR_TM, 
+                FOTS.TRXN_CLEAR_TM_OFFST_TX, 
+                FOTS.TRXN_DEP_TM, 
+                FOTS.TRXN_DEP_TM_OFFST_TX, 
+                FOTS.TRXN_EXCTN_UTC_DT, 
+                FOTS.TRXN_EXCTN_UTC_TM, 
+                FOTS.TRXN_POST_UTC_DT, 
+                FOTS.TRXN_POST_UTC_TM, 
+                FOTS.TRXN_ISSUE_UTC_DT, 
+                FOTS.TRXN_ISSUE_UTC_TM, 
+                FOTS.TRXN_CLEAR_UTC_DT, 
+                FOTS.TRXN_CLEAR_UTC_TM, 
+                FOTS.TRXN_DEP_UTC_DT, 
+                FOTS.TRXN_DEP_UTC_TM, 
+                FOTS.TRXN_TYPE3_CD, 
+                FOTS.TRXN_TYPE4_CD, 
+                FOTS.MANTAS_TRXN_ASSET_CLASS_CD, 
+                FOTS.MANTAS_TRXN_PURP_CD, 
+                FOTS.MANTAS_TRXN_PRDCT_CD, 
+                FOTS.MANTAS_TRXN_ADJST_CD, 
+                FOTS.MANTAS_TRXN_CHANL_CD, 
+                FOTS.TRXN_GRP_TX_ID,
+                FOTS.UNRLTD_PARTY_FL,
+                FOTS.CXL_PAIR_TRXN_INTRL_ID,
+                FOTS.REBKD_TRXN_INTRL_ID,
+                FOTS.SCRTY_INTRL_ID,
+                FOTS.UNIT_QT,
+                FOTS.PRDCT_CTGRY_CD,
+                FOTS.PRDCT_TYPE_CD,
+                FOTS.PRDCT_SUB_TYPE_CD,
+                FOTS.RSTRN_SCRTY_FL,
+                FOTS.MANTAS_TRXN_PRDCT_SUB_TYPE_CD,
+                FOTS.LOCAL_INSTR_CD,
+                FOTS.PRPRTRY_CD,
+                FOTS.MANTAS_TRXN_CHANL_DTL_1_TX,
+                FOTS.MANTAS_TRXN_CHANL_DTL_2_TX,
+                FOTS.MANTAS_TRXN_CHANL_DTL_3_TX,
+                FOTS.MANTAS_TRXN_CHANL_DTL_4_TX,
+                FOTS.MANTAS_TRXN_CHANL_DTL_5_TX,
+                FOTS.MANTAS_TRXN_CHANL_DTL_6_TX,
+                FOTS.MANTAS_TRXN_CHANL_DTL_7_TX,
+                FOTS.MANTAS_TRXN_CHANL_DTL_8_TX,
+                FOTS.MANTAS_TRXN_CHANL_DTL_9_TX,
+                FOTS.MANTAS_TRXN_CHANL_DTL_10_TX,
+                FOTS.MANTAS_TRXN_CHANL_RISK_NB,
+                FOTS.MANTAS_TRXN_CHANL_GEO_LOC,
+                FOTS.MANTAS_TRXN_CHANL_LOC_TYPE,
+                FOTS.MANTAS_TRXN_CHANL_LOC_ID,
+                FOTS.MANTAS_TRXN_CHANL_LOC_NM,
+                FOTS.MANTAS_TRXN_CHANL_LOC_ADDR,
+                FOTS.BANK_CARD_ID_NB,
+                FOTS.TRXN_ENTRY_NTWK_LOGON_ID,
+                FOTS.TRXN_ENTRY_USER_INTRL_ID,
+                FOTS.INIT_ROLE_CD,
+				FOTS.TRD_FIN_CNTRCT_INTRL_ID,
+				FOTS.DOC_COLL_CNTRCT_INTRL_ID,
+				FOTS.FSDF_STG_SRC,
+				FOTS.TRXN_FUNC_AM,
+				FOTS.FUNC_CRNCY_CD FUNC_CRNCY_CD,
+				CASE WHEN FOTPS.PARTY_ID_TYPE_CD = 'IA' THEN NULL 
+					 ELSE FOTPS.JRSDCN_CD
+				END CNDTR_JRSDCN_CD
+      FROM
+                /*Front Office Transaction*/
+                FO_TRXN_STAGE FOTS
+                /*Front Office Transaction Party*/
+                INNER JOIN FO_TRXN_PARTY_STAGE FOTPS ON
+                FOTPS.FO_TRXN_INTRL_ID = FOTS.TRXN_INTRL_ID
+                /*Front Office Transaction Party Stage Risk*/
+                INNER JOIN FO_TRXN_PARTY_STAGE_RISK FOSR ON 
+                FOSR.FO_TRXN_INTRL_ID = FOTPS.FO_TRXN_INTRL_ID
+                AND FOSR.FO_TRXN_PARTY_ROLE_CD = FOTPS.FO_TRXN_PARTY_ROLE_CD
+                /*Processing Batch Control*/
+                INNER JOIN KDD_PRCSNG_BATCH_CONTROL KPBC ON
+                KPBC.PRCSNG_BATCH_NM = FOTPS.PRCSNG_BATCH_NM
+                /*Processing Date*/
+                AND KPBC.DATA_DUMP_DT = FOTPS.DATA_DUMP_DT
+                 /*Cash_Trxn Categories*/
+                 WHERE
+                   FOTS.MANTAS_TRXN_PRDCT_CD = 'CURRENCY' OR
+                   FOTS.MANTAS_TRXN_PRDCT_CD = 'CREDIT-CARD' OR
+                   FOTS.MANTAS_TRXN_PRDCT_CD = 'DEBIT-CARD' OR
+                   FOTS.MANTAS_TRXN_PRDCT_CD = 'SVC' OR
+                   FOTS.MANTAS_TRXN_PRDCT_CD = 'PHYS'
+		AND FOTS.TRXN_EXCTN_DT IS NOT NULL
+      ),
+      /*Grouping Multiple Rows To 1 Row*/
+      /*First Transformation*/
+      FrontOfficeCashTrxnTrans1 AS (
+      SELECT           
+                FT.FO_TRXN_INTRL_ID,
+                MAX(CASE 
+                              WHEN FT.FO_TRXN_PARTY_ROLE_CD = 'ORG' THEN 'D'
+                              WHEN FT.FO_TRXN_PARTY_ROLE_CD = 'BENE' THEN 'C'
+                       END)  O_CREDIT_DEBIT,
+                MAX(CASE
+                             WHEN FT.FO_TRXN_PARTY_ROLE_CD IN ('ORG', 'BENE') THEN FT.TRXN_ACTVY_AM
+                       END) TRXN_ACTVY_AM,
+                MAX(CASE
+                             WHEN FT.FO_TRXN_PARTY_ROLE_CD IN ('ORG', 'BENE') THEN FT.TRXN_ACTVY_CRNCY_CD
+                       END) TRXN_ACTVY_CRNCY_CD, 					   
+                MAX(CASE
+                             WHEN FT.FO_TRXN_PARTY_ROLE_CD IN ('ORG', 'BENE') THEN FT.PARTY_ID
+                       END) PARTY_ID,                 
+                MAX(CASE WHEN FT.FO_TRXN_PARTY_ROLE_CD = 'LOC' THEN FT.PARTY_BRNCH_ID END) BRNCH_ID,
+                MAX(CASE WHEN FT.FO_TRXN_PARTY_ROLE_CD = 'LOC' THEN FT.PARTY_NM END) LOC_NM,
+                MAX(CASE WHEN FT.FO_TRXN_PARTY_ROLE_CD = 'LOC' THEN FT.PARTY_ID END) LOC_ID,
+                MAX(CASE WHEN FT.FO_TRXN_PARTY_ROLE_CD = 'LOC' THEN FT.PARTY_ID_TYPE_CD END) LOC_ID_TYPE_CD,
+                MAX(CASE WHEN FT.FO_TRXN_PARTY_ROLE_CD = 'LOC' THEN FT.PARTY_ADDR_MSTR_SEQ_ID END) LOC_ADDR_MSTR_SEQ_ID,
+                MAX(CASE
+                             WHEN FT.FO_TRXN_PARTY_ROLE_CD IN ('ORG', 'BENE') THEN FT.FO_PARTY_NTITY_RISK_NB
+                       END) FO_PARTY_NTITY_RISK_NB,
+                MAX(CASE
+                             WHEN FT.FO_TRXN_PARTY_ROLE_CD IN ('ORG', 'BENE') THEN FT.FO_PARTY_ACTVY_RISK_NB
+                       END) FO_PARTY_ACTVY_RISK_NB,
+			    MAX(FT.GEO_RISK_IN_NB) AS MAX_IN_GEO_RISK_NB, 
+				MAX(FT.GEO_RISK_OUT_NB) AS MAX_OUT_GEO_RISK_NB, 
+                MAX(CASE WHEN FT.FO_TRXN_PARTY_ROLE_CD = 'CND' THEN FT.PARTY_NM END) CNDTR_NM,
+                MAX(CASE WHEN FT.FO_TRXN_PARTY_ROLE_CD = 'CND' THEN FT.PARTY_AUG_NM END) CNDTR_AUG_NM,
+                MAX(CASE WHEN FT.FO_TRXN_PARTY_ROLE_CD = 'CND' THEN FT.PARTY_ID END) CNDTR_ACCT_ID,
+                MAX(CASE WHEN FT.FO_TRXN_PARTY_ROLE_CD = 'CND' THEN FT.PARTY_ID_TYPE_CD END) CNDTR_ACCT_ID_TYPE_CD,
+                MAX(CASE WHEN FT.FO_TRXN_PARTY_ROLE_CD = 'CND' THEN FT.EXTRL_NTITY_SEQ_ID END) CNDTR_EXTRL_NTITY_SEQ_ID,
+                MAX(CASE WHEN FT.FO_TRXN_PARTY_ROLE_CD = 'CND' THEN FT.FO_PARTY_NTITY_RISK_NB END) CNDTR_NTITY_RISK_NB,
+                MAX(CASE WHEN FT.FO_TRXN_PARTY_ROLE_CD = 'CND' THEN FT.FO_PARTY_ACTVY_RISK_NB END) CNDTR_ACTVY_RISK_NB,         
+                MAX(CASE WHEN FT.FO_TRXN_PARTY_ROLE_CD = 'CND' THEN FT.FO_PARTY_NTITY_RISK_FACTR_TX END) CNDTR_NTITY_RISK_FACTR_TX,
+                MAX(CASE WHEN FT.FO_TRXN_PARTY_ROLE_CD = 'CND' THEN FT.FO_PARTY_NTITY_LIST_SRC_CD END) CNDTR_NTITY_LIST_SRC_CD,
+                MAX(CASE WHEN FT.FO_TRXN_PARTY_ROLE_CD = 'CND' THEN FT.FO_PARTY_NTITY_LIST_MATCH_TX END) CNDTR_NTITY_LIST_MATCH_TX,
+                MAX(CASE
+                             WHEN FT.FO_TRXN_PARTY_ROLE_CD IN ('ORG', 'BENE') THEN FT.FO_PARTY_NTITY_RISK_FACTR_TX
+                       END) TRXN_NTITY_RISK_FACTR_TX,
+                MAX(CASE
+                             WHEN FT.FO_TRXN_PARTY_ROLE_CD IN ('ORG', 'BENE') THEN FT.FO_PARTY_NTITY_LIST_SRC_CD
+                       END) TRXN_NTITY_LIST_SRC_CD,
+                MAX(CASE
+                             WHEN FT.FO_TRXN_PARTY_ROLE_CD IN ('ORG', 'BENE') THEN FT.FO_PARTY_NTITY_LIST_MATCH_TX
+                       END) TRXN_NTITY_LIST_MATCH_TX,
+                MAX(FT.FO_TRXN_SEQ_ID) FO_TRXN_SEQ_ID,
+                MAX(FT.DATA_DUMP_DT) DATA_DUMP_DT,
+                MAX(FT.TRXN_TYPE1_CD) TRXN_TYPE1_CD,
+                MAX(FT.TRXN_TYPE2_CD) TRXN_TYPE2_CD,
+                MAX(FT.SRC_SYS_CD) SRC_SYS_CD,
+                MAX(FT.STD_TRXN_AM) STD_TRXN_AM,          
+                MAX(FT.CMMNT_TX) CMMNT_TX,
+                MAX(FT.TRXN_EXCTN_DT) TRXN_EXCTN_DT,
+                MAX(FT.TRXN_CHANL_CD) TRXN_CHANL_CD,
+                MAX(FT.CSTM_1_TX) CSTM_1_TX,
+                MAX(FT.CSTM_2_TX) CSTM_2_TX,
+                MAX(FT.CSTM_3_TX) CSTM_3_TX,
+                MAX(FT.CSTM_4_TX) CSTM_4_TX,
+                MAX(FT.CSTM_5_TX) CSTM_5_TX,
+                MAX(FT.CSTM_1_DT) CSTM_1_DT,
+                MAX(FT.CSTM_2_DT) CSTM_2_DT,
+                MAX(FT.CSTM_3_DT) CSTM_3_DT,
+                MAX(FT.CSTM_1_RL) CSTM_1_RL,
+                MAX(FT.CSTM_2_RL) CSTM_2_RL,
+                MAX(FT.CSTM_3_RL) CSTM_3_RL,          
+                MAX(FT.PRDCT_RISK_NB) PRDCT_RISK_NB,
+                MAX(FT.CHANL_RISK_NB) CHANL_RISK_NB,
+                MAX(FT.PRCSNG_BATCH_NM) PRCSNG_BATCH_NM,          
+                MAX(FT.TRXN_EXCTN_TM) TRXN_EXCTN_TM,
+                MAX(FT.TRXN_EXCTN_TM_OFFST_TX) TRXN_EXCTN_TM_OFFST_TX,
+                MAX(FT.TRXN_EXCTN_UTC_DT) TRXN_EXCTN_UTC_DT,
+                MAX(FT.TRXN_EXCTN_UTC_TM) TRXN_EXCTN_UTC_TM,
+                MAX(FT.TRXN_TYPE3_CD) TRXN_TYPE3_CD,
+                MAX(FT.TRXN_TYPE4_CD) TRXN_TYPE4_CD,
+                MAX(FT.MANTAS_TRXN_ASSET_CLASS_CD) MANTAS_TRXN_ASSET_CLASS_CD,
+                MAX(FT.MANTAS_TRXN_PURP_CD) MANTAS_TRXN_PURP_CD,
+                MAX(FT.MANTAS_TRXN_PRDCT_CD) MANTAS_TRXN_PRDCT_CD,
+                MAX(FT.MANTAS_TRXN_ADJST_CD) MANTAS_TRXN_ADJST_CD,
+                MAX(FT.MANTAS_TRXN_CHANL_CD) MANTAS_TRXN_CHANL_CD,
+                MAX(FT.UNRLTD_PARTY_FL) UNRLTD_PARTY_FL,
+                MAX(FT.CXL_PAIR_TRXN_INTRL_ID) CXL_PAIR_TRXN_INTRL_ID,
+                MAX(FT.REBKD_TRXN_INTRL_ID) REBKD_TRXN_INTRL_ID,
+                MAX(FT.SCRTY_INTRL_ID) SCRTY_INTRL_ID,
+                MAX(FT.UNIT_QT) UNIT_QT,
+                MAX(FT.PRDCT_CTGRY_CD) PRDCT_CTGRY_CD,
+                MAX(FT.PRDCT_TYPE_CD) PRDCT_TYPE_CD,
+                MAX(FT.PRDCT_SUB_TYPE_CD) PRDCT_SUB_TYPE_CD,
+                MAX(FT.RSTRN_SCRTY_FL) RSTRN_SCRTY_FL,
+                MAX(FT.MANTAS_TRXN_PRDCT_SUB_TYPE_CD) MANTAS_TRXN_PRDCT_SUB_TYPE_CD,          
+                MAX(FT.MANTAS_TRXN_CHANL_DTL_1_TX) MANTAS_TRXN_CHANL_DTL_1_TX,
+                MAX(FT.MANTAS_TRXN_CHANL_DTL_2_TX) MANTAS_TRXN_CHANL_DTL_2_TX,
+                MAX(FT.MANTAS_TRXN_CHANL_DTL_3_TX) MANTAS_TRXN_CHANL_DTL_3_TX,
+                MAX(FT.MANTAS_TRXN_CHANL_DTL_4_TX) MANTAS_TRXN_CHANL_DTL_4_TX,
+                MAX(FT.MANTAS_TRXN_CHANL_DTL_5_TX) MANTAS_TRXN_CHANL_DTL_5_TX,
+                MAX(FT.MANTAS_TRXN_CHANL_DTL_6_TX) MANTAS_TRXN_CHANL_DTL_6_TX,
+                MAX(FT.MANTAS_TRXN_CHANL_DTL_7_TX) MANTAS_TRXN_CHANL_DTL_7_TX,
+                MAX(FT.MANTAS_TRXN_CHANL_DTL_8_TX) MANTAS_TRXN_CHANL_DTL_8_TX,
+                MAX(FT.MANTAS_TRXN_CHANL_DTL_9_TX) MANTAS_TRXN_CHANL_DTL_9_TX,
+                MAX(FT.MANTAS_TRXN_CHANL_DTL_10_TX) MANTAS_TRXN_CHANL_DTL_10_TX,
+                MAX(FT.MANTAS_TRXN_CHANL_RISK_NB) MANTAS_TRXN_CHANL_RISK_NB,
+                MAX(FT.MANTAS_TRXN_CHANL_GEO_LOC) MANTAS_TRXN_CHANL_GEO_LOC,
+                MAX(FT.MANTAS_TRXN_CHANL_LOC_TYPE) MANTAS_TRXN_CHANL_LOC_TYPE,
+                MAX(FT.MANTAS_TRXN_CHANL_LOC_ID) MANTAS_TRXN_CHANL_LOC_ID,
+                MAX(FT.MANTAS_TRXN_CHANL_LOC_NM) MANTAS_TRXN_CHANL_LOC_NM,
+                MAX(FT.MANTAS_TRXN_CHANL_LOC_ADDR) MANTAS_TRXN_CHANL_LOC_ADDR,
+                MAX(FT.BANK_CARD_ID_NB) BANK_CARD_ID_NB,
+                MAX(FT.TRXN_ENTRY_NTWK_LOGON_ID) TRXN_ENTRY_NTWK_LOGON_ID,
+                MAX(FT.TRXN_ENTRY_USER_INTRL_ID) TRXN_ENTRY_USER_INTRL_ID,
+				MAX(FT.TRD_FIN_CNTRCT_INTRL_ID) TRD_FIN_CNTRCT_INTRL_ID,
+				MAX(FT.DOC_COLL_CNTRCT_INTRL_ID) DOC_COLL_CNTRCT_INTRL_ID,
+				MAX(FT.FSDF_STG_SRC) FSDF_STG_SRC,
+				MAX(FT.TRXN_FUNC_AM) TRXN_FUNC_AM,
+				MAX(FT.FUNC_CRNCY_CD) FUNC_CRNCY_CD,
+				MAX(CASE WHEN FT.FO_TRXN_PARTY_ROLE_CD = 'CND' THEN FT.CNDTR_JRSDCN_CD END) CNDTR_JRSDCN_CD
+      FROM FRONTOFFICECASHTRXN FT
+      GROUP BY FT.FO_TRXN_INTRL_ID
+      )
+      /*Main Select Clause For Insertion, All Nulls Are Handled To 0, Y, N Accordingly*/
+      SELECT
+                FT1.FO_TRXN_SEQ_ID FO_TRXN_SEQ_ID,
+                FT1.FO_TRXN_INTRL_ID TRXN_INTRL_REF_ID,
+                FT1.TRXN_TYPE1_CD TRXN_TYPE1_CD,
+                FT1.TRXN_TYPE2_CD TRXN_TYPE2_CD,
+                FT1.SRC_SYS_CD SRC_SYS_CD,
+                FT1.O_CREDIT_DEBIT DBT_CDT_CD,
+                FT1.STD_TRXN_AM TRXN_BASE_AM,
+                FT1.PARTY_ID ACCT_INTRL_ID,
+                FT1.CMMNT_TX DESC_TX,
+                FT1.TRXN_EXCTN_DT TRXN_EXCTN_DT,
+                FT1.LOC_NM TRXN_LOC_NM,
+                FT1.LOC_ID TRXN_LOC_ID,
+                FT1.LOC_ID_TYPE_CD TRXN_LOC_ID_TYPE_CD,
+                FT1.LOC_ADDR_MSTR_SEQ_ID TRXN_LOC_ADDR_SEQ_ID,
+                FT1.BRNCH_ID TRXN_BRNCH_ID,
+                FT1.TRXN_CHANL_CD TRXN_CHANL_CD,
+                FT1.FO_PARTY_NTITY_RISK_NB CASH_TRXN_NTITY_RISK_NB,
+                FT1.FO_PARTY_ACTVY_RISK_NB CASH_TRXN_ACTVY_RISK_NB,
+				FT1.MAX_IN_GEO_RISK_NB MAX_IN_GEO_RISK_NB,
+				FT1.MAX_OUT_GEO_RISK_NB MAX_OUT_GEO_RISK_NB,
+                FT1.CSTM_1_TX CSTM_1_TX,
+                FT1.CSTM_2_TX CSTM_2_TX,
+                FT1.CSTM_3_TX CSTM_3_TX,
+                FT1.CSTM_4_TX CSTM_4_TX,
+                FT1.CSTM_5_TX CSTM_5_TX,
+                FT1.CSTM_1_DT CSTM_1_DT,
+                FT1.CSTM_2_DT CSTM_2_DT,
+                FT1.CSTM_3_DT CSTM_3_DT,
+                FT1.CSTM_1_RL CSTM_1_RL,
+                FT1.CSTM_2_RL CSTM_2_RL,
+                FT1.CSTM_3_RL CSTM_3_RL,
+                FT1.CHANL_RISK_NB CHANL_RISK_NB,
+                FT1.PRDCT_RISK_NB PRDCT_RISK_NB,
+                FT1.TRXN_EXCTN_TM TRXN_EXCTN_TM,
+                FT1.TRXN_EXCTN_TM_OFFST_TX TRXN_EXCTN_TM_OFFST_TX,
+                FT1.TRXN_EXCTN_UTC_DT TRXN_EXCTN_UTC_DT,
+                FT1.TRXN_EXCTN_UTC_TM TRXN_EXCTN_UTC_TM,
+                FT1.TRXN_ACTVY_AM TRXN_ACTVY_AM,
+                FT1.TRXN_ACTVY_CRNCY_CD,
+				FT1.TRXN_TYPE3_CD TRXN_TYPE3_CD,
+                FT1.TRXN_TYPE4_CD TRXN_TYPE4_CD,
+                FT1.MANTAS_TRXN_ASSET_CLASS_CD MANTAS_TRXN_ASSET_CLASS_CD,
+                FT1.MANTAS_TRXN_PURP_CD MANTAS_TRXN_PURP_CD,
+                FT1.MANTAS_TRXN_PRDCT_CD MANTAS_TRXN_PRDCT_CD,
+                FT1.MANTAS_TRXN_ADJST_CD MANTAS_TRXN_ADJST_CD,
+                FT1.MANTAS_TRXN_CHANL_CD MANTAS_TRXN_CHANL_CD,
+                FT1.CNDTR_NM CNDTR_NM,
+                FT1.CNDTR_AUG_NM CNDTR_AUG_NM,
+                FT1.CNDTR_ACCT_ID CNDTR_ACCT_ID,
+                FT1.CNDTR_ACCT_ID_TYPE_CD CNDTR_ACCT_ID_TYPE_CD,
+                FT1.CNDTR_EXTRL_NTITY_SEQ_ID CNDTR_EXTRL_NTITY_SEQ_ID,
+                FT1.CNDTR_NTITY_RISK_NB CNDTR_NTITY_RISK_NB,
+                FT1.CNDTR_ACTVY_RISK_NB CNDTR_ACTVY_RISK_NB,
+                FT1.CNDTR_NTITY_RISK_FACTR_TX CNDTR_NTITY_RISK_FACTR_TX,
+                FT1.CNDTR_NTITY_LIST_SRC_CD CNDTR_NTITY_LIST_SRC_CD,
+                FT1.CNDTR_NTITY_LIST_MATCH_TX CNDTR_NTITY_LIST_MATCH_TX,
+                FT1.TRXN_NTITY_RISK_FACTR_TX TRXN_NTITY_RISK_FACTR_TX,
+                FT1.TRXN_NTITY_LIST_SRC_CD TRXN_NTITY_LIST_SRC_CD,
+                FT1.TRXN_NTITY_LIST_MATCH_TX TRXN_NTITY_LIST_MATCH_TX,
+                FT1.UNRLTD_PARTY_FL UNRLTD_PARTY_FL,
+                FT1.CXL_PAIR_TRXN_INTRL_ID CXL_PAIR_TRXN_INTRL_ID,
+                FT1.REBKD_TRXN_INTRL_ID REBKD_TRXN_INTRL_ID,
+                FT1.SCRTY_INTRL_ID SCRTY_INTRL_ID,
+                FT1.UNIT_QT UNIT_QT,
+                FT1.PRDCT_CTGRY_CD PRDCT_CTGRY_CD,
+                FT1.PRDCT_TYPE_CD PRDCT_TYPE_CD,
+                FT1.PRDCT_SUB_TYPE_CD PRDCT_SUB_TYPE_CD,
+                FT1.RSTRN_SCRTY_FL RSTRN_SCRTY_FL,
+                FT1.MANTAS_TRXN_PRDCT_SUB_TYPE_CD MANTAS_TRXN_PRDCT_SUB_TYPE_CD,
+                FT1.MANTAS_TRXN_CHANL_DTL_1_TX MANTAS_TRXN_CHANL_DTL_1_TX,
+                FT1.MANTAS_TRXN_CHANL_DTL_2_TX MANTAS_TRXN_CHANL_DTL_2_TX,
+                FT1.MANTAS_TRXN_CHANL_DTL_3_TX MANTAS_TRXN_CHANL_DTL_3_TX,
+                FT1.MANTAS_TRXN_CHANL_DTL_4_TX MANTAS_TRXN_CHANL_DTL_4_TX,
+                FT1.MANTAS_TRXN_CHANL_DTL_5_TX MANTAS_TRXN_CHANL_DTL_5_TX,
+                FT1.MANTAS_TRXN_CHANL_DTL_6_TX MANTAS_TRXN_CHANL_DTL_6_TX,
+                FT1.MANTAS_TRXN_CHANL_DTL_7_TX MANTAS_TRXN_CHANL_DTL_7_TX,
+                FT1.MANTAS_TRXN_CHANL_DTL_8_TX MANTAS_TRXN_CHANL_DTL_8_TX,
+                FT1.MANTAS_TRXN_CHANL_DTL_9_TX MANTAS_TRXN_CHANL_DTL_9_TX,
+                FT1.MANTAS_TRXN_CHANL_DTL_10_TX MANTAS_TRXN_CHANL_DTL_10_TX,
+                FT1.MANTAS_TRXN_CHANL_RISK_NB MANTAS_TRXN_CHANL_RISK_NB,
+                FT1.MANTAS_TRXN_CHANL_GEO_LOC MANTAS_TRXN_CHANL_GEO_LOC,
+                FT1.MANTAS_TRXN_CHANL_LOC_TYPE MANTAS_TRXN_CHANL_LOC_TYPE,
+                FT1.MANTAS_TRXN_CHANL_LOC_ID MANTAS_TRXN_CHANL_LOC_ID,
+                FT1.MANTAS_TRXN_CHANL_LOC_NM MANTAS_TRXN_CHANL_LOC_NM,
+                FT1.MANTAS_TRXN_CHANL_LOC_ADDR MANTAS_TRXN_CHANL_LOC_ADDR,
+                FT1.BANK_CARD_ID_NB BANK_CARD_ID_NB,
+                FT1.TRXN_ENTRY_NTWK_LOGON_ID TRXN_ENTRY_NTWK_LOGON_ID,
+                FT1.TRXN_ENTRY_USER_INTRL_ID TRXN_ENTRY_USER_INTRL_ID,
+                '' PYMNT_INT_RT,
+                '' DEAL_INTRL_ID,
+                '' PYMNT_INT_RT_TYPE_CD,
+                '' FIX_DT,
+				FT1.TRD_FIN_CNTRCT_INTRL_ID TRD_FIN_CNTRCT_INTRL_ID,
+				FT1.DOC_COLL_CNTRCT_INTRL_ID DOC_COLL_CNTRCT_INTRL_ID,
+				FT1.FSDF_STG_SRC FSDF_STG_SRC,
+				FT1.TRXN_FUNC_AM,
+				FT1.FUNC_CRNCY_CD,
+				FT1.CNDTR_JRSDCN_CD
+      FROM FRONTOFFICECASHTRXNTRANS1 FT1
+    
+      ]]>
+</Query>
+	<Field name="ExecutionTimeOffset" type="STRING" column="TRXN_EXCTN_TM_OFFST_TX"/>
+    <Field name="ExecutionTime" type="STRING" column="TRXN_EXCTN_TM"/>
+    <Field name="ProcessingBatch" type="STRING" column="PRCSNG_BATCH_NM" derivation="PROCESSING_BATCH"/>
+    <Field name="ProductRisk" type="INTEGER" column="PRDCT_RISK_NB" default="0"/>
+    <Field name="ChannelRisk" type="INTEGER" column="CHANL_RISK_NB" default="0"/>
+    <Field name="CustomReal3" type="REAL" column="CSTM_3_RL"/>
+    <Field name="CustomReal2" type="REAL" column="CSTM_2_RL"/>
+    <Field name="CustomReal1" type="REAL" column="CSTM_1_RL"/>
+    <Field name="CustomDate3" type="DATE" column="CSTM_3_DT"/>
+    <Field name="CustomDate2" type="DATE" column="CSTM_2_DT"/>
+    <Field name="CustomDate1" type="DATE" column="CSTM_1_DT"/>
+    <Field name="CustomText5" type="STRING" column="CSTM_5_TX"/>
+    <Field name="CustomText4" type="STRING" column="CSTM_4_TX"/>
+    <Field name="CustomText3" type="STRING" column="CSTM_3_TX"/>
+    <Field name="CustomText2" type="STRING" column="CSTM_2_TX"/>
+    <Field name="CustomText1" type="STRING" column="CSTM_1_TX"/>
+    <Field name="TransactionActivityRisk" type="INTEGER" column="CASH_TRXN_ACTVY_RISK_NB" default="0"/>
+    <Field name="TransactionEntityRisk" type="INTEGER" column="CASH_TRXN_NTITY_RISK_NB" default="0"/>
+	<Field name="MaximumIncomingGeographicRisk" type="INTEGER" column="MAX_IN_GEO_RISK_NB" default ="0"/>
+    <Field name="MaximumOutgoingGeographicRisk" type="INTEGER" column="MAX_OUT_GEO_RISK_NB" default ="0"/>
+    <Field name="ChannelIdentifier" type="STRING" column="TRXN_CHANL_CD"/>
+    <Field name="BranchIdentifier" type="STRING" column="TRXN_BRNCH_ID"/>
+    <Field name="MantasLocationAddressIdentifier" type="INTEGER" column="TRXN_LOC_ADDR_SEQ_ID"/>
+    <Field name="LocationIdentifierType" type="STRING" column="TRXN_LOC_ID_TYPE_CD"/>
+    <Field name="LocationIdentifier" type="STRING" column="TRXN_LOC_ID"/>
+    <Field name="LocationName" type="STRING" column="TRXN_LOC_NM"/>
+    <Field name="ExecutionDate" type="DATE" column="TRXN_EXCTN_DT"/>
+    <Field name="TransactionDescription" type="STRING" column="DESC_TX"/>
+    <Field name="AccountIdentifier" type="STRING" column="ACCT_INTRL_ID"/>
+    <Field name="TransactionAmount-Base" type="REAL" column="TRXN_BASE_AM"/>
+    <Field name="DebitorCreditIdentifier" type="STRING" column="DBT_CDT_CD"/>
+    <Field name="SourceSystem" type="STRING" column="SRC_SYS_CD"/>
+    <Field name="TransactionType2" type="STRING" column="TRXN_TYPE2_CD"/>
+    <Field name="TransactionType1" type="STRING" column="TRXN_TYPE1_CD"/>
+    <Field name="SubmissionDate" type="DATE" column="DATA_DUMP_DT" derivation="PROCESSING_DATE"/>
+    <Field name="TransactionReferenceIdentifier" type="STRING" column="TRXN_INTRL_REF_ID"/>
+    <Field name="MantasCashTransactionIdentifier" type="INTEGER" column="FO_TRXN_SEQ_ID"/>
+    <Field name="ExecutionTime-UTC" type="STRING" column="TRXN_EXCTN_UTC_TM"/>
+    <Field name="ExecutionDate-UTC" type="DATE" column="TRXN_EXCTN_UTC_DT"/>
+    <Field name="CurrencyActivityCode" type="STRING" column="TRXN_ACTVY_CRNCY_CD"/>
+	<Field name="TransactionAmount-Activity" type="REAL" column="TRXN_ACTVY_AM"/>
+    <Field name="MantasTransactionChannelCode" type="STRING" column="MANTAS_TRXN_CHANL_CD"/>
+    <Field name="MantasTransactionAdjustmentCode" type="STRING" column="MANTAS_TRXN_ADJST_CD"/>
+    <Field name="MantasTransactionProductType" type="STRING" column="MANTAS_TRXN_PRDCT_CD"/>
+    <Field name="MantasTransactionPurposeCode" type="STRING" column="MANTAS_TRXN_PURP_CD"/>
+    <Field name="MantasTransactionAssetClassCode" type="STRING" column="MANTAS_TRXN_ASSET_CLASS_CD"/>
+    <Field name="TransactionType4" type="STRING" column="TRXN_TYPE4_CD"/>
+    <Field name="TransactionType3" type="STRING" column="TRXN_TYPE3_CD"/>
+    <Field name="ConductorName" type="STRING" column="CNDTR_NM"/>
+    <Field name="ConductorName-Normalized" type="STRING" column="CNDTR_AUG_NM"/>
+    <Field name="ConductorAccount" type="STRING" column="CNDTR_ACCT_ID"/>
+    <Field name="ConductorIdentifierType" type="STRING" column="CNDTR_ACCT_ID_TYPE_CD"/>
+    <Field name="ConductorDerivedEntityIdentifier" type="INTEGER" column="CNDTR_EXTRL_NTITY_SEQ_ID"/>
+    <Field name="ConductorEntityRisk" type="INTEGER" column="CNDTR_NTITY_RISK_NB" default ="0"/>
+    <Field name="ConductorActivityRisk" type="INTEGER" column="CNDTR_ACTVY_RISK_NB" default ="0"/>
+    <Field name="ConductorEntityRiskFactor" type="STRING" column="CNDTR_NTITY_RISK_FACTR_TX"/>
+    <Field name="ConductorWatchListIdentifier" type="STRING" column="CNDTR_NTITY_LIST_SRC_CD"/>
+    <Field name="ConductorWatchListMatchText" type="STRING" column="CNDTR_NTITY_LIST_MATCH_TX"/>
+    <Field name="TransactionEntityRiskFactor" type="STRING" column="TRXN_NTITY_RISK_FACTR_TX"/>
+    <Field name="TransactionWatchListIdentifier" type="STRING" column="TRXN_NTITY_LIST_SRC_CD"/>
+    <Field name="TransactionWatchListMatchText" type="STRING" column="TRXN_NTITY_LIST_MATCH_TX"/>
+    <Field name="UnrelatedPartyIndicator" type="STRING" column="UNRLTD_PARTY_FL"/>
+    <Field name="CanceledPairingTransactionIdentifier" type="STRING" column="CXL_PAIR_TRXN_INTRL_ID"/>
+    <Field name="RebookedTransactionIdentifier" type="STRING" column="REBKD_TRXN_INTRL_ID"/>
+    <Field name="StructuredDealIdentifier" type="STRING" column="DEAL_INTRL_ID"/>
+    <Field name="PaymentInterestRate" type="REAL" column="PYMNT_INT_RT"/>
+    <Field name="PaymentInterestRateType" type="STRING" column="PYMNT_INT_RT_TYPE_CD"/>
+    <Field name="FixingDate" type="DATE" column="FIX_DT"/>
+    <Field name="SecurityIdentifier" type="STRING" column="SCRTY_INTRL_ID"/>
+    <Field name="UnitQuantity" type="REAL" column="UNIT_QT"/>
+    <Field name="ProductCategory" type="STRING" column="PRDCT_CTGRY_CD"/>
+    <Field name="ProductType" type="STRING" column="PRDCT_TYPE_CD"/>
+    <Field name="ProductSubtype" type="STRING" column="PRDCT_SUB_TYPE_CD"/>
+    <Field name="RestrictedSecurityIndicator" type="STRING" column="RSTRN_SCRTY_FL"/>
+    <Field name="MantasTransactionProductSubtype" type="STRING" column="MANTAS_TRXN_PRDCT_SUB_TYPE_CD"/>
+    <Field name="MantasTransactionChannelDetail1" type="STRING" column="MANTAS_TRXN_CHANL_DTL_1_TX"/>
+    <Field name="MantasTransactionChannelDetail2" type="STRING" column="MANTAS_TRXN_CHANL_DTL_2_TX"/>
+    <Field name="MantasTransactionChannelDetail3" type="STRING" column="MANTAS_TRXN_CHANL_DTL_3_TX"/>
+    <Field name="MantasTransactionChannelDetail4" type="STRING" column="MANTAS_TRXN_CHANL_DTL_4_TX"/>
+    <Field name="MantasTransactionChannelDetail5" type="STRING" column="MANTAS_TRXN_CHANL_DTL_5_TX"/>
+    <Field name="MantasTransactionChannelDetail6" type="STRING" column="MANTAS_TRXN_CHANL_DTL_6_TX"/>
+    <Field name="MantasTransactionChannelDetail7" type="STRING" column="MANTAS_TRXN_CHANL_DTL_7_TX"/>
+    <Field name="MantasTransactionChannelDetail8" type="STRING" column="MANTAS_TRXN_CHANL_DTL_8_TX"/>
+    <Field name="MantasTransactionChannelDetail9" type="STRING" column="MANTAS_TRXN_CHANL_DTL_9_TX"/>
+    <Field name="MantasTransactionChannelDetail10" type="STRING" column="MANTAS_TRXN_CHANL_DTL_10_TX"/>
+    <Field name="MantasTransactionChannelRisk" type="INTEGER" column="MANTAS_TRXN_CHANL_RISK_NB"/>
+    <Field name="MantasTransactionChannelGeoLocation" type="STRING" column="MANTAS_TRXN_CHANL_GEO_LOC"/>
+    <Field name="MantasTransactionChannelLocationType" type="STRING" column="MANTAS_TRXN_CHANL_LOC_TYPE"/>
+    <Field name="MantasTransactionChannelLocationID" type="STRING" column="MANTAS_TRXN_CHANL_LOC_ID"/>
+    <Field name="MantasTransactionChannelLocationName" type="STRING" column="MANTAS_TRXN_CHANL_LOC_NM"/>
+    <Field name="MantasTransactionChannelLocationAddress" type="STRING" column="MANTAS_TRXN_CHANL_LOC_ADDR"/>
+    <Field name="BankcardIdentifier" type="INTEGER" column="BANK_CARD_ID_NB"/>
+    <Field name="TransactionEntrySystemLogonIdentifier" type="STRING" column="TRXN_ENTRY_NTWK_LOGON_ID"/>
+    <Field name="TransactionEntryUserIdentifier" type="STRING" column="TRXN_ENTRY_USER_INTRL_ID"/>
+    <Field name="ContractReferenceIdentifier" type="STRING" column="TRD_FIN_CNTRCT_INTRL_ID"/>
+    <Field name="DocumentaryCollectionReferenceIdentifier" type="STRING" column="DOC_COLL_CNTRCT_INTRL_ID"/>
+	<Field name="FSDFStagingSource" type="STRING" column="FSDF_STG_SRC"/>
+	<Field name="TransactionAmount-Functional" type="REAL" column="TRXN_FUNC_AM"/>
+    <Field name="ReportingCurrency" type="STRING" column="FUNC_CRNCY_CD"/>
+	<Field name="ConductorJurisdictionCode" type="STRING" column="CNDTR_JRSDCN_CD"/>
+</DataMap>

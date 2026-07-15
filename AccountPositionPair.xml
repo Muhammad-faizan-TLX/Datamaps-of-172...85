@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="AccountPositionPair" table="ACCT_POSN_PAIR" businessKey="AccountIdentifier,SecurityIdentifier,OffsetPositionSecurityIdentifier,MantasPositionPairIdentifier,SubmissionDate" loadOperation="Append" sourceTable="STG_ACCOUNT_POSITION_PAIR">
+    <Field name="AccountIdentifier" type="STRING" length="50" column="ACCT_INTRL_ID" DIS="true" requirement="M" sourceColumn="V_ACCOUNT_NUMBER"/>
+    <Field name="SecurityIdentifier" type="STRING" length="50" column="SCRTY_INTRL_ID" DIS="true" requirement="M" sourceColumn="V_INSTRUMENT_CODE"/>
+    <Field name="UnitQuantity" type="REAL" length="20" column="UNIT_QT" DIS="true" requirement="M" threshold="NOT_EQUAL_ZERO" sourceColumn="N_UNIT_QTY"/>
+    <Field name="AccountingRuleCode" type="STRING" length="1" column="ACCTG_RULE_CD" DIS="true" requirement="M" domain="C|M|S|V|R|L|X|I|N|O" sourceColumn="V_POSITION_TYPE"/>
+    <Field name="OffsetPositionAccountIdentifier" type="STRING" length="50" column="OFFST_ACCT_INTRL_ID" DIS="true" requirement="O" sourceColumn="V_OFFSET_ACCOUNT_NUMBER"/>
+    <Field name="OffsetPositionSecurityIdentifier" type="STRING" length="50" column="OFFST_SCRTY_INTRL_ID" DIS="true" requirement="O" sourceColumn="V_OFFSET_INSTRUMENT_ID"/>
+    <Field name="OffsetPositionUnitQuantity" type="REAL" length="20" column="OFFST_UNIT_QT" DIS="true" requirement="O" threshold="NOT_EQUAL_ZERO" sourceColumn="N_OFFSET_UNIT_QTY"/>
+    <Field name="OffsetPositionAccountingRule" type="STRING" length="1" column="OFFST_ACCTG_RULE_CD" DIS="true" requirement="O" domain="C|M|S|V|R|L|X|I|N|O" sourceColumn="F_OFFSET_ACCOUNTING_RULE_CD"/>
+    <Field name="PositionPairType" type="STRING" length="5" column="POSN_PAIR_TYPE_CD" DIS="true" requirement="M" sourceColumn="V_POSITION_PAIR_TYPE"/>
+    <Field name="MantasClientsPositionPairRequirement-Issuing" type="REAL" length="20" column="FIRM_PAIR_RQMT_ISSNG_AM" DIS="true" requirement="O" threshold="GREATER_THAN_OR_EQUAL_ZERO"/>
+    <Field name="MantasClientsPositionPairRqmnt-Reporting" type="REAL" length="20" column="FIRM_PAIR_RQMT_RPTNG_AM" DIS="true" requirement="O" threshold="GREATER_THAN_OR_EQUAL_ZERO"/>
+    <Field name="MantasClientsPositionPairRequirement-Base" type="REAL" length="20" column="FIRM_PAIR_RQMT_AM" DIS="true" requirement="O" threshold="GREATER_THAN_OR_EQUAL_ZERO"/>
+    <Field name="StandardPositionPairRequirement-Issuing" type="REAL" length="20" column="STD_PAIR_RQMT_ISSNG_AM" DIS="true" requirement="O" threshold="GREATER_THAN_OR_EQUAL_ZERO"/>
+    <Field name="StandardPositionPairRequirement-Reporting" type="REAL" length="20" column="STD_PAIR_RQMT_RPTNG_AM" DIS="true" requirement="O" threshold="GREATER_THAN_OR_EQUAL_ZERO"/>
+    <Field name="StandardPositionPairRequirement-Base" type="REAL" length="20" column="STD_PAIR_RQMT_AM" DIS="true" requirement="O" threshold="GREATER_THAN_OR_EQUAL_ZERO"/>
+    <Field name="SourceSystem" type="STRING" length="3" column="SRC_SYS_CD" DIS="true" requirement="O" sourceColumn="V_DATA_ORIGIN" sourceCodeset="FSDF_SRC_SYS_CD"/>
+    <Field name="ProcessingBatch" type="STRING" column="PRCSNG_BATCH_NM" derivation="PROCESSING_BATCH"/>
+    <Field name="MantasPositionPairIdentifier" type="INTEGER" column="ACCT_POSN_PAIR_SEQ_ID" derivation="SEQUENCE_ID"/>
+    <Field name="SubmissionDate" type="DATE" column="DATA_DUMP_DT" derivation="PROCESSING_DATE"/>
+</DataMap>

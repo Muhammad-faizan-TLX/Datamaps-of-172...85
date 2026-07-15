@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="AccountPosition" table="ACCT_POSN" businessKey="AccountIdentifier,SecurityIdentifier,AccountingRuleCode,MantasPositionIdentifier,SubmissionDate" loadOperation="Append" sourceTable="STG_ACCOUNT_POSITION">
+    <Field name="AccountIdentifier" type="STRING" length="50" column="ACCT_INTRL_ID" DIS="true" requirement="M" sourceColumn="V_ACCOUNT_NUMBER"/>
+    <Field name="SecurityIdentifier" type="STRING" length="50" column="SCRTY_INTRL_ID" DIS="true" requirement="M" sourceColumn="V_INSTRUMENT_CODE"/>
+    <Field name="AccountingRuleCode" type="STRING" length="1" column="ACCTG_RULE_CD" DIS="true" requirement="M" domain="C|M|S|V|R|L|X|I|N|O" sourceColumn="V_POSITION_TYPE"/>
+    <Field name="UnitQuantity" type="REAL" length="20" column="UNIT_QT" DIS="true" requirement="M" threshold="NOT_EQUAL_ZERO" sourceColumn="N_UNIT_QTY"/>
+    <Field name="SecurityReferencePrice-Base" type="REAL" length="20" column="SCRTY_CLSG_PR" DIS="true" requirement="O" threshold="GREATER_THAN_ZERO"/>
+    <Field name="SecurityReferencePriceDate" type="DATE" column="SCRTY_CLSG_PR_DT" DIS="true" requirement="O"/>
+    <Field name="MarketValue-Issuing" type="REAL" length="20" column="MKTVAL_ISSNG_AM" DIS="true" requirement="O" threshold="NOT_EQUAL_ZERO" sourceColumn="N_MKT_VALUE_ISSUING"/>
+    <Field name="MarketValue-Reporting" type="REAL" length="20" column="MKTVAL_RPTNG_AM" DIS="true" requirement="O" threshold="NOT_EQUAL_ZERO"/>
+    <Field name="MarketValue-Base" type="REAL" length="20" column="MKTVAL_AM" DIS="true" requirement="M" threshold="NOT_EQUAL_ZERO" sourceColumn="N_MKT_VALUE_BASE"/>
+    <Field name="LastPositionChangeDate" type="DATE" column="LAST_CHG_DT" DIS="true" requirement="O"/>
+    <Field name="OptionMarginRequirementAmount-Issuing" type="REAL" length="20" column="OPTN_MRGN_RQMT_ISSNG_AM" DIS="true" requirement="O" threshold="GREATER_THAN_OR_EQUAL_ZERO"/>
+    <Field name="OptionMarginRequirementAmount-Reporting" type="REAL" length="20" column="OPTN_MRGN_RQMT_RPTNG_AM" DIS="true" requirement="O" threshold="GREATER_THAN_OR_EQUAL_ZERO"/>
+    <Field name="OptionMarginRequirementAmount-Base" type="REAL" length="20" column="OPTN_MRGN_RQMT_AM" DIS="true" requirement="O" threshold="GREATER_THAN_OR_EQUAL_ZERO"/>
+    <Field name="UncoveredOptionContractCount" type="INTEGER" length="4" column="NKD_OPTN_CNTR_CT" DIS="true" requirement="O" sourceColumn="N_UNCOVRD_OPTION_CONTRACT_CNT"/>
+    <Field name="ProductCategory" type="STRING" length="4" column="PRDCT_CTGRY_CD" DIS="true" requirement="O" domain="EQT|FI|CFI|OPT|FUT|FX|MF|COM|ETF|MM|PRE|CONV|SWAP|OTH|INF"/>
+    <Field name="ProductType" type="STRING" length="20" column="PRDCT_TYPE_CD" DIS="true" requirement="O"/>
+    <Field name="ProductSubtype" type="STRING" length="20" column="PRDCT_SUB_TYPE_CD" DIS="true" requirement="O"/>
+    <Field name="HouseholdAccountGroupIdentifier" type="STRING" length="50" column="HH_ACCT_GRP_ID" DIS="true" requirement="O"/>
+    <Field name="ReportingOrganizationIdentifier" type="STRING" length="50" column="RPTG_ORG_INTRL_ID" DIS="true" requirement="O"/>
+    <Field name="IssuingCurrency" type="STRING" length="3" column="ISSNG_CRNCY_CD" DIS="true" requirement="O"/>
+    <Field name="AccountReportingCurrency" type="STRING" length="3" column="ACCT_RPTG_CRNCY_CD" DIS="true" requirement="O"/>
+    <Field name="SourceSystem" type="STRING" length="3" column="SRC_SYS_CD" DIS="true" requirement="O"/>
+    <Field name="PositionPairDescription" type="STRING" length="30" column="POSN_PAIR_DSCR_TX" DIS="true" requirement="O"/>
+    <Field name="Custom1Date" type="DATE" column="CSTM_1_DT" DIS="true" requirement="O"/>
+    <Field name="Custom2Date" type="DATE" column="CSTM_2_DT" DIS="true" requirement="O"/>
+    <Field name="Custom3Date" type="DATE" column="CSTM_3_DT" DIS="true" requirement="O"/>
+    <Field name="Custom1Real" type="REAL" length="20" column="CSTM_1_RL" DIS="true" requirement="O"/>
+    <Field name="Custom2Real" type="REAL" length="20" column="CSTM_2_RL" DIS="true" requirement="O"/>
+    <Field name="Custom3Real" type="REAL" length="20" column="CSTM_3_RL" DIS="true" requirement="O"/>
+    <Field name="Custom1Text" type="STRING" length="255" column="CSTM_1_TX" DIS="true" requirement="O"/>
+    <Field name="Custom2Text" type="STRING" length="255" column="CSTM_2_TX" DIS="true" requirement="O"/>
+    <Field name="Custom3Text" type="STRING" length="255" column="CSTM_3_TX" DIS="true" requirement="O"/>
+    <Field name="Custom4Text" type="STRING" length="255" column="CSTM_4_TX" DIS="true" requirement="O"/>
+    <Field name="Custom5Text" type="STRING" length="255" column="CSTM_5_TX" DIS="true" requirement="O"/>
+    <Field name="AssetClass" type="STRING" length="10" column="ASSET_CLASS_CD" DIS="true" requirement="O" uppercase="true"/>
+    <Field name="AssetType" type="STRING" length="10" column="ASSET_SUB_CLASS_CD" DIS="true" requirement="O" uppercase="true"/>
+    <Field name="AssetSubType" type="STRING" length="10" column="ASSET_SUB_SUB_CLASS_CD" DIS="true" requirement="O" uppercase="true"/>
+    <Field name="ReportClass" type="STRING" length="10" column="RPT_CLASS_CD" DIS="true" requirement="O"/>
+    <Field name="ReportSubClass" type="STRING" length="10" column="RPT_SUB_CLASS_CD" DIS="true" requirement="O"/>
+    <Field name="CostBasis" type="REAL" length="20" column="COST_BASIS_AM" DIS="true" requirement="O"/>
+    <Field name="NominalAmount" type="REAL" length="20" column="NOMNL_AM" DIS="true" requirement="O"/>
+    <Field name="WeightofPositioninAccountGroup" type="REAL" length="2" column="ACCT_GRP_POS_WA_NB" DIS="true" requirement="O"/>
+    <Field name="WeightedAverageRiskRatingforPosition" type="REAL" length="2" column="ACCT_GRP_POS_WARR_NB" DIS="true" requirement="O"/>
+    <Field name="BillingProductCode" type="STRING" length="4" column="BLLNG_PRDCT_CD" DIS="true" requirement="O" uppercase="true"/>
+    <Field name="ShortLongPosition" type="STRING" length="1" column="LNG_SHRT_POSN_CD" DIS="true" requirement="O" domain="L|S" sourceColumn="F_SHORT_LONG_POSITION_IND"/>
+    <Field name="SettlementMarketValue-Issuing" type="REAL" length="20" column="STLMT_MKTVAL_ISSNG_AM" DIS="true" requirement="O" threshold="NOT_EQUAL_ZERO"/>
+    <Field name="SettlementMarketValue-Reporting" type="REAL" length="20" column="STLMT_MKTVAL_RPTNG_AM" DIS="true" requirement="O" threshold="NOT_EQUAL_ZERO"/>
+    <Field name="SettlementMarketValue-Base" type="REAL" length="20" column="STLMT_MKTVAL_BASE_AM" DIS="true" requirement="O" threshold="NOT_EQUAL_ZERO"/>
+    <Field name="ProcessingBatch" type="STRING" column="PRCSNG_BATCH_NM" derivation="PROCESSING_BATCH"/>
+    <Field name="CustomerIdentifier" type="STRING" column="PRMRY_CUST_INTRL_ID"/>
+    <Field name="MantasPositionIdentifier" type="INTEGER" column="ACCT_POSN_SEQ_ID" derivation="SEQUENCE_ID"/>
+    <Field name="SubmissionDate" type="DATE" column="DATA_DUMP_DT" derivation="PROCESSING_DATE"/>
+    <Field name="PercentofPortfolio" type="REAL" column="PCT_PRTFLO" default="0"/>
+</DataMap>

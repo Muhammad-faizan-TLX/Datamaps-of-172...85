@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="AccountGroup" table="ACCT_GRP" businessKey="AccountGroupIdentifier" loadOperation="Overwrite">
+    <Field name="AccountGroupIdentifier" type="STRING" length="50" column="ACCT_GRP_ID" DIS="true" requirement="M" sourceTable="STG_ACCT_GROUP_MASTER" sourceColumn="V_ACCT_GROUP_ID"/>
+    <Field name="AccountGroupType" type="STRING" length="2" column="ACCT_GRP_TYPE_CD" DIS="true" requirement="M" sourceTable="STG_ACCT_GROUP_MASTER" sourceColumn="V_ACCT_GROUP_TYPE"/>
+    <Field name="AccountGroupName" type="STRING" length="50" column="ACCT_GRP_NM" DIS="true" requirement="O" sourceTable="STG_ACCT_GROUP_MASTER" sourceColumn="V_ACCT_GROUP_NAME"/>
+    <Field name="PrimaryAccountIdentifier" type="STRING" length="50" column="PRMRY_ACCT_INTRL_ID" DIS="true" requirement="M" sourceTable="STG_ACCT_GROUP_MASTER" sourceColumn="V_ACCOUNT_NUMBER"/>
+    <Field name="ResponsibleOrganizationIdentifier" type="STRING" length="50" column="ROUTG_ORG_INTRL_ID" DIS="true" requirement="O"/>
+    <Field name="SourceSystem" type="STRING" length="3" column="SRC_SYS_CD" DIS="true" requirement="O" sourceTable="STG_ACCT_GROUP_MASTER" sourceColumn="V_DATA_ORIGIN" sourceCodeset="FSDF_SRC_SYS_CD"/>
+    <Field name="AccountGroupDescription" type="STRING" length="3000" column="ACCT_GRP_DESC_TX" DIS="true" requirement="O" sourceTable="STG_ACCT_GROUP_MASTER" sourceColumn="V_ACCT_GROUP_DESC"/>
+    <Field name="AccountGroupWeightedAverageRiskRating" type="REAL" length="2" column="ACCT_GRP_WARR_NB" DIS="true" requirement="O" sourceTable="STG_ACCOUNT_GROUP_DETAILS" sourceColumn="N_ACCOUNT_GROUP_WARR"/>
+    <Field name="AccountGroupMarketValue" type="REAL" length="20" column="ACCT_GRP_MKTVAL_AM" DIS="true" requirement="O" threshold="NOT_EQUAL_ZERO" sourceTable="STG_ACCOUNT_GROUP_DETAILS" sourceColumn="N_ACCOUNT_GROUP_MARKET_VALUE"/>
+    <Field name="RelationshipHeadNetWorthAmount" type="REAL" length="20" column="CLNT_RLSHP_NET_WRTH_AM" DIS="true" requirement="O" sourceTable="STG_ACCOUNT_GROUP_DETAILS" sourceColumn="N_RELATIONSHIP_NET_WORTH_AMT"/>
+    <Field name="RelationshipMarketValue" type="REAL" length="20" column="CLNT_RLSHP_MKTVAL_AM" DIS="true" requirement="O" threshold="NOT_EQUAL_ZERO" sourceTable="STG_ACCOUNT_GROUP_DETAILS" sourceColumn="N_RELATIONSHIP_MARKET_VALUE"/>
+    <Field name="LastIOSRiskRating" type="STRING" length="5" column="IOS_RISK_RTNG_CD" DIS="true" requirement="O" sourceTable="STG_ACCT_GROUP_MASTER" sourceColumn="V_INV_OBJ_RISK_RATING_CODE"/>
+    <Field name="MarketRegionforExpenseCode" type="STRING" length="5" column="MKT_REG_EXPNS_CD" DIS="true" requirement="O" sourceTable="STG_ACCT_GROUP_MASTER" sourceColumn="V_EXPENSE_CODE_MKT_REGION"/>
+    <Field name="RelationshipIdentifier" type="STRING" length="50" column="CLNT_RLSHP_INTRL_ID" DIS="true" requirement="O"/>
+    <Field name="RelationshipManager1Identifier" type="STRING" length="50" column="CLNT_RLSHP_MGR1_INTRL_ID" DIS="true" requirement="O" sourceTable="STG_ACCT_GROUP_MASTER" sourceColumn="V_PRIMARY_RELN_MGR_CODE"/>
+    <Field name="RelationshipManager1Name" type="STRING" length="200" column="CLNT_RLSHP_MGR1_NM" DIS="true" requirement="O" uppercase="true" sourceTable="STG_ACCOUNT_MGMT_MASTER" sourceColumn="V_MANAGER_FIRST_NAMEV_MANAGER_LAST_NAME"/>
+    <Field name="RelationshipManager1Type" type="STRING" length="50" column="CLNT_RLSHP_MGR1_TYPE_CD" DIS="true" requirement="O" sourceTable="STG_ACCOUNT_MGMT_MASTER" sourceColumn="V_ACCOUNT_MGR_TYPE"/>
+    <Field name="RelationshipManager2Identifier" type="STRING" length="50" column="CLNT_RLSHP_MGR2_INTRL_ID" DIS="true" requirement="O" sourceTable="STG_ACCT_GROUP_MASTER" sourceColumn="V_SECONDARY_RELN_MGR_CODE"/>
+    <Field name="RelationshipManager2Name" type="STRING" length="200" column="CLNT_RLSHP_MGR2_NM" DIS="true" requirement="O" uppercase="true" sourceTable="STG_ACCOUNT_MGMT_MASTER" sourceColumn="V_MANAGER_FIRST_NAMEV_MANAGER_LAST_NAME"/>
+    <Field name="RelationshipManager2Type" type="STRING" length="50" column="CLNT_RLSHP_MGR2_TYPE_CD" DIS="true" requirement="O" sourceTable="STG_ACCOUNT_MGMT_MASTER" sourceColumn="V_ACCOUNT_MGR_TYPE"/>
+    <Field name="RelationshipMarketingDomicileCountry" type="STRING" length="3" column="CLNT_RLSHP_MKT_DMCL_CNTRY_CD" DIS="true" requirement="O" sourceTable="STG_ACCT_GROUP_MASTER" sourceColumn="V_MKTG_DMCL_CNTRY"/>
+    <Field name="RelationshipName" type="STRING" length="30" column="CLNT_RLSHP_NM" DIS="true" requirement="O" sourceTable="STG_ACCT_GROUP_MASTER" sourceColumn="V_RELATIONSHIP_NAME"/>
+    <Field name="BusinessDomains" type="STRING" length="65" column="BUS_DMN_LIST_TX" DIS="true" requirement="O" sourceTable="STG_ACCT_GROUP_MASTER" sourceColumn="V_BUSINESS_DOMAIN"/>
+    <Field name="Jurisdiction" type="STRING" length="4" column="JRSDCN_CD" DIS="true" requirement="O" sourceTable="STG_ACCT_GROUP_MASTER" sourceColumn="V_DATA_JURISDICTION"/>
+    <Field name="RelationshipExpenseCurrency" type="STRING" length="3" column="CLNT_RLSHP_EXPNS_CRNCY_CD" DIS="true" requirement="O" sourceTable="STG_ACCT_GROUP_MASTER" sourceColumn="V_RELATIONSHIP_EXP_CCY_CODE"/>
+    <Field name="RelationshipManager1Location" type="STRING" length="50" column="CLNT_RLSHP_MGR1_LOC_TX" DIS="true" requirement="O" sourceTable="STG_ACCOUNT_MGMT_MASTER" sourceColumn="V_ACCOUNT_MGR_LOCATION"/>
+    <Field name="RelationshipManager2Location" type="STRING" length="50" column="CLNT_RLSHP_MGR2_LOC_TX" DIS="true" requirement="O" sourceTable="STG_ACCOUNT_MGMT_MASTER" sourceColumn="V_ACCOUNT_MGR_LOCATION"/>
+    <Field name="FiduciaryCode" type="STRING" length="5" column="FIDUC_CD" DIS="true" requirement="O" sourceTable="STG_ACCT_GROUP_MASTER" sourceColumn="V_FIDUCIARY_CODE"/>
+    <Field name="BankerMarketRegion" type="STRING" length="1500" column="BNKR_MKT_RGN" DIS="true" requirement="O" sourceTable="STG_EMPLOYEE_MASTER" sourceColumn="V_EMP_MARKET_REGION"/>
+    <Field name="BankerExpenseCode" type="STRING" length="10" column="BNKR_EXPNS_CD" DIS="true" requirement="O" sourceTable="STG_EMPLOYEE_MASTER" sourceColumn="V_ORG_UNIT_CODE"/>
+    <Field name="StandardDeviationofthePortfolioRisk" type="REAL" length="20" column="PRTFLO_RISK_STD_DEV" DIS="true" requirement="O" sourceTable="STG_ACCOUNT_GROUP_DETAILS" sourceColumn="N_PORTFOLIO_RISK_SD"/>
+    <Field name="ProcessingBatch" type="STRING" column="PRCSNG_BATCH_NM" derivation="PROCESSING_BATCH"/>
+    <Field name="MantasAccountGroupIdentifier" type="INTEGER" column="ACCT_GRP_SEQ_ID" derivation="SEQUENCE_ID"/>
+    <Field name="SubmissionDate" type="DATE" column="DATA_DUMP_DT" derivation="PROCESSING_DATE"/>
+</DataMap>

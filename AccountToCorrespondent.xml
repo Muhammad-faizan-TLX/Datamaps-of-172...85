@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="AccountToCorrespondent" table="ACCT_INSTN_MAP_STAGE" businessKey="AccountIdentifier,CorrespondentFinancialInstitutionIdentifier,FinancialInstitutionIdentifierType" loadOperation="Stage" sourceTable="STG_CORRESPONDENT_ACCOUNT">
+    <Field name="AccountIdentifier" type="STRING" length="50" column="ACCT_INTRL_ID" DIS="true" requirement="M" sourceColumn="V_ACCOUNT_NUMBER"/>
+    <Field name="CorrespondentFinancialInstitutionIdentifier" type="STRING" length="50" column="INSTN_ID" DIS="true" requirement="M" sourceColumn="V_UNIQUE_BANK_ID"/>
+    <Field name="FinancialInstitutionIdentifierType" type="STRING" length="20" column="INSTN_ID_TYPE_CD" DIS="true" requirement="M" domain="FED|BIC|CHU|CHP|CDL|EPN|DTC|KID|BLZ|IBAN|ABLZ|BCHH|BSB|CPAP|HEBIC|IDIC|IFSC|NSC|OTF|PNCC|RCBIC|SDIC|Swiss BC|Swiss SIC|UKDSC" sourceColumn="V_FIN_INSTITUTION_ID_TYPE"/>
+    <Field name="ProcessingBatch" type="STRING" column="PRCSNG_BATCH_NM" derivation="PROCESSING_BATCH"/>
+    <Field name="SubmissionDate" type="DATE" column="DATA_DUMP_DT" derivation="PROCESSING_DATE"/>
+</DataMap>

@@ -1,0 +1,134 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="Customer" table="CUST" businessKey="CustomerIdentifier" loadOperation="Overwrite">
+    <Field name="CustomerIdentifier" type="STRING" length="50" column="CUST_INTRL_ID" DIS="true" requirement="M"/>
+    <Field name="FinancialProfileLastUpdateDate" type="DATE" column="FNCL_PRFL_LAST_UPDT_DT" DIS="true" requirement="O"/>
+    <Field name="DomiciledOrganization" type="STRING" length="50" column="DMCLD_BRCH_ORG_ID" DIS="true" requirement="O"/>
+    <Field name="CustomerType" type="STRING" length="10" column="CUST_TYPE_CD" DIS="true" requirement="M" domain="IND|FIN|ORG"/>
+    <Field name="CustomerAddDate" type="DATE" column="CUST_ADD_DT" DIS="true" requirement="O"/>
+    <Field name="TaxIdentifier" type="STRING" length="20" column="TAX_ID" DIS="true" requirement="O"/>
+    <Field name="TaxIdentifierFormat" type="STRING" length="1" column="TAX_ID_FRMT_CD" DIS="true" requirement="O"/>
+    <Field name="MantasCustomerBusinessType" type="STRING" length="3" column="MANTAS_CUST_BUS_TYPE_CD" DIS="true" requirement="M" domain="RBR|IBR|SNT|RBK|CBK|PRP"/>
+    <Field name="StatedAnnualIncome-Reporting" type="REAL" length="20" column="ANNL_INCM_RPTG_AM" DIS="true" requirement="O" threshold="GREATER_THAN_OR_EQUAL_ZERO"/>
+    <Field name="StatedAnnualIncome-Base" type="REAL" length="20" column="ANNL_INCM_BASE_AM" DIS="true" requirement="O" threshold="GREATER_THAN_OR_EQUAL_ZERO"/>
+    <Field name="StatedNetWorth-Reporting" type="REAL" length="20" column="NET_WRTH_RPTG_AM" DIS="true" requirement="O"/>
+    <Field name="StatedNetWorth-Base" type="REAL" length="20" column="NET_WRTH_BASE_AM" DIS="true" requirement="O"/>
+    <Field name="StatedLiquidNetWorth-Reporting" type="REAL" length="20" column="LQD_NET_WRTH_RPTG_AM" DIS="true" requirement="O"/>
+    <Field name="StatedLiquidNetWorth-Base" type="REAL" length="20" column="LQD_NET_WRTH_BASE_AM" DIS="true" requirement="O"/>
+    <Field name="EquityKnowledge" type="STRING" length="10" column="EQTY_KNLDG_CD" DIS="true" requirement="O" domain="E|G|L|N"/>
+    <Field name="FixedIncomeKnowledge" type="STRING" length="10" column="BND_KNLDG_CD" DIS="true" requirement="O" domain="E|G|L|N"/>
+    <Field name="OptionKnowledge" type="STRING" length="10" column="OPTN_KNLDG_CD" DIS="true" requirement="O" domain="E|G|L|N"/>
+    <Field name="OverallKnowledge" type="STRING" length="10" column="OVRALL_KNLDG_CD" DIS="true" requirement="O" domain="E|G|L|N"/>
+    <Field name="DayTradingKnowledge" type="STRING" length="10" column="DAY_TRD_KNLDG_CD" DIS="true" requirement="O" domain="E|G|L|N"/>
+    <Field name="YearsofEquityExperience" type="INTEGER" length="2" column="EQTY_EXP_YR_QT" DIS="true" requirement="O"/>
+    <Field name="YearsofFixedIncomeExperience" type="INTEGER" length="2" column="BND_EXP_YR_QT" DIS="true" requirement="O"/>
+    <Field name="YearsofOptionsExperience" type="INTEGER" length="2" column="OPTN_EXP_YR_QT" DIS="true" requirement="O"/>
+    <Field name="OverallExperience" type="STRING" length="10" column="OVRALL_EXP_CD" DIS="true" requirement="O" domain="E|G|L|N"/>
+    <Field name="DayTradingExperience" type="STRING" length="10" column="DAY_TRD_EXP_CD" DIS="true" requirement="O" domain="E|G|L|N"/>
+    <Field name="AnnualEquityTrades" type="INTEGER" length="5" column="ANNL_EQTY_TRD_QT" DIS="true" requirement="O"/>
+    <Field name="AnnualFixedIncomeTrades" type="INTEGER" length="5" column="ANNL_BND_TRD_QT" DIS="true" requirement="O"/>
+    <Field name="AnnualOptionTrades" type="INTEGER" length="5" column="ANNL_OPTN_TRD_QT" DIS="true" requirement="O"/>
+    <Field name="AverageEquityTradeAmount-Base" type="REAL" length="20" column="AVG_EQTY_TRD_AM" DIS="true" requirement="O" threshold="GREATER_THAN_ZERO"/>
+    <Field name="AverageFixedIncomeTradeAmount-Base" type="REAL" length="20" column="AVG_BND_TRD_AM" DIS="true" requirement="O" threshold="GREATER_THAN_ZERO"/>
+    <Field name="AverageOptionTradeAmount-Base" type="REAL" length="20" column="AVG_OPTN_TRD_AM" DIS="true" requirement="O" threshold="GREATER_THAN_ZERO"/>
+    <Field name="ReportingCurrency" type="STRING" length="3" column="RPTG_CRNCY_CD" DIS="true" requirement="O"/>
+    <Field name="FirstName" type="STRING" length="255" column="FIRST_NM" DIS="true" requirement="O" uppercase="true"/>
+    <Field name="LastName" type="STRING" length="255" column="LAST_NM" DIS="true" requirement="O" uppercase="true"/>
+    <Field name="MiddleName" type="STRING" length="255" column="MIDL_NM" DIS="true" requirement="O" uppercase="true"/>
+    <Field name="NameSuffix" type="STRING" length="10" column="SUFF_NM" DIS="true" requirement="O" uppercase="true"/>
+    <Field name="Title" type="STRING" length="5" column="TITL_NM" DIS="true" requirement="O" uppercase="true"/>
+    <Field name="FinancialInstitutionEmployeeIndicator" type="STRING" length="1" column="MPLYR_FINCL_INST_FL" DIS="true" requirement="O" domain="Y|N"/>
+    <Field name="DateofBirth" type="DATE" column="BIRTH_DT" DIS="true" requirement="O"/>
+    <Field name="PrimaryCitizenship" type="STRING" length="3" column="CTZSHP_CNTRY1_CD" DIS="true" requirement="O"/>
+    <Field name="SecondaryCitizenship" type="STRING" length="3" column="CTZSHP_CNTRY2_CD" DIS="true" requirement="O"/>
+    <Field name="CountryofResidence" type="STRING" length="3" column="RES_CNTRY_CD" DIS="true" requirement="O"/>
+    <Field name="EmployerName" type="STRING" length="50" column="MPLYR_NM" DIS="true" requirement="O" uppercase="true"/>
+    <Field name="EmploymentStatus" type="STRING" length="10" column="MPLMT_STAT_CD" DIS="true" requirement="O" domain="EMP|SE|UE|RET|HM|STU|MW"/>
+    <Field name="MaritalStatus" type="STRING" length="10" column="MRTL_STAT_CD" DIS="true" requirement="O" domain="S|M|D|W|U"/>
+    <Field name="NumberofDependents" type="INTEGER" length="3" column="DPNDT_QT" DIS="true" requirement="O" threshold="GREATER_THAN_OR_EQUAL_ZERO"/>
+    <Field name="Occupation" type="STRING" length="30" column="OCPTN_NM" DIS="true" requirement="O"/>
+    <Field name="OrganizationName" type="STRING" length="255" column="ORG_NM" DIS="true" requirement="O" uppercase="true"/>
+    <Field name="Age" type="INTEGER" length="3" column="AGE_YR_CT" DIS="true" requirement="O"/>
+    <Field name="Filler1" type="STRING" length="50" DIS="true" requirement="O"/>
+    <Field name="CitizenshipStatus" type="STRING" length="3" column="CTZSHP_STAT_CD" DIS="true" requirement="O"/>
+    <Field name="WealthSource" type="STRING" length="50" column="WLTH_SRC_DSCR_TX" DIS="true" requirement="O"/>
+    <Field name="EmployeeIndicator" type="STRING" length="1" column="EMP_FL" DIS="true" requirement="O" domain="Y|N"/>
+    <Field name="OrganizationLegalStructure" type="STRING" length="4" column="ORG_LGL_STRUC_CD" DIS="true" requirement="O"/>
+    <Field name="PasswordLastChangeDate" type="DATE" column="PWD_LAST_CHG_DT" DIS="true" requirement="O"/>
+    <Field name="Alias" type="STRING" length="50" column="ALIAS_NM" DIS="true" requirement="O" uppercase="true"/>
+    <Field name="ForeignAssetsIndicator" type="STRING" length="1" column="FRGN_ASSETS_FL" DIS="true" requirement="O" domain="Y|N"/>
+    <Field name="DisplayName" type="STRING" length="150" column="FULL_NM" DIS="true" requirement="O"/>
+    <Field name="EmployerIndustry" type="STRING" length="30" column="MPLYR_INDUS_CD" DIS="true" requirement="O"/>
+    <Field name="JobTitle" type="STRING" length="60" column="JOB_TITL_NM" DIS="true" requirement="O"/>
+    <Field name="BusinessRisk" type="INTEGER" length="3" column="CUST_BUS_RISK_NB" DIS="true" requirement="O" domain="0|1|2|3|4|5|6|7|8|9|10" default="0"/>
+    <Field name="GeographyRisk" type="INTEGER" length="3" column="CUST_GEO_RISK_NB" DIS="true" requirement="O" domain="0|1|2|3|4|5|6|7|8|9|10" default="0"/>
+    <Field name="CustomRisk1" type="INTEGER" length="3" column="CSTM_RISK1_NB" DIS="true" requirement="O" domain="0|1|2|3|4|5|6|7|8|9|10" default="0"/>
+    <Field name="CustomRisk2" type="INTEGER" length="3" column="CSTM_RISK2_NB" DIS="true" requirement="O" domain="0|1|2|3|4|5|6|7|8|9|10" default="0"/>
+    <Field name="BusinessDomains" type="STRING" length="65" column="BUS_DMN_LIST_TX" DIS="true" requirement="M"/>
+    <Field name="Jurisdiction" type="STRING" length="4" column="JRSDCN_CD" DIS="true" requirement="M"/>
+    <Field name="SourceSystem" type="STRING" length="3" column="SRC_SYS_CD" DIS="true" requirement="O"/>
+    <Field name="Custom1Date" type="DATE" column="CSTM_1_DT" DIS="true" requirement="O"/>
+    <Field name="Custom2Date" type="DATE" column="CSTM_2_DT" DIS="true" requirement="O"/>
+    <Field name="Custom3Date" type="DATE" column="CSTM_3_DT" DIS="true" requirement="O"/>
+    <Field name="Custom1Real" type="REAL" length="20" column="CSTM_1_RL" DIS="true" requirement="O"/>
+    <Field name="Custom2Real" type="REAL" length="20" column="CSTM_2_RL" DIS="true" requirement="O"/>
+    <Field name="Custom3Real" type="REAL" length="20" column="CSTM_3_RL" DIS="true" requirement="O"/>
+    <Field name="Custom1Text" type="STRING" length="255" column="CSTM_1_TX" DIS="true" requirement="O"/>
+    <Field name="Custom2Text" type="STRING" length="255" column="CSTM_2_TX" DIS="true" requirement="O"/>
+    <Field name="Custom3Text" type="STRING" length="255" column="CSTM_3_TX" DIS="true" requirement="O"/>
+    <Field name="Custom4Text" type="STRING" length="255" column="CSTM_4_TX" DIS="true" requirement="O"/>
+    <Field name="Custom5Text" type="STRING" length="255" column="CSTM_5_TX" DIS="true" requirement="O"/>
+    <Field name="Filler3" type="STRING" length="20" DIS="true" requirement="O"/>
+    <Field name="CreditRatingSource" type="STRING" length="40" column="CUST_CDT_RTNG_SRC" DIS="true" requirement="O"/>
+    <Field name="CreditRatingScore" type="INTEGER" length="10" column="CUST_CDT_SCORE" DIS="true" requirement="O"/>
+    <Field name="CustomerPeerGroupIdentifier" type="STRING" length="50" column="CUST_PEER_GRP_INTRL_ID" DIS="true" requirement="O"/>
+    <Field name="CustomerStatus" type="STRING" length="1" column="CUST_STAT_CD" DIS="true" requirement="O" domain="A|P|I|N" default="A"/>
+    <Field name="CountryofTaxation" type="STRING" length="6" column="TAXTN_CNTRY_CD" DIS="true" requirement="O"/>
+    <Field name="Industry" type="STRING" length="30" column="CUST_INDUS_CD" DIS="true" requirement="O"/>
+    <Field name="DateofIncorporation" type="DATE" column="CUST_INC_DT" DIS="true" requirement="O"/>
+    <Field name="RegistrationType" type="STRING" length="20" column="RGSTN_TYPE_CD" DIS="true" requirement="O"/>
+    <Field name="PublicorPrivate" type="STRING" length="3" column="PUBLC_PRIVT_CD" DIS="true" requirement="O"/>
+    <Field name="AlternateCustomerIdentifier" type="STRING" length="50" column="ALT_CUST_ID" DIS="true" requirement="O"/>
+    <Field name="IncomeRange" type="STRING" length="1" column="INCM_RNG_CD" DIS="true" requirement="O"/>
+    <Field name="CompensationIndicator" type="STRING" length="1" column="WLTH_COMP_FL" DIS="true" requirement="O" domain="Y|N"/>
+    <Field name="CommodityKnowledge" type="STRING" length="10" column="CMDTY_KNLDG_CD" DIS="true" requirement="O" domain="E|G|L|N"/>
+    <Field name="YearsOfCommoditiesExperience" type="INTEGER" length="2" column="CMDTY_EXP_YR_QT" DIS="true" requirement="O"/>
+    <Field name="AverageCommodityTradeAmount-Base" type="REAL" length="20" column="AVG_CMDTY_TRD_AM" DIS="true" requirement="O" threshold="GREATER_THAN_ZERO"/>
+    <Field name="AnnualCommodityTrades" type="INTEGER" length="5" column="ANNL_CMDTY_TRD_QT" DIS="true" requirement="O"/>
+    <Field name="ForeignPublicOfficialIndicator" type="STRING" length="1" column="FRGN_PUBLC_OFFCL_FL" DIS="true" requirement="O" domain="Y|N"/>
+    <Field name="EmployeeRelationshipTypeCode" type="STRING" length="2" column="EMP_RLSHP_TYPE_CD" DIS="true" requirement="O"/>
+    <Field name="RetirementYear" type="INTEGER" length="4" column="RETRMT_YEAR" DIS="true" requirement="O"/>
+    <Field name="CustomerGender" type="STRING" length="1" column="CUST_GNDR_CD" DIS="true" requirement="O" domain="A|B|C"/>
+    <Field name="CustomerNAICSCode" type="STRING" length="6" column="CUST_NAICS_CD" DIS="true" requirement="O"/>
+	<Field name="RecalcitrantIndicator" type="STRING" length="1" column="RECALCITRANT_FL" DIS="true" requirement="O" domain="Y|N"/>
+    <Field name="Non-USCitizenandResidentIndicator" type="STRING" length="1" column="NON_US_CTZN_RES_FL" DIS="true" requirement="O" domain="Y|N"/>
+    <Field name="Non-USDocumentHolderIndicator" type="STRING" length="1" column="NON_US_DOC_HOLDER_FL" DIS="true" requirement="O" domain="Y|N"/>
+    <Field name="CertificateofLossofNationalityIndicator" type="STRING" length="1" column="CERT_LOSS_NATION_FL" DIS="true" requirement="O" domain="Y|N"/>
+    <Field name="CountryofBirth" type="STRING" length="3" column="CNTRY_OF_BIRTH" DIS="true" requirement="O"/>
+    <Field name="CountryofIncorporation" type="STRING" length="3" column="CNTRY_OF_INC" DIS="true" requirement="O"/>
+    <Field name="Filler2" type="STRING" length="5" DIS="true" requirement="O"/>
+    <Field name="ATMMaximumDailyAmount-Base" type="REAL" length="20" column="MAX_DAILY_ATM_WDRWL_AM" DIS="true" requirement="O"/>
+    <Field name="EntityGovernmentDocumentationIndicator" type="STRING" length="1" column="GOVT_DOC_FL" DIS="true" requirement="O" domain="Y|N" sourceTable="STG_CUSTOMER_IDENTIFCTN_DOC" sourceColumn="F_ENTITY_GOVT_DOC_FLAG"/>
+    <Field name="Third-partyCreditReportIndicator" type="STRING" length="1" column="THRD_PARTY_CDT_RPT_FL" DIS="true" requirement="O" domain="Y|N"/>
+    <Field name="CertificationofForeignTaxReportingIndicator" type="STRING" length="1" column="FRGN_TAX_RPTNG_CERT_FL" DIS="true" requirement="O" domain="Y|N"/>
+    <Field name="ExceptedNFFEIndicator" type="STRING" length="1" column="EXCEPTED_NFFE_FL" DIS="true" requirement="O" domain="Y|N"/>
+    <Field name="FATCAOrganizationType" type="STRING" length="20" column="FATCA_ORG_TYPE_CD" DIS="true" requirement="O" domain="LOC FFI|NON RPT PFFI|QUAL CIV|RESTR FUND|NON REG LOC BANK|RET FUND|NON PROFIT|LOW VAL FFI|OWNER DOC FFI|FOR GOV|INTRNL ORG|GOV US TERR|FOR RET PLAN|PUB TRD|TERR|ACT NFFE|EXC NON FI|EXC NON FI GRP|NON FI STARTUP|NEW BUS LN|NON FI LIQUID|INTER AFF FFI|SEC 501C|OTH|RDC|CDC|EBO|PFFI|NPFFI|PAS NFFE|EXC NFFE"/>  
+	<Field name="GeographicJurisdiction" type="STRING" length="100" column="GEO_JRSDCN_CD" DIS="true" requirement="O"/>
+	<Field name="GIIN" type="STRING" length="50" column="GIIN" DIS="true" requirement="O"/>
+    <Field name="GIINIssueDate" type="DATE" column="GIIN_ISSUE_DT" DIS="true" requirement="O"/>
+    <Field name="CustomerSubtype" type="STRING" length="25" column="CUST_SUB_TYPE_CD" DIS="true" requirement="O"/>
+	<Field name="314-FINCENRequest-CustomerInformation" type="INTEGER" length="3" column="REQUEST_314" DIS="true" requirement="O"/>
+	<Field name="CustomerDueDiligenceRuleExempt" type="STRING" length="1" column="CDD_RULE_EXEMPT" DIS="true" requirement="O"/>
+	<Field name="PrimaryCustomerDueDiligenceRuleExemptReason" type="STRING" length="20" column="CDD_RULE_EXEMPT_REASON" DIS="true" requirement="O"/>
+	<Field name="ApplicationID" type="STRING" length="50" column="APPLICATION_ID" DIS="true" requirement="O"/>
+	<Field name="CustomerIdentificationProgrammeExcemptFlag" type="STRING" length="1" column="CIP_EXCEMPT_FLAG" DIS="true" requirement="O"/>
+	<Field name="CustomerIdentificationProgrammeExcemptReason" type="STRING" length="20" column="CIP_EXCEMPT_REASON" DIS="true" requirement="O"/>
+	<Field name="StockExchange" type="STRING" length="60" column="STOCK_EXCHG_CD" DIS="true" requirement="O"/>
+	<Field name="RelationshipManager" type="STRING" length="20" column="RELATIONSHIP_TEAM_CD" DIS="true" requirement="O"/>
+	<Field name="WebsiteURL" type="STRING" length="255" column="WEBSITE_URL" DIS="true" requirement="O"/>
+	<Field name="CustomerBranch" type="STRING" length="20" column="BRANCH_CD" DIS="true" requirement="O"/>
+	<Field name="TickerSymbol" type="STRING" length="20" column="TICKER_SYMBOL" DIS="true" requirement="O"/>
+	<Field name="ProcessingBatch" type="STRING" column="PRCSNG_BATCH_NM" derivation="PROCESSING_BATCH"/>
+    <Field name="CustomerEffectiveRisk" type="INTEGER" column="CUST_EFCTV_RISK_NB"/>
+    <Field name="MantasCustomerIdentifier" type="INTEGER" column="CUST_SEQ_ID" derivation="SEQUENCE_ID"/>
+    <Field name="SubmissionDate" type="DATE" column="DATA_DUMP_DT" derivation="PROCESSING_DATE"/>
+</DataMap>

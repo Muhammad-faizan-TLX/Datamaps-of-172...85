@@ -1,0 +1,215 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="BackOfficeTransaction" table="BACK_OFFICE_TRXN" businessKey="MantasBackOfficeTransactionIdentifier" loadOperation="Update" partition="MONTHLY">
+    <Query>
+      <![CDATA[
+	/*
+	Mapping Name: 
+	m_p1504_Write_TP_TPM_to_File
+	m_p1505_Flag_Trusted_Trxn
+	
+	Source(s): BACK_OFFICE_TRXN, KDD_TRUSTED_PAIR_MBR
+	Mode: UPDATE
+	Target: BACK_OFFICE_TRXN
+	
+	Description: 
+	Select the set of information from todays Back Office
+	Transactions and Trusted Pair Member Details to update records with columns
+	TRSTD_TRXN_FL, ACCT_OFFSET_ACCT_TRSTD_FL
+	in Back Office Transactions table
+	*/
+	
+	/*TrustedPairMemberDetails*/
+	WITH TrustedPairMemberDetails AS
+   (SELECT 
+             TP_SEQ_ID,
+             TP_VRSN_NB TP_VRSN_NB,
+             MAX(CASE WHEN PARTY_CNT = 1 THEN PARTY_ID END) PARTY1_ID,
+             MAX(CASE WHEN PARTY_CNT = 2 THEN PARTY_ID END) PARTY2_ID,
+             MAX(CASE WHEN PARTY_CNT = 1 THEN PARTY_EFCTV_RISK_NB END) PARTY1_EFFCTV_RISK_NB,
+             MAX(CASE WHEN PARTY_CNT = 2 THEN PARTY_EFCTV_RISK_NB END) PARTY2_EFFCTV_RISK_NB,
+             MAX(CASE WHEN PARTY_CNT = 1 THEN PARTY_TYPE END) PARTY1_TYPE,
+             MAX(CASE WHEN PARTY_CNT = 2 THEN PARTY_TYPE END) PARTY2_TYPE,
+             MAX(CASE WHEN PARTY_CNT = 1 THEN EXTRL_NTITY_TYPE_CD END) PARTY1_EXTRL_NTITY_TYPE_CD,
+             MAX(CASE WHEN PARTY_CNT = 2 THEN EXTRL_NTITY_TYPE_CD END) PARTY2_EXTRL_NTITY_TYPE_CD,
+             MAX(CASE WHEN PARTY_CNT = 1 THEN TP_PARTY_DIRN_CD END) TP_PARTY1_DIRN_CD,
+             MAX(CASE WHEN PARTY_CNT = 2 THEN TP_PARTY_DIRN_CD END) TP_PARTY2_DIRN_CD
+   FROM 
+             (SELECT
+                       TPM.TP_MBR_SEQ_ID,
+                       TPM.TP_SEQ_ID,
+                       TPM.TP_VRSN_NB,
+                       /*Marking First And Second Party As Per The Member_Seq_Id*/
+                       RANK() OVER (PARTITION BY TPM.TP_SEQ_ID,TPM.TP_VRSN_NB ORDER BY TPM.TP_SEQ_ID, TPM.TP_VRSN_NB,                      TPM.TP_MBR_SEQ_ID) AS PARTY_CNT,          
+                       (CASE 
+                               WHEN TPM.ACCT_INTRL_ID IS NOT NULL 
+                               THEN TPM.ACCT_INTRL_ID
+                               WHEN TPM.EXTRL_NTITY_SEQ_ID IS NOT NULL 
+                               THEN TO_CHAR(TPM.EXTRL_NTITY_SEQ_ID) 
+                        END) AS PARTY_ID,
+                       (CASE 
+                               WHEN TPM.ACCT_INTRL_ID IS NOT NULL
+                               THEN TPM.ACCT_EFCTV_RISK_NB
+                               WHEN TPM.EXTRL_NTITY_SEQ_ID IS NOT NULL
+                               THEN TPM.EXTRL_NTITY_EFCTV_RISK_NB 
+                        END) AS PARTY_EFCTV_RISK_NB,
+                       (CASE 
+                               WHEN TPM.ACCT_INTRL_ID IS NOT NULL
+                               THEN 'A'
+                               WHEN TPM.EXTRL_NTITY_SEQ_ID IS NOT NULL
+                               THEN 'E' 
+                        END) AS PARTY_TYPE,
+                        TPM.EXTRL_NTITY_TYPE_CD,
+                        TPM.TP_DIRN_CD AS TP_PARTY_DIRN_CD,
+                        TP.STATUS_CD
+             FROM KDD_TRUSTED_PAIR TP
+                     INNER JOIN KDD_TRUSTED_PAIR_MBR TPM ON
+                     TP.TP_SEQ_ID = TPM.TP_SEQ_ID
+                     AND TP.TP_VRSN_NB = TPM.TP_VRSN_NB
+                     /*Consider Only Acive Trusted Pairs*/
+                     AND TP.STATUS_CD = 'AC')
+   GROUP BY
+               TP_SEQ_ID, TP_VRSN_NB),
+   /*Back Office Transactions Party Details*/
+   BackOfficeTransactionsDetails AS
+   (SELECT
+             TRXN_SEQ_ID,
+             TRXN_INTRL_ID,
+             PARTY1_ID,
+             PARTY2_ID,
+             PARTY_DIR,
+             (CASE 
+                     WHEN PARTY1_ID IS NOT NULL AND PARTY2_ID IS NOT NULL THEN 'Y' ELSE NULL
+               END) AS VALID_TRXN_FLAG,
+             DBT_CDT_CD,
+             'N' BOT_TRSTD_TRXN_FL
+   FROM (
+             /*   Back Office Trxn Start  */
+             SELECT
+                       BOT.BO_TRXN_SEQ_ID AS TRXN_SEQ_ID,
+                       BOT.BO_TRXN_INTRL_ID AS TRXN_INTRL_ID,
+                       BOT.ACCT_INTRL_ID AS PARTY1_ID,
+                       'IA' AS PARTY1_TYPE_CD,
+                       BOT.OFFST_ACCT_INTRL_ID  AS PARTY2_ID,
+                       'IA' AS PARTY2_TYPE_CD,
+                       'ACCT_OFFSET_ACCT' AS PARTY_DIR,
+                       DBT_CDT_CD AS DBT_CDT_CD
+             FROM BACK_OFFICE_TRXN BOT
+                      INNER JOIN KDD_PRCSNG_BATCH_CONTROL KPBC ON
+                      KPBC.PRCSNG_BATCH_NM = BOT.PRCSNG_BATCH_NM
+                      /*Processing Date*/
+                      AND KPBC.DATA_DUMP_DT = BOT.DATA_DUMP_DT
+             /*   Back Office Trxn End  */
+             )
+             WHERE
+             /*Get Only Valid Tranactions I.E Transactions Having Both The Parties Populated.*/
+             (PARTY1_ID IS NOT NULL AND PARTY2_ID IS NOT NULL)
+   ),
+   /*First Transformation*/
+   TRUSTEDFLAGTRANS1 AS
+   (SELECT 
+             (CASE 
+             WHEN(
+                     /*V_Lkp_1_Tp_Trxn_Match_Flag*/
+                     (CASE WHEN (TPMD1.TP_SEQ_ID IS NULL) THEN 'N' ELSE 'Y' END) = 'Y' OR
+                     /*V_Lkp_2_Tp_Trxn_Match_Flag*/
+                     (CASE WHEN (TPMD2.TP_SEQ_ID IS NULL) THEN 'N' ELSE 'Y' END) = 'Y'
+                     ) 
+             THEN 'Y' ELSE 'N' 
+             END) V_TP_TRXN_MATCH_FLAG,
+   /*
+             (CASE
+             WHEN(\*V_Lkp_1_Tp_Trxn_Match_Flag*\
+                     (CASE WHEN (TPMD1.TP_SEQ_ID IS NULL) THEN 'N' ELSE 'Y' END) = 'Y')
+             THEN (CASE WHEN ((DBT_CDT_CD='D') AND (TPMD1.TP_PARTY1_DIRN_CD = 'Send' OR TPMD1.TP_PARTY1_DIRN_CD = 'Both') AND 
+                                       (TPMD1.TP_PARTY2_DIRN_CD = 'Receive' OR TPMD1.TP_PARTY2_DIRN_CD = 'Both'))
+                              THEN 'Y' 
+                              
+                              WHEN ((DBT_CDT_CD='C') AND (TPMD1.TP_PARTY1_DIRN_CD = 'Receive' OR TPMD1.TP_PARTY1_DIRN_CD = 'Both') AND 
+                                       (TPMD1.TP_PARTY2_DIRN_CD = 'Send' OR TPMD2.TP_PARTY1_DIRN_CD = 'Both'))
+                              THEN 'Y'                           
+                              ELSE 'N' END)
+                     
+             WHEN(\*V_Lkp_2_Tp_Trxn_Match_Flag*\
+                     (CASE WHEN (TPMD2.TP_SEQ_ID IS NULL) THEN 'N' ELSE 'Y' END) = 'Y')
+             THEN (CASE WHEN ((DBT_CDT_CD='D') AND (TPMD2.TP_PARTY1_DIRN_CD = 'Receive' OR TPMD2.TP_PARTY1_DIRN_CD = 'Both') AND 
+                                       (TPMD2.TP_PARTY2_DIRN_CD = 'Send' OR TPMD2.TP_PARTY2_DIRN_CD = 'Both'))
+                              THEN 'Y' 
+                              
+                              WHEN ((DBT_CDT_CD='C') AND (TPMD2.TP_PARTY1_DIRN_CD = 'Send' OR TPMD2.TP_PARTY1_DIRN_CD = 'Both') AND 
+                                       (TPMD2.TP_PARTY2_DIRN_CD = 'Receive' OR TPMD2.TP_PARTY2_DIRN_CD = 'Both'))
+                              THEN 'Y' 
+                              ELSE 'N' END)
+             ELSE 'N'
+             END) V_TP_TRXN_DIR_D_C_MATCH_FLAG,*/
+       (CASE
+                  WHEN (CASE WHEN TPMD1.TP_SEQ_ID IS NULL THEN 'N' ELSE 'Y' END) = 'Y'
+                  THEN (CASE 
+                              WHEN ((DBT_CDT_CD='D') AND (TPMD1.TP_PARTY1_DIRN_CD = 'Send' OR TPMD1.TP_PARTY1_DIRN_CD = 'Both') AND 
+                                       (TPMD1.TP_PARTY2_DIRN_CD = 'Receive' OR TPMD1.TP_PARTY2_DIRN_CD = 'Both'))
+                              THEN 'Y' 
+                            WHEN ((DBT_CDT_CD='C') AND (TPMD1.TP_PARTY1_DIRN_CD = 'Receive' OR TPMD1.TP_PARTY1_DIRN_CD = 'Both') AND 
+                                       (TPMD1.TP_PARTY2_DIRN_CD = 'Send' OR /*TPMD2.TP_PARTY1_DIRN_CD*/ TPMD1.TP_PARTY2_DIRN_CD = 'Both'))
+                              THEN 'Y'                           
+                              ELSE 'N'
+                         END)
+                   WHEN (CASE WHEN (TPMD2.TP_SEQ_ID IS NULL) THEN 'N' ELSE 'Y' END) = 'Y'
+                  THEN (CASE 
+                              WHEN ((DBT_CDT_CD='D') AND (TPMD2.TP_PARTY1_DIRN_CD = 'Receive' OR TPMD2.TP_PARTY1_DIRN_CD = 'Both') AND 
+                                       (TPMD2.TP_PARTY2_DIRN_CD = 'Send' OR TPMD2.TP_PARTY2_DIRN_CD = 'Both'))
+                              THEN 'Y' 
+                            WHEN ((DBT_CDT_CD='C') AND (TPMD2.TP_PARTY1_DIRN_CD = 'Send' OR TPMD2.TP_PARTY1_DIRN_CD = 'Both') AND 
+                                       (TPMD2.TP_PARTY2_DIRN_CD = 'Receive' OR TPMD2.TP_PARTY2_DIRN_CD = 'Both'))
+                              THEN 'Y' 
+                              ELSE 'N' 
+                          END)
+                  ELSE 'N'
+             END) V_TP_TRXN_DIR_D_C_MATCH_FLAG,
+           BTD.TRXN_SEQ_ID,
+           BTD.PARTY_DIR
+   FROM 
+         BACKOFFICETRANSACTIONSDETAILS BTD
+         /*Perform A Lookup Of Parties In Tranactions And In Trustedpairmemberdetails Lookup1*/
+         LEFT OUTER JOIN TRUSTEDPAIRMEMBERDETAILS TPMD1 ON
+         BTD.PARTY1_ID = TPMD1.PARTY1_ID
+         AND BTD.PARTY2_ID = TPMD1.PARTY2_ID
+         /*Perform A Lookup Of Parties In Tranactions And In Trustedpairmemberdetails Lookup2,
+         To Take Care Of Trusted Pairs Where The Order Of Parties Involved In A Transaction Is Reversed In Trusted Pair Member Table*/
+         LEFT OUTER JOIN TRUSTEDPAIRMEMBERDETAILS TPMD2 ON
+         BTD.PARTY1_ID = TPMD2.PARTY2_ID
+         AND BTD.PARTY2_ID = TPMD2.PARTY1_ID) 
+   
+   /*Main Select Clause To Update 2 Fields In Back_Office_Trxn Table
+   TRSTD_TRXN_FL
+   ACCT_OFFSET_ACCT_TRSTD_FL
+   */
+   SELECT
+		A.*
+	FROM
+	(
+   SELECT
+             TRXN_SEQ_ID BO_TRXN_SEQ_ID,
+             /*Acct_Offset_Acct_Trstd_Fl*/
+             (CASE 
+                     WHEN (TF1.PARTY_DIR='ACCT_OFFSET_ACCT' AND TF1.V_TP_TRXN_MATCH_FLAG='Y' AND TF1.V_TP_TRXN_DIR_D_C_MATCH_FLAG='Y')
+                     THEN 'Y' ELSE 'N'
+             END) ACCT_OFFSET_ACCT_TRSTD_FL,
+             /*Trstd_Trxn_Fl*/
+             (CASE
+                    WHEN 
+                            /*Acct_Offset_Acct_Trstd_Fl*/
+                            (CASE 
+                                    WHEN (TF1.PARTY_DIR='ACCT_OFFSET_ACCT' AND TF1.V_TP_TRXN_MATCH_FLAG='Y' 
+                                               AND TF1.V_TP_TRXN_DIR_D_C_MATCH_FLAG='Y')
+                                    THEN 'Y' ELSE 'N'
+                            END) = 'Y'
+                    THEN 'Y' ELSE 'N'
+             END) TRSTD_TRXN_FL
+   FROM TRUSTEDFLAGTRANS1 TF1
+   ) A
+	WHERE A.TRSTD_TRXN_FL = 'Y'
+      ]]>
+    </Query>
+    <Field name="MantasBackOfficeTransactionIdentifier" type="INTEGER" column="BO_TRXN_SEQ_ID"/>
+    <Field name="TrustedTransactionFlag" type="STRING" column="TRSTD_TRXN_FL" default="N"/>
+    <Field name="Acct-OffsetAcctFlag" type="STRING" column="ACCT_OFFSET_ACCT_TRSTD_FL"/>    
+</DataMap>

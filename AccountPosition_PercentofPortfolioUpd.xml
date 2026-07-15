@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="AccountPosition" table="ACCT_POSN" businessKey="SubmissionDate,AccountIdentifier,SecurityIdentifier,AccountingRuleCode" loadOperation="Update" >
+<Query>
+<![CDATA[
+	SELECT 
+     		AP.ACCT_INTRL_ID,
+     		AP.DATA_DUMP_DT,
+		AP.SCRTY_INTRL_ID,
+               	AP.ACCTG_RULE_CD,
+		ROUND(CASE 
+			WHEN ABPS.NET_WRTH_AM > 0 
+			THEN (AP.MKTVAL_AM/ABPS.NET_WRTH_AM)*100 
+			ELSE 0 
+		END,2) PCT_PRTFLO
+	FROM 
+     		ACCT_BAL_POSN_SMRY ABPS,
+     		ACCT_POSN AP
+	WHERE 
+     		ABPS.ACCT_INTRL_ID=AP.ACCT_INTRL_ID
+     		AND ABPS.DATA_DUMP_DT=AP.DATA_DUMP_DT
+]]>
+</Query>
+<Field name="AccountIdentifier" type="STRING" column="ACCT_INTRL_ID"/>
+<Field name="SubmissionDate" type="DATE" column="DATA_DUMP_DT"/>
+<Field name="SecurityIdentifier" type="STRING" column="SCRTY_INTRL_ID"/>
+<Field name="AccountingRuleCode" type="STRING" column="ACCTG_RULE_CD"/>
+<Field name="PercentofPortfolio" type="REAL" column="PCT_PRTFLO"/>
+</DataMap>

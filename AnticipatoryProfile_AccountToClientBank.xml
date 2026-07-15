@@ -1,0 +1,65 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="AnticipatoryProfile_AccountToClientBank" table="NTCPTRY_PRFL" businessKey="MantasAnticipatoryProfileIdentifier" loadOperation="Update">
+    <Query>
+      <![CDATA[
+      /*
+      Mapping Name: 
+      m_p0439a_NP_InstnSeqId_U
+      m_p0439b_NP_InstnSeqId_U
+      
+      Source(s): NTCPTRY_PRFL, ACCT_ID_INSTN_ID_MAP
+      Mode: UPDATE
+      Target: NTCPTRY_PRFL
+      
+      Description:
+      This mapping updates the Institution Sequence ID of Anticipatory Profile records.
+      This datamap should be executed after FinancialInstitution_AnticipatoryProfile
+      and AccountToClientBank_AnticipatoryProfile datamaps.
+      */
+      
+
+WITH NTCPTRY AS
+(
+SELECT DISTINCT (CASE
+                  WHEN NTP.SRC_FUNDS_INSTN_ID_TYPE_CD = 'BIC' THEN
+                   SUBSTR(NTP.SRC_FUNDS_INSTN_ID, 1, 6)
+                  ELSE
+                   NTP.SRC_FUNDS_INSTN_ID
+                END) INSTN_ID,
+                NTP.SRC_FUNDS_INSTN_ID_TYPE_CD,
+                NTP.NTCPTRY_PRFL_SEQ_ID
+  FROM NTCPTRY_PRFL NTP
+/*Processing Batch Control*/
+ INNER JOIN KDD_PRCSNG_BATCH_CONTROL KPBC ON KPBC.PRCSNG_BATCH_NM = NTP.PRCSNG_BATCH_NM
+                                            /*Processing Date*/
+                                         AND NTP.DATA_DUMP_DT = KPBC.DATA_DUMP_DT
+ WHERE NTP.SRC_FUNDS_INSTN_ID_TYPE_CD in (@BankCodeListWithIA)
+   AND NTP.SRC_FUNDS_INSTN_ID IS NOT NULL
+ AND NTP.MANTAS_FUND_SRC_INSTN_SEQ_ID IS NULL
+
+),
+
+ACCTINSTN AS
+(
+SELECT DISTINCT AIIM.INSTN_ID, 
+       AIIM.INSTN_ID_TYPE_CD, 
+       AIIM.INSTN_SEQ_ID
+  FROM ACCT_ID_INSTN_ID_MAP AIIM
+)
+
+
+ SELECT AIIIM.INSTN_SEQ_ID AS MANTAS_FUND_SRC_INSTN_SEQ_ID,
+        NTP.NTCPTRY_PRFL_SEQ_ID
+ 
+   FROM NTCPTRY NTP
+ 
+  INNER JOIN ACCTINSTN AIIIM ON NTP.INSTN_ID = AIIIM.INSTN_ID
+                            AND NTP.SRC_FUNDS_INSTN_ID_TYPE_CD =
+                                AIIIM.INSTN_ID_TYPE_CD
+          
+  
+      ]]>
+    </Query>
+    <Field name="MantasAnticipatoryProfileIdentifier" type="INTEGER" column="NTCPTRY_PRFL_SEQ_ID" />
+    <Field name="MantasFundSourceFinancialInstIdentifier" type="INTEGER" column="MANTAS_FUND_SRC_INSTN_SEQ_ID"/>
+</DataMap>

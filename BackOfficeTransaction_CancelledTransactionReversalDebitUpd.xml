@@ -1,0 +1,130 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="BackOfficeTransaction_CancelledTransactionReversalDebitUpd" table="BACK_OFFICE_TRXN" businessKey="MantasBackOfficeTransactionIdentifier" loadOperation="Update" partition="MONTHLY">
+    <Query>
+      <![CDATA[
+      /*
+      Mapping Name: 
+      m_p0701_BOT_Reversals
+      
+      Source(s): BACK_OFFICE_TRXN
+      Mode: UPDATE
+      Target: BACK_OFFICE_TRXN
+      
+      Description:
+      This mapping updates the records in the BACK_OFFICE_TRXN table.
+      It selects original-reversal back-office transaction pairs and update transactions in such way:
+      1. For original transactions update CXL_PAIR_TRXN_INTRL_ID by reversal transaction id;
+      2. For reversal transaction update the following fields:
+         pt.ORIG_DBT_CDT_CD as DBT_CDT_CD,
+         pt.ORIG_UNIT_QT*-1 as UNIT_QT,
+         pt.ORIG_TRXN_AM*-1 as TRXN_BASE_AM,
+         pt.ORIG_BO_TRXN_INTRL_ID as CXL_PAIR_TRXN_INTRL_ID,
+         'REV' as MANTAS_TRXN_ADJST_CD
+      
+      It finds original-reversal transaction pairs using such conditions:
+      1.Original transaction occurs before reversal;
+      2.Each pair is unique;
+      3.The original transaction was not reversed earlier;
+      4.The reversal transaction did not reverse any orig trxn earlier.
+      */
+      
+      WITH PAIR_TRXN AS
+      (SELECT
+            BOT1.ACCT_INTRL_ID as ACCT_INTRL_ID,
+            BOT1.DATA_DUMP_DT AS ORIG_DATA_DUMP_DT,
+            BOT2.DATA_DUMP_DT AS REV_DATA_DUMP_DT,      
+            BOT1.BO_TRXN_SEQ_ID AS ORIG_BO_TRXN_SEQ_ID,
+            BOT1.BO_TRXN_INTRL_ID AS ORIG_BO_TRXN_INTRL_ID,
+            BOT1.DBT_CDT_CD AS ORIG_DBT_CDT_CD,
+            BOT2.DBT_CDT_CD AS REV_DBT_CDT_CD,
+            BOT1.UNIT_QT AS ORIG_UNIT_QT,
+            BOT1.TRXN_BASE_AM AS ORIG_TRXN_AM,
+            BOT2.BO_TRXN_SEQ_ID AS REV_BO_TRXN_SEQ_ID,
+            BOT2.BO_TRXN_INTRL_ID AS REV_BO_TRXN_INTRL_ID,
+            BOT1.MANTAS_TRXN_ADJST_CD AS ORIG_TRXN_ADJST_CD,
+            BOT1.OFFST_ACCT_INTRL_ID AS ORIG_OFFST_ACCT_INTRL_ID
+      FROM
+          /*Original back-office transaction*/
+          BACK_OFFICE_TRXN BOT1, 
+          /*Reversal back-office transaction*/
+          BACK_OFFICE_TRXN BOT2, 
+          /*Processing Batch Control*/
+          KDD_PRCSNG_BATCH_CONTROL KPBC,
+          KDD_CAL KC1
+      WHERE
+           /*Reversal transaction*/
+           /*Processing Date*/
+           BOT2.DATA_DUMP_DT = KPBC.DATA_DUMP_DT
+           AND KC1.CLNDR_DT = BOT2.DATA_DUMP_DT
+           AND KC1.CLNDR_NM='SYSCAL'
+           /*Restrict to the current batch*/
+           AND BOT2.PRCSNG_BATCH_NM = KPBC.PRCSNG_BATCH_NM
+           /*Original transaction - allow lookback*/
+           AND BOT1.DATA_DUMP_DT >= (SELECT KC2.CLNDR_DT FROM KDD_CAL KC2
+                                                         WHERE KC2.BUS_DAY_AGE = KC1.BUS_DAY_AGE + @TransactionsReversalLookbackDays
+                                                         AND KC2.BUS_DAY_FL = 'Y'
+                                                         AND KC2.CLNDR_NM = 'SYSCAL')
+           AND BOT1.DATA_DUMP_DT <= BOT2.DATA_DUMP_DT
+           AND (BOT1.BO_TRXN_SEQ_ID < BOT2.BO_TRXN_SEQ_ID OR BOT1.DATA_DUMP_DT <> BOT2.DATA_DUMP_DT)                                                   
+           AND BOT1.ACCT_INTRL_ID = BOT2.ACCT_INTRL_ID
+           AND NVL(BOT1.ACCTG_RULE_CD, '*') = NVL(BOT2.ACCTG_RULE_CD, '*')
+           AND BOT1.OFFST_ACCT_INTRL_ID = BOT2.OFFST_ACCT_INTRL_ID
+           AND NVL(BOT1.OFFST_ACCTG_RULE_CD, '*') = NVL(BOT2.OFFST_ACCTG_RULE_CD, '*')
+           AND BOT1.ACCT_INTRL_ID <> BOT1.OFFST_ACCT_INTRL_ID
+           AND BOT1.TRXN_BASE_AM = BOT2.TRXN_BASE_AM
+           AND BOT1.DBT_CDT_CD <> BOT2.DBT_CDT_CD
+     	   AND BOT1.MANTAS_TRXN_ADJST_CD <> 'REV'
+           AND BOT2.MANTAS_TRXN_ADJST_CD <> 'REV'
+           AND NVL(BOT1.SCRTY_INTRL_ID,'*') = NVL(BOT2.SCRTY_INTRL_ID,'*')
+           AND NVL(BOT1.UNIT_QT, 0) = NVL(BOT2.UNIT_QT, 0)
+	   /*Debit*/	           
+	   AND BOT1.DBT_CDT_CD = 'D'
+           AND BOT1.CXL_PAIR_TRXN_INTRL_ID IS NULL
+           AND BOT2.CXL_PAIR_TRXN_INTRL_ID IS NULL
+      ), 
+      
+      VALID_PAIRS AS
+      (SELECT DISTINCT 
+              p.ORIG_BO_TRXN_SEQ_ID,
+              /*USE FUNCTION TO FIND VALID REVERSAL TRXN*/
+              F_FindReversalTrxn(@TransactionsReversalLookbackDays,'D',p.ORIG_BO_TRXN_SEQ_ID,p.ACCT_INTRL_ID, 
+                                                  p.ORIG_DATA_DUMP_DT, p.ORIG_OFFST_ACCT_INTRL_ID, p.ORIG_TRXN_AM) AS REV_BO_TRXN_SEQ_ID
+      FROM PAIR_TRXN p)
+      
+      /*Update the records in the BACK_OFFICE_TRXN table for the Original transactions.*/
+      SELECT DISTINCT
+      VP.ORIG_BO_TRXN_SEQ_ID AS BO_TRXN_SEQ_ID,
+      PT.ORIG_DBT_CDT_CD AS DBT_CDT_CD,
+      PT.ORIG_UNIT_QT AS UNIT_QT,
+      PT.ORIG_TRXN_AM AS TRXN_BASE_AM,
+      PT.REV_BO_TRXN_INTRL_ID AS CXL_PAIR_TRXN_INTRL_ID,
+      PT.ORIG_TRXN_ADJST_CD AS MANTAS_TRXN_ADJST_CD 
+      FROM
+      VALID_PAIRS VP INNER JOIN PAIR_TRXN PT 
+                     ON VP.ORIG_BO_TRXN_SEQ_ID = PT.ORIG_BO_TRXN_SEQ_ID
+                        AND VP.REV_BO_TRXN_SEQ_ID = PT.REV_BO_TRXN_SEQ_ID
+      WHERE VP.REV_BO_TRXN_SEQ_ID > 0                      
+      UNION
+      
+      /*Update the records in the BACK_OFFICE_TRXN table for the Reversal transactions.*/
+      SELECT DISTINCT
+      VP.REV_BO_TRXN_SEQ_ID AS BO_TRXN_SEQ_ID,
+      PT.ORIG_DBT_CDT_CD AS DBT_CDT_CD,
+      PT.ORIG_UNIT_QT*-1 AS UNIT_QT,
+      PT.ORIG_TRXN_AM*-1 AS TRXN_BASE_AM,
+      PT.ORIG_BO_TRXN_INTRL_ID AS CXL_PAIR_TRXN_INTRL_ID,
+      'REV' AS MANTAS_TRXN_ADJST_CD
+      FROM
+      VALID_PAIRS VP INNER JOIN PAIR_TRXN PT 
+                     ON VP.ORIG_BO_TRXN_SEQ_ID = PT.ORIG_BO_TRXN_SEQ_ID
+                        AND VP.REV_BO_TRXN_SEQ_ID = PT.REV_BO_TRXN_SEQ_ID
+      WHERE VP.REV_BO_TRXN_SEQ_ID > 0
+      ]]>
+    </Query>
+    <Field name="MantasTransactionAdjustmentCode" type="STRING" column="MANTAS_TRXN_ADJST_CD" />
+    <Field name="CreditDebitCode" type="STRING" column="DBT_CDT_CD" />
+    <Field name="UnitQuantity" type="REAL" column="UNIT_QT" />
+    <Field name="TransactionAmount-Base" type="REAL" column="TRXN_BASE_AM" />
+    <Field name="CanceledPairingTransactionIdentifier" type="STRING" column="CXL_PAIR_TRXN_INTRL_ID" />
+    <Field name="MantasBackOfficeTransactionIdentifier" type="INTEGER" column="BO_TRXN_SEQ_ID" />
+</DataMap>

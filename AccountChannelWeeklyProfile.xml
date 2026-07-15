@@ -1,0 +1,299 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="AccountChannelWeeklyProfile" table="ACCT_CHANL_SMRY_WKLY" businessKey="AccountIdentifier,OracleTransactionChannel,SummaryStartDate" loadOperation="InsertOrUpdate">
+    <Query>
+      <![CDATA[
+      /*Front Office Transaction*/
+      
+      WITH FO_TRXN AS
+      (SELECT FOSR.FO_TRXN_INTRL_ID,
+             FOSR.ACCT_INTRL_ID AS ACCT_ID,
+            (CASE
+               WHEN FOSR.FO_TRXN_PARTY_ROLE_CD IN
+                    ('ORG', 'SEND', 'FBO', 'ISSU', 'REM') THEN
+                'O'
+               WHEN FOSR.FO_TRXN_PARTY_ROLE_CD IN ('BENE', 'RCV', 'DEP', 'SCND') THEN
+                'I'
+               ELSE
+                'X'
+             END) AS TRXN_DIRECTION_FL,
+             FTS.STD_TRXN_AM,
+             FOSR.FRGN_TRXN_FL,
+             FTS.PASS_THRU_FL,
+             FTS.MANTAS_TRXN_ASSET_CLASS_CD,
+             FTS.MANTAS_TRXN_PURP_CD,
+             FTS.MANTAS_TRXN_PRDCT_CD,
+             COALESCE(FTS.MANTAS_TRXN_ADJST_CD,'NULL') MANTAS_TRXN_ADJST_CD,
+             FTS.MANTAS_TRXN_CHANL_CD,
+             FOSR.GEO_RISK_IN_NB,
+             FOSR.GEO_RISK_OUT_NB,
+             FOSR.FO_PARTY_ACTVY_RISK_NB,
+             KPBC.PRCSNG_BATCH_NM AS PRCSNG_BATCH_NM,
+             KPBC.DATA_DUMP_DT AS DATA_DUMP_DT
+        FROM FO_TRXN_STAGE FTS
+       INNER JOIN FO_TRXN_PARTY_STAGE_RISK FOSR ON FOSR.FO_TRXN_INTRL_ID =
+                                                   FTS.TRXN_INTRL_ID
+       INNER JOIN KDD_PRCSNG_BATCH_CONTROL KPBC ON FTS.DATA_DUMP_DT =
+                                                   KPBC.DATA_DUMP_DT
+       WHERE FOSR.ACCT_INTRL_ID IS NOT NULL
+         AND FOSR.FO_TRXN_PARTY_ROLE_CD IN ('ORG', 'SEND', 'BENE', 'RCV', 'DEP',
+              'FBO', 'ISSU', 'REM', 'SCND', 'CND')
+      ),
+      
+      AGG_FO_TRXN AS
+      (
+      SELECT F.FO_TRXN_INTRL_ID,
+             F.ACCT_ID,
+             F.TRXN_DIRECTION_FL,
+             MAX(F.STD_TRXN_AM) STD_TRXN_AM,
+             MAX(F.FRGN_TRXN_FL) FRGN_TRXN_FL,
+             F.DATA_DUMP_DT LAST_UPDT_DT,
+             MAX(F.PASS_THRU_FL) PASS_THRU_FL,
+             MAX(F.MANTAS_TRXN_ASSET_CLASS_CD) MANTAS_TRXN_ASSET_CLASS_CD,
+             MAX(F.MANTAS_TRXN_PURP_CD) MANTAS_TRXN_PURP_CD,
+             MAX(F.MANTAS_TRXN_PRDCT_CD) MANTAS_TRXN_PRDCT_CD,
+             MAX(F.MANTAS_TRXN_ADJST_CD) MANTAS_TRXN_ADJST_CD,
+             MAX(F.MANTAS_TRXN_CHANL_CD) MANTAS_TRXN_CHANL_CD,
+             MAX(F.GEO_RISK_IN_NB) GEO_RISK_IN_NB,
+             MAX(F.GEO_RISK_OUT_NB) GEO_RISK_OUT_NB,
+             MAX(F.FO_PARTY_ACTVY_RISK_NB) FO_PARTY_ACTVY_RISK_NB,
+             MAX(F.PRCSNG_BATCH_NM) LAST_PRCSNG_BATCH_NM
+        FROM FO_TRXN F
+       GROUP BY F.ACCT_ID,
+                F.DATA_DUMP_DT,
+                F.TRXN_DIRECTION_FL,
+                F.FO_TRXN_INTRL_ID),
+                
+        
+      MAIN_FO_TRXN AS
+      (SELECT ET.ACCT_ID,
+              ET.LAST_UPDT_DT,
+              ET.LAST_PRCSNG_BATCH_NM,
+              ET.MANTAS_TRXN_CHANL_CD,
+             /*TOTAL DEPOSITS*/
+                           
+             SUM(CASE
+                   WHEN MANTAS_TRXN_PURP_CD = 'GENERAL' AND
+                        TRXN_DIRECTION_FL = 'I' THEN
+                    STD_TRXN_AM
+                   ELSE
+                    0
+                 END) TOT_DEPST_AM,
+                 
+             SUM(CASE
+                 WHEN (MANTAS_TRXN_ADJST_CD = 'REV' AND TRXN_DIRECTION_FL = 'I' AND
+                      MANTAS_TRXN_PURP_CD = 'GENERAL') THEN
+                  -1
+                 WHEN (MANTAS_TRXN_ADJST_CD = 'ADJ-CORR' AND TRXN_DIRECTION_FL = 'I' AND
+                      MANTAS_TRXN_PURP_CD = 'GENERAL') THEN
+                  0
+                 WHEN (MANTAS_TRXN_ADJST_CD != 'ADJ-CORR' AND TRXN_DIRECTION_FL = 'I' AND
+                      MANTAS_TRXN_PURP_CD = 'GENERAL') THEN
+                  1 
+                 ELSE
+                  0
+               END) AS TOT_DEPST_CT,    
+                     
+                             
+               /*TOTAL WITHDRAWAL  */
+               SUM(CASE
+                     WHEN MANTAS_TRXN_PURP_CD = 'GENERAL' AND
+                          TRXN_DIRECTION_FL = 'O' THEN
+                      STD_TRXN_AM
+                     ELSE
+                      0
+                   END) TOT_WDRWL_AM,
+                   
+                   
+                SUM(CASE
+                 WHEN (MANTAS_TRXN_ADJST_CD = 'REV' AND TRXN_DIRECTION_FL = 'O' AND
+                      MANTAS_TRXN_PURP_CD = 'GENERAL') THEN
+                  -1
+                 WHEN (MANTAS_TRXN_ADJST_CD = 'ADJ-CORR' AND TRXN_DIRECTION_FL = 'O' AND
+                      MANTAS_TRXN_PURP_CD = 'GENERAL') THEN
+                  0
+                 WHEN (MANTAS_TRXN_ADJST_CD != 'ADJ-CORR' AND TRXN_DIRECTION_FL = 'O' AND
+                      MANTAS_TRXN_PURP_CD = 'GENERAL') THEN
+                  1 
+                 ELSE
+                  0
+               END) TOT_WDRWL_CT,
+                 
+                      
+              /*  MAXIMUM ACTIVITY RISK CALCULATION */
+                     
+              MAX(CASE WHEN TRXN_DIRECTION_FL = 'I' 
+                       THEN FO_PARTY_ACTVY_RISK_NB ELSE 0 END) MAX_ACTVY_RISK_IN_NB,
+              
+              
+              MAX(CASE WHEN TRXN_DIRECTION_FL = 'O' 
+                       THEN FO_PARTY_ACTVY_RISK_NB ELSE 0 END) MAX_ACTVY_RISK_OUT_NB
+              
+            
+            FROM AGG_FO_TRXN ET
+             GROUP BY ET.ACCT_ID,ET.MANTAS_TRXN_CHANL_CD, ET.LAST_UPDT_DT,ET.LAST_PRCSNG_BATCH_NM),
+            
+      /* Back Office Transaction    */     
+        
+      MAIN_BOT AS
+      (
+             SELECT BOT.ACCT_INTRL_ID,
+                    KPBC.DATA_DUMP_DT,
+                    KPBC.PRCSNG_BATCH_NM,
+                    BOT.MANTAS_TRXN_CHANL_CD,     
+             
+             MAX(CASE WHEN DBT_CDT_CD = 'C' 
+                      THEN BO_TRXN_ACTVY_RISK_NB
+                      ELSE 0
+                 END) AS MAX_ACTVY_RISK_IN_NB,
+             
+             MAX(CASE WHEN DBT_CDT_CD = 'D' 
+                      THEN BO_TRXN_ACTVY_RISK_NB
+                      ELSE 0
+                 END) AS MAX_ACTVY_RISK_OUT_NB,
+                 
+                   
+             SUM(CASE
+                   WHEN (DBT_CDT_CD = 'D' AND
+                        MANTAS_TRXN_PURP_CD = 'GENERAL') THEN
+                    TRXN_BASE_AM
+                   ELSE
+                    0
+                 END) AS TOT_WDRWL_AM,
+                 
+                 SUM(CASE
+                   WHEN (MANTAS_TRXN_ADJST_CD = 'REV' AND DBT_CDT_CD = 'C' AND
+                        MANTAS_TRXN_PURP_CD = 'GENERAL') THEN
+                    -1
+                   WHEN (MANTAS_TRXN_ADJST_CD = 'ADJ-CORR' AND DBT_CDT_CD = 'C' AND
+                        MANTAS_TRXN_PURP_CD = 'GENERAL') THEN
+                    0
+                   WHEN (MANTAS_TRXN_ADJST_CD != 'ADJ-CORR' AND DBT_CDT_CD = 'C' AND
+                        MANTAS_TRXN_PURP_CD = 'GENERAL') THEN
+                    1 
+                   ELSE
+                    0
+                 END) AS TOT_DEPST_CT,
+             
+                 
+                   
+             SUM(CASE
+                   WHEN (MANTAS_TRXN_ADJST_CD = 'REV' AND DBT_CDT_CD = 'D' AND
+                        MANTAS_TRXN_PURP_CD = 'GENERAL') THEN
+                    -1
+                   WHEN (MANTAS_TRXN_ADJST_CD = 'ADJ-CORR' AND DBT_CDT_CD = 'D' AND
+                        MANTAS_TRXN_PURP_CD = 'GENERAL') THEN
+                    0
+                   WHEN (MANTAS_TRXN_ADJST_CD != 'ADJ-CORR' AND DBT_CDT_CD = 'D' AND
+                        MANTAS_TRXN_PURP_CD = 'GENERAL') THEN
+                    1 
+                   ELSE
+                    0
+                 END) AS TOT_WDRWL_CT,
+             
+             SUM(CASE
+                   WHEN (MANTAS_TRXN_PURP_CD = 'GENERAL' AND DBT_CDT_CD = 'C' ) THEN
+                    TRXN_BASE_AM 
+                    ELSE 0
+                 END) AS TOT_DEPST_AM
+              
+           FROM ACCT,
+                 KDD_PRCSNG_BATCH_CONTROL KPBC,
+                 KDD_PRCSNG_BATCH KPB,
+                 BACK_OFFICE_TRXN BOT
+          WHERE BOT.DATA_DUMP_DT = KPBC.DATA_DUMP_DT
+           AND KPBC.EOD_PRCSNG_BATCH_FL = 'Y'
+           AND BOT.ACCT_INTRL_ID = ACCT.ACCT_INTRL_ID
+           AND BOT.DATA_DUMP_DT = ACCT.DATA_DUMP_DT
+           AND ACCT.MANTAS_ACCT_HOLDR_TYPE_CD IN ('EE', 'CI', 'CR', 'CO')
+           AND ACCT.MANTAS_ACCT_BUS_TYPE_CD != 'PRP'
+           AND KPB.PRCSNG_BATCH_NM = BOT.PRCSNG_BATCH_NM
+           AND KPB.EOD_BATCH_NM = KPBC.PRCSNG_BATCH_NM 
+           GROUP BY BOT.ACCT_INTRL_ID,MANTAS_TRXN_CHANL_CD,KPBC.DATA_DUMP_DT,KPBC.PRCSNG_BATCH_NM
+       ),
+      
+      /*Both Front Office And Back Office Transactions*/
+      
+      MAIN_DLY_TRXN AS
+      (
+      SELECT
+            T.ACCT_ID ACCT_INTRL_ID,
+            T.MANTAS_TRXN_CHANL_CD,
+            T.LAST_UPDT_DT,
+            T.LAST_PRCSNG_BATCH_NM,
+            SUM(T.TOT_DEPST_CT) TOT_DEPST_CT,
+            SUM(T.TOT_DEPST_AM) TOT_DEPST_AM,
+            SUM(T.TOT_WDRWL_CT) TOT_WDRWL_CT,
+            SUM(T.TOT_WDRWL_AM) TOT_WDRWL_AM,
+            MAX(T.MAX_ACTVY_RISK_IN_NB) MAX_ACTVY_RISK_IN_NB,
+            MAX(T.MAX_ACTVY_RISK_OUT_NB) MAX_ACTVY_RISK_OUT_NB
+      FROM
+      (SELECT F.ACCT_ID,
+             F.MANTAS_TRXN_CHANL_CD,
+             F.LAST_UPDT_DT,
+             F.LAST_PRCSNG_BATCH_NM,
+             F.TOT_DEPST_CT,
+             F.TOT_DEPST_AM,
+             F.TOT_WDRWL_CT,
+             F.TOT_WDRWL_AM,
+             F.MAX_ACTVY_RISK_IN_NB,
+             F.MAX_ACTVY_RISK_OUT_NB
+      FROM
+          MAIN_FO_TRXN F
+      
+      UNION ALL
+      
+      SELECT B.ACCT_INTRL_ID,
+             B.MANTAS_TRXN_CHANL_CD,
+             B.DATA_DUMP_DT,
+             B.PRCSNG_BATCH_NM,
+             B.TOT_DEPST_CT,
+             B.TOT_DEPST_AM,
+             B.TOT_WDRWL_CT,
+             B.TOT_WDRWL_AM,
+             B.MAX_ACTVY_RISK_IN_NB,
+             B.MAX_ACTVY_RISK_OUT_NB
+      FROM
+          MAIN_BOT B)T
+          
+          GROUP BY T.ACCT_ID,
+            T.MANTAS_TRXN_CHANL_CD,
+            T.LAST_UPDT_DT,
+            T.LAST_PRCSNG_BATCH_NM)
+      
+       
+      /* Check if already record exists for the acct, channel for that week */
+      
+      SELECT M.ACCT_INTRL_ID,
+             M.MANTAS_TRXN_CHANL_CD OFS_TRXN_CHANL_CD,
+             (SELECT KC.CLNDR_DT FROM KDD_CAL KC 
+             WHERE KC.WK_BNDRY_CD = 'SD0' AND KC.CLNDR_NM = 'SYSCAL') WKLY_SMRY_START_DT,
+             (M.TOT_WDRWL_AM + COALESCE(A.TOT_WDRWL_AM,0)) TOT_WDRWL_AM,
+             (M.TOT_WDRWL_CT + COALESCE(A.TOT_WDRWL_CT,0)) TOT_WDRWL_CT,
+             (M.TOT_DEPST_AM + COALESCE(A.TOT_DEPST_AM,0)) TOT_DEPST_AM,
+             (M.TOT_DEPST_CT + COALESCE(A.TOT_DEPST_CT,0)) TOT_DEPST_CT,
+             GREATEST(M.MAX_ACTVY_RISK_IN_NB,A.MAX_ACTVY_RISK_IN_NB) MAX_ACTVY_RISK_IN_NB,
+             GREATEST(M.MAX_ACTVY_RISK_OUT_NB,A.MAX_ACTVY_RISK_OUT_NB) MAX_ACTVY_RISK_OUT_NB
+             
+      FROM MAIN_DLY_TRXN M
+      LEFT OUTER JOIN 
+      (SELECT * FROM ACCT_CHANL_SMRY_WKLY A
+       WHERE A.WKLY_SMRY_START_DT = (SELECT KC.CLNDR_DT FROM KDD_CAL KC 
+                                  WHERE KC.WK_BNDRY_CD = 'SD0' AND KC.CLNDR_NM = 'SYSCAL'))A
+      ON M.ACCT_INTRL_ID = A.ACCT_INTRL_ID
+      AND M.MANTAS_TRXN_CHANL_CD = A.OFS_TRXN_CHANL_CD
+]]>
+    </Query>
+    <Field name="OracleAccountChannelWeeklyProfileIdentifier" type="INTEGER" column="ACCT_CHANL_SMRY_SEQ_ID" derivation="SEQUENCE_ID"/>
+    <Field name="AccountIdentifier" type="STRING" column="ACCT_INTRL_ID"/>
+	<Field name="LastProcessingBatch" type="STRING" column="LAST_PRCSNG_BATCH_NM" derivation="PROCESSING_BATCH"/>
+    <Field name="OracleTransactionChannel" type="STRING" column="OFS_TRXN_CHANL_CD"/>
+    <Field name="SummaryStartDate" type="DATE" column="WKLY_SMRY_START_DT"/>
+    <Field name="WithdrawalAmount" type="REAL" column="TOT_WDRWL_AM" default="0"/>
+    <Field name="WithdrawalCount" type="INTEGER" column="TOT_WDRWL_CT" default="0"/>
+    <Field name="DepositAmount" type="REAL" column="TOT_DEPST_AM" default="0"/>
+    <Field name="DepositCount" type="INTEGER" column="TOT_DEPST_CT" default="0"/>
+    <Field name="MaximumIncomingActivityRiskLevel" type="INTEGER" column="MAX_ACTVY_RISK_IN_NB"/>
+	<Field name="LastUpdateDate" type="DATE" column="LAST_UPDT_DT" derivation="PROCESSING_DATE"/>
+    <Field name="MaximumOutgoingActivityRiskLevel" type="INTEGER" column="MAX_ACTVY_RISK_OUT_NB"/>
+    
+</DataMap>

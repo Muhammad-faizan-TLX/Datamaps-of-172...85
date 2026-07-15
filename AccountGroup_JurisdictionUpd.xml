@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="AccountGroup" table="ACCT_GRP" businessKey="AccountGroupIdentifier" loadOperation="Update">
+	<Query>
+      <![CDATA[      
+		SELECT 
+			DISTINCT 
+			AG.ACCT_GRP_ID,
+			A.JRSDCN_CD,
+			A.BUS_DMN_LIST_TX
+		FROM 
+			ACCT_GRP AG, ACCT A
+		WHERE 
+			AG.PRMRY_ACCT_INTRL_ID = A.ACCT_INTRL_ID
+			AND ( AG.JRSDCN_CD IS NULL OR AG.BUS_DMN_LIST_TX IS NULL )
+      ]]>
+    </Query>
+    <Field name="AccountGroupIdentifier" type="STRING" length="50" column="ACCT_GRP_ID"/>    
+    <Field name="BusinessDomains" type="STRING" length="65" column="BUS_DMN_LIST_TX"/>
+    <Field name="Jurisdiction" type="STRING" length="4" column="JRSDCN_CD"/>    
+</DataMap>

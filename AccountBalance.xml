@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="AccountBalance" table="ACCT_BAL_POSN_SMRY" businessKey="AccountIdentifier,SubmissionDate" loadOperation="Append">
+    <Field name="AccountIdentifier" type="STRING" length="50" column="ACCT_INTRL_ID" DIS="true" requirement="M"/>
+    <Field name="HouseholdAccountGroupIdentifier" type="STRING" length="50" column="HH_ACCT_GRP_ID" DIS="true" requirement="O"/>
+    <Field name="EquityPercentage" type="INTEGER" length="3" column="MRGN_EQTY_PT" DIS="true" requirement="O"/>
+    <Field name="AccountNetWorthReporting" type="REAL" length="20" column="NET_WRTH_RPTNG_AM" DIS="true" requirement="O"/>
+    <Field name="AccountNetWorthBase" type="REAL" length="20" column="NET_WRTH_AM" DIS="true" requirement="M"/>
+    <Field name="AvailableToPayAmountReporting" type="REAL" length="20" column="AVAIL_PAY_RPTNG_AM" DIS="true" requirement="O" threshold="GREATER_THAN_OR_EQUAL_ZERO"/>
+    <Field name="AvailableToPayAmountBase" type="REAL" length="20" column="AVAIL_PAY_AM" DIS="true" requirement="O" threshold="GREATER_THAN_OR_EQUAL_ZERO"/>
+    <Field name="EquityMarketValueLongReporting" type="REAL" length="20" column="EQTY_MKTVAL_LNG_RPTNG_AM" DIS="true" requirement="O" threshold="GREATER_THAN_OR_EQUAL_ZERO"/>
+    <Field name="EquityMarketValueLongBase" type="REAL" length="20" column="EQTY_MKTVAL_LNG_AM" DIS="true" requirement="O" threshold="GREATER_THAN_OR_EQUAL_ZERO"/>
+    <Field name="EquityMarketValueShortReporting" type="REAL" length="20" column="EQTY_MKTVAL_SHRT_RPTNG_AM" DIS="true" requirement="O"/>
+    <Field name="EquityMarketValueShortBase" type="REAL" length="20" column="EQTY_MKTVAL_SHRT_AM" DIS="true" requirement="O"/>
+    <Field name="OptionMarketValueLongReporting" type="REAL" length="20" column="OPTN_MKTVAL_LNG_RPTNG_AM" DIS="true" requirement="O" threshold="GREATER_THAN_OR_EQUAL_ZERO"/>
+    <Field name="OptionMarketValueLongBase" type="REAL" length="20" column="OPTN_MKTVAL_LNG_AM" DIS="true" requirement="O" threshold="GREATER_THAN_OR_EQUAL_ZERO"/>
+    <Field name="OptionMarketValueShortReporting" type="REAL" length="20" column="OPTN_MKTVAL_SHRT_RPTNG_AM" DIS="true" requirement="O" threshold="NOT_EQUAL_ZERO"/>
+    <Field name="OptionMarketValueShortBase" type="REAL" length="20" column="OPTN_MKTVAL_SHRT_AM" DIS="true" requirement="O" threshold="NOT_EQUAL_ZERO"/>
+    <Field name="OptionMarginRequirementReporting" type="REAL" length="20" column="OPTN_MRGN_RQMT_RPTNG_AM" DIS="true" requirement="O" threshold="GREATER_THAN_OR_EQUAL_ZERO"/>
+    <Field name="OptionMarginRequirementBase" type="REAL" length="20" column="OPTN_MRGN_RQMT_AM" DIS="true" requirement="O" threshold="GREATER_THAN_OR_EQUAL_ZERO"/>
+    <Field name="MarginBalanceReporting" type="REAL" length="20" column="MRGN_BAL_RPTNG_AM" DIS="true" requirement="O"/>
+    <Field name="MarginBalanceBase" type="REAL" length="20" column="MRGN_BAL_AM" DIS="true" requirement="O"/>
+    <Field name="CashBalanceReporting" type="REAL" length="20" column="CASH_BAL_RPTNG_AM" DIS="true" requirement="O" threshold="GREATER_THAN_OR_EQUAL_ZERO"/>
+    <Field name="CashBalanceBase" type="REAL" length="20" column="CASH_BAL_AM" DIS="true" requirement="O" threshold="GREATER_THAN_OR_EQUAL_ZERO"/>
+    <Field name="MarginMarketValueLongReporting" type="REAL" length="20" column="LNG_MRGN_MKTVAL_RPTNG_AM" DIS="true" requirement="O" threshold="GREATER_THAN_OR_EQUAL_ZERO"/>
+    <Field name="MarginMarketValueLongBase" type="REAL" length="20" column="LNG_MRGN_MKTVAL_AM" DIS="true" requirement="O" threshold="GREATER_THAN_OR_EQUAL_ZERO"/>
+    <Field name="MarginMarketValueShortReporting" type="REAL" length="20" column="SHRT_MRGN_MKTVAL_RPTNG_AM" DIS="true" requirement="O" threshold="NOT_EQUAL_ZERO"/>
+    <Field name="MarginMarketValueShortBase" type="REAL" length="20" column="SHRT_MRGN_MKTVAL_AM" DIS="true" requirement="O" threshold="NOT_EQUAL_ZERO"/>
+    <Field name="TotalCashAndSecurityValueReporting" type="REAL" length="20" column="TOT_CASH_SCRTY_VAL_RPTNG_AM" DIS="true" requirement="O"/>
+    <Field name="TotalCashAndSecurityValueBase" type="REAL" length="20" column="TOT_CASH_SCRTY_VAL_AM" DIS="true" requirement="O"/>
+    <Field name="MoneyMarketFundBalanceReporting" type="REAL" length="20" column="MNY_MKT_FUND_BAL_RPTNG_AM" DIS="true" requirement="O" threshold="GREATER_THAN_OR_EQUAL_ZERO"/>
+    <Field name="MoneyMarketFundBalanceBase" type="REAL" length="20" column="MNY_MKT_FUND_BAL_AM" DIS="true" requirement="O" threshold="GREATER_THAN_OR_EQUAL_ZERO"/>
+    <Field name="MarginEquityReporting" type="REAL" length="20" column="MRGN_EQTY_RPTNG_AM" DIS="true" requirement="O" threshold="GREATER_THAN_OR_EQUAL_ZERO"/>
+    <Field name="MarginEquityBase" type="REAL" length="20" column="MRGN_EQTY_AM" DIS="true" requirement="O" threshold="GREATER_THAN_OR_EQUAL_ZERO"/>
+    <Field name="TotalDebtReporting" type="REAL" length="20" column="TOT_DEBT_RPTNG_AM" DIS="true" requirement="O" threshold="GREATER_THAN_OR_EQUAL_ZERO"/>
+    <Field name="TotalDebtBase" type="REAL" length="20" column="TOT_DEBT_AM" DIS="true" requirement="O"/>
+    <Field name="UncollectedBalanceAmountReporting" type="REAL" length="20" column="UNCOL_BAL_RPTNG_AM" DIS="true" requirement="O"/>
+    <Field name="UncollectedBalanceAmountBase" type="REAL" length="20" column="UNCOL_BAL_AM" DIS="true" requirement="O"/>
+    <Field name="OverdraftBalanceAmountReporting" type="REAL" length="20" column="OVR_DRFT_BAL_RPTNG_AM" DIS="true" requirement="O" threshold="GREATER_THAN_OR_EQUAL_ZERO"/>
+    <Field name="OverdraftBalanceAmountBase" type="REAL" length="20" column="OVR_DRFT_BAL_AM" DIS="true" requirement="O" threshold="GREATER_THAN_OR_EQUAL_ZERO"/>
+    <Field name="LastOverdraftNegativeBalanceAmountReporting" type="REAL" length="20" column="LAST_OVR_DRFT_NEG_BAL_RPTNG_AM" DIS="true" requirement="O" threshold="GREATER_THAN_OR_EQUAL_ZERO"/>
+    <Field name="LastOverdraftNegativeBalanceAmountBase" type="REAL" length="20" column="LAST_OVR_DRFT_NEG_BAL_AM" DIS="true" requirement="O" threshold="GREATER_THAN_OR_EQUAL_ZERO"/>
+    <Field name="CollateralValueReporting" type="REAL" length="20" column="CLTRL_VAL_RPTNG_AM" DIS="true" requirement="O" threshold="GREATER_THAN_OR_EQUAL_ZERO"/>
+    <Field name="CollateralValueBase" type="REAL" length="20" column="CLTRL_VAL_AM" DIS="true" requirement="O" threshold="GREATER_THAN_OR_EQUAL_ZERO"/>
+    <Field name="CollateralRequirementReporting" type="REAL" length="20" column="CLTRL_RQMT_RPTNG_AM" DIS="true" requirement="O" threshold="GREATER_THAN_OR_EQUAL_ZERO"/>
+    <Field name="CollateralRequirementBase" type="REAL" length="20" column="CLTRL_RQMT_AM" DIS="true" requirement="O" threshold="GREATER_THAN_OR_EQUAL_ZERO"/>
+    <Field name="LastOverdraftDurationDayCount" type="INTEGER" length="3" column="LAST_OVR_DRFT_DURTN_DY_CT" DIS="true" requirement="O"/>
+    <Field name="LastOverdraftNegativeBalanceDate" type="DATE" column="LAST_OVR_DRFT_NEG_BAL_DT" DIS="true" requirement="O"/>
+    <Field name="SourceSystem" type="STRING" length="3" column="SRC_SYS_CD" DIS="true" requirement="O" sourceCodeset="FSDF_SRC_SYS_CD"/>
+    <Field name="Custom1Date" type="DATE" column="CSTM_1_DT" DIS="true" requirement="O"/>
+    <Field name="Custom2Date" type="DATE" column="CSTM_2_DT" DIS="true" requirement="O"/>
+    <Field name="Custom3Date" type="DATE" column="CSTM_3_DT" DIS="true" requirement="O"/>
+    <Field name="Custom1Real" type="REAL" length="20" column="CSTM_1_RL" DIS="true" requirement="O"/>
+    <Field name="Custom2Real" type="REAL" length="20" column="CSTM_2_RL" DIS="true" requirement="O"/>
+    <Field name="Custom3Real" type="REAL" length="20" column="CSTM_3_RL" DIS="true" requirement="O"/>
+    <Field name="Custom1Text" type="STRING" length="255" column="CSTM_1_TX" DIS="true" requirement="O"/>
+    <Field name="Custom2Text" type="STRING" length="255" column="CSTM_2_TX" DIS="true" requirement="O"/>
+    <Field name="Custom3Text" type="STRING" length="255" column="CSTM_3_TX" DIS="true" requirement="O"/>
+    <Field name="Custom4Text" type="STRING" length="255" column="CSTM_4_TX" DIS="true" requirement="O"/>
+    <Field name="Custom5Text" type="STRING" length="255" column="CSTM_5_TX" DIS="true" requirement="O"/>
+    <Field name="FeeAmount" type="REAL" length="20" column="FEE_AM" DIS="true" requirement="O"/>
+    <Field name="SuppressedCommissionAmount" type="REAL" length="20" column="SUPR_CMSN_AM" DIS="true" requirement="O"/>
+    <Field name="CashValueAmountReporting" type="REAL" length="20" column="CASH_VAL_RPTNG_AM" DIS="true" requirement="O" threshold="GREATER_THAN_OR_EQUAL_ZERO"/>
+    <Field name="CashValueAmountBase" type="REAL" length="20" column="CASH_VAL_BASE_AM" DIS="true" requirement="O" threshold="GREATER_THAN_OR_EQUAL_ZERO"/>
+    <Field name="AccountGrossAssetsReporting" type="REAL" length="20" column="ACCT_GROSS_ASSETS_RPTNG_AM" DIS="true" requirement="O"/>
+    <Field name="AccountGrossAssetsBase" type="REAL" length="20" column="ACCT_GROSS_ASSETS_BASE_AM" DIS="true" requirement="O"/>
+    <Field name="AccountNetWorthRange" type="STRING" length="1" column="NET_WRTH_AM_RNG_CD" DIS="true" requirement="O"/>
+    <Field name="AvailableToPayAmountRange" type="STRING" length="1" column="AVAIL_PAY_AM_RNG_CD" DIS="true" requirement="O"/>
+    <Field name="LedgerBalanceBase" type="REAL" length="20" column="LDGR_AM" DIS="true" requirement="O" threshold="GREATER_THAN_OR_EQUAL_ZERO"/>
+    <Field name="LedgerBalanceReporting" type="REAL" length="20" column="LDGR_RPTNG_AM" DIS="true" requirement="O" threshold="GREATER_THAN_OR_EQUAL_ZERO"/>
+	<Field name="NetWorthAmount-Functional" type="REAL" length="20" column="NET_WRTH_FUNC_AM" DIS="true" requirement="O"/>
+	<Field name="FunctionalCurrencyCode" type="STRING" length="3" column="FUNC_CRNCY_CD" DIS="true" requirement="O"/>
+    <Field name="ReportingCurrencyCode" type="STRING" length="3" column="RPTNG_CRNCY_CD" DIS="true" requirement="O"/>
+	<Field name="ProcessingBatch" type="STRING" column="PRCSNG_BATCH_NM" derivation="PROCESSING_BATCH"/>
+    <Field name="MantasBalanceIdentifier" type="INTEGER" column="ACCT_BAL_SEQ_ID" derivation="SEQUENCE_ID"/>
+    <Field name="SubmissionDate" type="DATE" column="DATA_DUMP_DT" derivation="PROCESSING_DATE"/>
+    <Field name="AdjustedMarginBalanceBase" type="REAL" column="ADJ_MRGN_DBT_AM"/>
+    <Field name="AdjustedMarginBalanceReporting" type="REAL" column="ADJ_MRGN_DBT_RPTNG_AM"/>
+</DataMap>

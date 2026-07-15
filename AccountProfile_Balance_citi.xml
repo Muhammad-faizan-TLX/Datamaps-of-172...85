@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="AccountProfile-Balance" table="ACCT_SMRY_MNTH" businessKey="AccountIdentifier,SummaryStartDate" loadOperation="Update">
+    <Query>
+      <![CDATA[
+      WITH
+        date_query AS (
+          SELECT data_dump_dt, f_trunc_date(data_dump_dt, 'MM') AS month_dt
+          FROM kdd_prcsng_batch_control)
+      SELECT
+        abps.acct_intrl_id,
+        date_query.month_dt AS mnth_smry_start_dt,
+        (NVL(asm.avg_dly_net_wrth_am * asm.smry_dy_ct, 0) + abps.net_wrth_am) /
+          (NVL(asm.smry_dy_ct, 0) + 1) AS avg_dly_net_wrth_am,
+        NVL(asm.smry_dy_ct, 0) + 1 AS smry_dy_ct
+        FROM acct_bal_posn_smry abps
+        JOIN date_query
+          ON (abps.data_dump_dt = date_query.data_dump_dt
+              AND abps.net_wrth_am != 0
+              AND abps.prcsng_batch_nm IN
+              (SELECT kpb.prcsng_batch_nm
+               FROM kdd_prcsng_batch kpb, kdd_prcsng_batch_control kpbd
+               WHERE kpb.eod_batch_nm = kpbd.prcsng_batch_nm))
+        LEFT OUTER JOIN acct_smry_mnth asm
+          ON (abps.acct_intrl_id = asm.acct_intrl_id
+              AND asm.mnth_smry_start_dt = date_query.month_dt)
+      ]]>
+    </Query>
+    <Field name="AccountIdentifier" type="STRING" column="ACCT_INTRL_ID"/>
+    <Field name="SummaryStartDate" type="DATE" column="MNTH_SMRY_START_DT"/>
+    <Field name="MantasAccountMonthlyProfileIdentifier" type="INTEGER" column="ACCT_SMRY_SEQ_ID" derivation="SEQUENCE_ID"/>
+    <Field name="LastProcessingBatch" type="STRING" column="LAST_PRCSNG_BATCH_NM" derivation="PROCESSING_BATCH"/>
+    <Field name="LastUpdateDate" type="DATE" column="LAST_UPDT_DT" derivation="PROCESSING_DATE"/>
+    <Field name="SummaryDayCount" type="INTEGER" column="SMRY_DY_CT"/>
+    <Field name="AverageDailyEquity" type="REAL" column="AVG_DLY_NET_WRTH_AM"/>
+</DataMap>

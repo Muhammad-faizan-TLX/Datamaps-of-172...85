@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="AccountCustomerRole" table="CUST_ACCT_ROLE" businessKey="AccountCustomerRole" loadOperation="Overwrite" sourceTable="STG_CUSTOMER_ACCT_ROLE_MASTER">
+    <Field name="AccountCustomerRole" type="STRING" length="5" column="CUST_ACCT_ROLE_CD" DIS="true" requirement="M" sourceColumn="V_ACCOUNT_CUSTOMER_ROLE_ID"/>
+    <Field name="AuthoritytoTradeIndicator" type="STRING" length="1" column="TRDNG_AUTH_FL" DIS="true" requirement="O" domain="Y|N" default="N" sourceColumn="F_AUTHORITY_TO_TRADE_IND"/>
+    <Field name="AuthoritytoWithdrawFundsIndicator" type="STRING" length="1" column="WDRWL_AUTH_FL" DIS="true" requirement="O" domain="Y|N" default="N" sourceColumn="F_AUTH_TO_WITHDRAW_FUNDS_IND"/>
+    <Field name="PowerofAttorneyIndicator" type="STRING" length="1" column="POA_FL" DIS="true" requirement="O" domain="Y|N" default="N" sourceColumn="F_POWER_OF_ATTORNEY_IND"/>
+    <Field name="RelatedAccountIndicator" type="STRING" length="1" column="ACCT_RLSHP_FL" DIS="true" requirement="O" domain="Y|N" default="N" sourceColumn="F_RELATED_ACCOUNT_IND"/>
+    <Field name="SourceSystem" type="STRING" length="3" column="SRC_SYS_CD" DIS="true" requirement="O" sourceColumn="V_DATA_ORIGIN" sourceCodeset="FSDF_SRC_SYS_CD"/>
+    <Field name="Custom1Text" type="STRING" length="255" column="CSTM_1_TX" DIS="true" requirement="O"/>
+    <Field name="Custom2Text" type="STRING" length="255" column="CSTM_2_TX" DIS="true" requirement="O"/>
+    <Field name="Custom3Text" type="STRING" length="255" column="CSTM_3_TX" DIS="true" requirement="O"/>
+    <Field name="Custom4Text" type="STRING" length="255" column="CSTM_4_TX" DIS="true" requirement="O"/>
+    <Field name="Custom5Text" type="STRING" length="255" column="CSTM_5_TX" DIS="true" requirement="O"/>
+    <Field name="OwnershipIndicator" type="STRING" length="1" column="OWNRSHP_FL" DIS="true" requirement="O" default="N" sourceColumn="F_OWNERSHIP_IND"/>
+    <Field name="GuardianshipIndicator" type="STRING" length="1" column="GRDNSHP_FL" DIS="true" requirement="O" default="N" sourceColumn="F_GUARDIANSHIP_IND"/>
+	<Field name="AccountCustomerRoleDescription" type="STRING" length="255" column="CUST_ACCT_ROLE_DESC_TX" DIS="true" requirement="O" sourceColumn="V_ACCOUNT_CUSTOMER_ROLE_DESC"/>
+    <Field name="ProcessingBatch" type="STRING" column="PRCSNG_BATCH_NM" derivation="PROCESSING_BATCH"/>
+    <Field name="MantasAccountCustomerRoleIdentifier" type="INTEGER" column="CUST_ACCT_ROLE_SEQ_ID" derivation="SEQUENCE_ID"/>
+    <Field name="SubmissionDate" type="DATE" column="DATA_DUMP_DT" derivation="PROCESSING_DATE"/>
+</DataMap>

@@ -1,0 +1,76 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="CorrespondentBank" table="CLIENT_BANK" businessKey="MantasFinancialInstitutionIdentifier" loadOperation="Update">
+<Query>
+<![CDATA[
+/*
+Source(s):CLIENT_BANK CB, ACCT_ID_INSTN_ID_MAP AIIIM, ACCT A
+Target:ClientBank
+Mode:Update
+Load Operation Type:Update
+Description:Update jrsdcn_cd and bus_dmn_list_tx in Client Bank based on instn_seq_id
+*/
+WITH MAIN_QRY AS
+(
+SELECT 
+     CB.INSTN_SEQ_ID, 
+     A.ACCT_OPEN_DT,
+     A.ACCT_INTRL_ID,
+     A.ACCT_DSPLY_NM,
+     A.JRSDCN_CD JRSDCN_CD, 
+     A.BUS_DMN_LIST_TX BUS_DMN_LIST_TX,
+     CB.JRSDCN_CD CB_JRSDCN_CD,
+     CB.BUS_DMN_LIST_TX CB_BUS_DMN_LIST_TX
+FROM 
+     CLIENT_BANK CB, 
+     ACCT_ID_INSTN_ID_MAP AIIIM, 
+     ACCT A
+WHERE 
+     CB.INSTN_SEQ_ID = AIIIM.INSTN_SEQ_ID
+     AND AIIIM.ACCT_INTRL_ID = A.ACCT_INTRL_ID
+     AND CB.INSTN_SEQ_ID IN 
+               (SELECT CB_2.INSTN_SEQ_ID
+               FROM CLIENT_BANK CB_2, ACCT_ID_INSTN_ID_MAP AIIIM_2, ACCT A_2
+               WHERE CB_2.INSTN_SEQ_ID = AIIIM_2.INSTN_SEQ_ID
+                    AND AIIIM_2.ACCT_INTRL_ID = A_2.ACCT_INTRL_ID
+                    AND (A_2.JRSDCN_CD <> CB_2.JRSDCN_CD OR A_2.BUS_DMN_LIST_TX <>CB_2.BUS_DMN_LIST_TX)
+               )
+), INSTN_CNT as
+(
+SELECT INSTN_SEQ_ID,
+     COUNT(DISTINCT JRSDCN_CD) JRSDCN_CNT,
+     COUNT(DISTINCT BUS_DMN_LIST_TX) BUS_DMN_CNT,
+     MAX(JRSDCN_CD) JRSDCN_CD
+FROM
+     MAIN_QRY
+GROUP BY INSTN_SEQ_ID
+), BUS_DMN_MAX as
+(
+SELECT 
+       Q.INSTN_SEQ_ID,
+       Q.JRSDCN_CD,
+       MAX(Q.BUS_DMN_LIST_TX) BUS_DMN_LIST_TX,
+       @DefaultCBJurisdiction  DFLT_JRSDCN,
+       @DefaultCBDomain  DFLT_DMN
+FROM   
+       MAIN_QRY Q
+       INNER JOIN INSTN_CNT C ON Q.INSTN_SEQ_ID = C.INSTN_SEQ_ID
+       AND Q.JRSDCN_CD = C.JRSDCN_CD
+GROUP BY Q.INSTN_SEQ_ID, Q.JRSDCN_CD
+)
+SELECT
+     M.INSTN_SEQ_ID,
+     CASE WHEN I.JRSDCN_CNT > 1 THEN DECODE(DFLT_JRSDCN,'DFLTCBJRSDCN',I.JRSDCN_CD,DFLT_JRSDCN) 
+          ELSE I.JRSDCN_CD
+     END JRSDCN_CD,
+     CASE WHEN I.BUS_DMN_CNT > 1 THEN DECODE(DFLT_DMN,'DFLTCBDMN',M.BUS_DMN_LIST_TX,DFLT_DMN) 
+          ELSE M.BUS_DMN_LIST_TX
+     END BUS_DMN_LIST_TX
+FROM INSTN_CNT I
+INNER JOIN BUS_DMN_MAX M ON I.INSTN_SEQ_ID = M.INSTN_SEQ_ID
+                         AND I.JRSDCN_CD = M.JRSDCN_CD
+]]>
+</Query>
+     <Field name="MantasFinancialInstitutionIdentifier" type="INTEGER" column="INSTN_SEQ_ID"/>
+     <Field name="Jurisdiction" type="STRING" column="JRSDCN_CD"/>
+     <Field name="BusinessDomains" type="STRING" column="BUS_DMN_LIST_TX"/>
+</DataMap>
