@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="Trade_ParentSeqIDUpd" table="TRADE" 
+		businessKey="TradeIdentifier,TradeDate" loadOperation="Update">
+  <Query>
+			<![CDATA[
+					              
+               SELECT
+                      tees.trd_ex_intrl_id as trade_intrl_id,
+                      tees.trd_ex_dt as trade_dt,
+                      t.trade_seq_id as PARNT_TRADE_SEQ_ID
+                FROM 
+                      TRADE t inner join trade_execution_event_stage tees 
+                      on t.trade_intrl_id = tees.TRD_EX_ALLCN_INTRL_ID
+                         and t.trade_dt = tees.trd_ex_dt 
+				where  tees.TRD_EX_EVENT_NB > -999		 
+					
+			]]>
+  </Query>
+					<Field name="MantasParentTradeIdentifier" type="INTEGER" length="22" column="PARNT_TRADE_SEQ_ID" />
+					<Field name="TradeIdentifier" type="STRING" length="50" column="TRADE_INTRL_ID"/>
+					<Field name="TradeDate" type="DATE" column="TRADE_DT"/>
+					
+</DataMap>

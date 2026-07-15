@@ -1,0 +1,857 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="Trade_CancelAndReplace" table="TRADE" businessKey="TradeIdentifier,TradeDate" 
+		 loadOperation="Append" sequenceName="SQ_TRADE">
+  <Query>
+    <![CDATA[
+WITH temp1 AS (
+SELECT
+  tees.trd_ex_intrl_id,
+  tees.trd_ex_dt,
+  tees.trd_ex_event_type_cd,
+  tees.trd_ex_tm,
+  tees.trd_ex_event_dt,
+  tees.trd_ex_event_tm,
+  tees.TRADE_ALLCN_RLSHP_CD,
+  tees.trd_ex_allcn_intrl_id,
+  tees.trd_ex_allcn_dt,
+  tees.TRADE_PURP_CD,
+  tees.FIRM_ID,
+  tees.orig_id,
+  tees.orig_sys_logon_id,
+  tees.orig_org_id,
+  tees.sbmsn_chnl_tx,
+  tees.auto_chnl_fl,
+  tees.solcn_fl,
+  tees.sys_entry_dt,
+  tees.sys_entry_tm,
+  tees.trd_aprvl_fl,
+  tees.buyer_intrl_id,
+  tees.buyer_acct_intrl_id,
+  tees.buyer_type_cd,
+  tees.buyer_org_intrl_id,
+  tees.sellr_intrl_id,
+  tees.sellr_acct_intrl_id,
+  tees.sellr_type_cd,
+  tees.sellr_org_intrl_id,
+  tees.sellr_posn_cd,
+  tees.cust_acctg_rule_cd,
+  tees.cust_open_clos_posn_cd,
+  tees.scrty_intrl_id,
+  tees.poe_mc_intrl_id,
+  tees.trd_ex_unit_qt,
+  tees.trd_ex_issng_pr,
+  tees.trd_ex_base_pr,
+  tees.trd_ex_crncy_cd,
+  tees.trd_ex_prnpl_issng_am,
+  tees.trd_ex_prnpl_base_am,
+  tees.yield_am,
+  tees.yield_mthd_cd,
+  tees.agent_id,
+  tees.trd_ex_desk_id,
+  tees.trd_ex_sub_desk_id,
+  tees.xctng_desk_cntry_cd,
+  tees.trdng_acct_intrl_id,
+  tees.trdr_posn_qt,
+  tees.trdr_posn_cd,
+  tees.cmsn_issng_am,
+  tees.cmsn_base_am,
+  tees.mfund_load_fee_issng_am,
+  tees.mfund_load_fee_base_am,
+  tees.rskls_prnpl_fl,
+  tees.rskls_prnpl_ref_id,
+  tees.stlmt_dt,
+  tees.non_std_stlmt_fl,
+  tees.stlmt_type_cd,
+  tees.stlmt_crncy_cd,
+  tees.instr_intrl_id,
+  tees.deal_intrl_id,
+  tees.ipo_fl,
+  tees.new_issue_fl,
+  tees.rplcd_trd_ex_intrl_id,
+  tees.rplcd_trd_ex_dt,
+  tees.bus_dmn_list_tx,
+  tees.jrsdcn_cd,
+  tees.src_sys_cd, 
+  tees.cstm_1_dt,
+  tees.cstm_2_dt,
+  tees.cstm_3_dt,
+  tees.cstm_1_rl,
+  tees.cstm_2_rl,
+  tees.cstm_3_rl,
+  tees.cstm_1_tx,
+  tees.cstm_2_tx,
+  tees.cstm_3_tx,
+  tees.cstm_4_tx,
+  tees.cstm_5_tx,
+  tees.cstm_6_tx,
+  tees.cstm_7_tx,
+  tees.cstm_8_tx,
+  tees.cstm_9_tx,
+  tees.cstm_10_tx,
+  tees.exctng_org_intrl_id,
+  tees.trd_ex_actvy_pr,
+  tees.trd_ex_prnpl_actvy_am,
+  tees.stlmt_pr,
+  tees.prnpl_stlmt_am,
+  tees.stlmt_cntry_cd,
+  tees.trade_bk_id,
+  tees.trade_bkng_dt,
+  tees.rplcng_trd_ex_intrl_id,
+  tees.rplcng_trd_ex_dt,
+  tees.intrbnk_rt,
+  tees.spot_rt,
+  tees.trade_rt,
+  tees.val_dt_am,
+  tees.fix_dt,
+  tees.trd_ex_prnpl_cntr_actvy_am,
+  tees.pgrm_trdng_fl,
+  tees.pgrm_trdng_cd,
+  tees.expct_cmsn_issng_am,
+  tees.expct_cmsn_base_am,
+  tees.vsp_purch_dt,
+  tees.mrkup_mrkdwn_issng_am,
+  tees.mrkup_mrkdwn_base_am,
+  tees.prnpl_agcy_trd_cd,
+  tees.scndry_trade_fl,
+  tees.syndct_trade_fl,
+  tees.brkpt_issng_am,
+  tees.nav_cd,
+  tees.trnfr_exch_type_cd,
+  tees.cdsc_waivr_reasn_cd,
+  tees.swis_cd,
+  tees.extrl_nvsmt_trade_fl,
+tees.SYS_ENTRY_TM_OFFST_TX,
+tees.SYS_ENTRY_UTC_DT,
+tees.SYS_ENTRY_UTC_TM,
+tees.TRD_EX_EVENT_TM_OFFST_TX,
+tees.TRD_EX_EVENT_UTC_DT,
+tees.TRD_EX_EVENT_UTC_TM,
+tees.TRD_EX_TM_OFFST_TX,
+tees.TRD_EX_UTC_DT,
+tees.TRD_EX_UTC_TM,
+tees.ordr_intrl_id
+
+FROM trade_execution_event_stage tees 
+
+WHERE tees.trd_ex_event_type_cd = '3'
+  AND tees.ordr_intrl_id IS NULL
+  AND tees.TRD_EX_EVENT_NB > -999
+),
+
+NewTrades(trd_ex_intrl_id, trd_ex_dt, trd_ex_event_type_cd, trd_ex_tm, trd_ex_event_dt, trd_ex_event_tm, TRADE_ALLCN_RLSHP_CD, trd_ex_allcn_intrl_id, 
+trd_ex_allcn_dt, TRADE_PURP_CD, FIRM_ID, orig_id, orig_sys_logon_id, orig_org_id, sbmsn_chnl_tx, auto_chnl_fl, solcn_fl, sys_entry_dt, sys_entry_tm, 
+trd_aprvl_fl, buyer_intrl_id, buyer_acct_intrl_id, buyer_type_cd, buyer_org_intrl_id, sellr_intrl_id, sellr_acct_intrl_id, sellr_type_cd, sellr_org_intrl_id,
+sellr_posn_cd, cust_acctg_rule_cd, cust_open_clos_posn_cd, scrty_intrl_id, poe_mc_intrl_id, trd_ex_unit_qt, trd_ex_issng_pr, trd_ex_base_pr, trd_ex_crncy_cd,
+trd_ex_prnpl_issng_am, trd_ex_prnpl_base_am, yield_am, yield_mthd_cd, agent_id, trd_ex_desk_id, trd_ex_sub_desk_id, xctng_desk_cntry_cd, trdng_acct_intrl_id,
+trdr_posn_qt, trdr_posn_cd, cmsn_issng_am, cmsn_base_am, mfund_load_fee_issng_am, mfund_load_fee_base_am, rskls_prnpl_fl, rskls_prnpl_ref_id, stlmt_dt, 
+non_std_stlmt_fl, stlmt_type_cd, stlmt_crncy_cd, instr_intrl_id, deal_intrl_id, ipo_fl, new_issue_fl, rplcd_trd_ex_intrl_id, rplcd_trd_ex_dt, bus_dmn_list_tx,
+jrsdcn_cd, src_sys_cd, cstm_1_dt, cstm_2_dt, cstm_3_dt, cstm_1_rl, cstm_2_rl, cstm_3_rl, cstm_1_tx, cstm_2_tx, cstm_3_tx, cstm_4_tx, cstm_5_tx, cstm_6_tx, 
+cstm_7_tx, cstm_8_tx, cstm_9_tx, cstm_10_tx, exctng_org_intrl_id, trd_ex_actvy_pr, trd_ex_prnpl_actvy_am, stlmt_pr, prnpl_stlmt_am, stlmt_cntry_cd, 
+trade_bk_id, trade_bkng_dt, rplcng_trd_ex_intrl_id, rplcng_trd_ex_dt, intrbnk_rt, spot_rt, trade_rt, val_dt_am, fix_dt, trd_ex_prnpl_cntr_actvy_am, 
+pgrm_trdng_fl, pgrm_trdng_cd, expct_cmsn_issng_am, expct_cmsn_base_am, vsp_purch_dt, mrkup_mrkdwn_issng_am, mrkup_mrkdwn_base_am, prnpl_agcy_trd_cd, 
+scndry_trade_fl, syndct_trade_fl, brkpt_issng_am, nav_cd, trnfr_exch_type_cd, cdsc_waivr_reasn_cd, swis_cd, extrl_nvsmt_trade_fl, SYS_ENTRY_TM_OFFST_TX, 
+SYS_ENTRY_UTC_DT, SYS_ENTRY_UTC_TM, TRD_EX_EVENT_TM_OFFST_TX, TRD_EX_EVENT_UTC_DT, TRD_EX_EVENT_UTC_TM, TRD_EX_TM_OFFST_TX, TRD_EX_UTC_DT, TRD_EX_UTC_TM,
+ordr_intrl_id, journal_activity, cust_buy_sell_cd, trdr_buy_sell_cd, RPLCD_TRADE_ORIG_TRADE_DT,rplcd_trade_seq_id,orig_trade_seq_id )as
+(
+SELECT
+  tees.trd_ex_intrl_id,
+  tees.trd_ex_dt,
+  tees.trd_ex_event_type_cd,
+  tees.trd_ex_tm,
+  tees.trd_ex_event_dt,
+  tees.trd_ex_event_tm,
+  tees.TRADE_ALLCN_RLSHP_CD,
+  tees.trd_ex_allcn_intrl_id,
+  tees.trd_ex_allcn_dt,
+  tees.TRADE_PURP_CD,
+  tees.FIRM_ID,
+  tees.orig_id,
+  tees.orig_sys_logon_id,
+  tees.orig_org_id,
+  tees.sbmsn_chnl_tx,
+  tees.auto_chnl_fl,
+  tees.solcn_fl,
+  tees.sys_entry_dt,
+  tees.sys_entry_tm,
+  tees.trd_aprvl_fl,
+  tees.buyer_intrl_id,
+  tees.buyer_acct_intrl_id,
+  tees.buyer_type_cd,
+  tees.buyer_org_intrl_id,
+  tees.sellr_intrl_id,
+  tees.sellr_acct_intrl_id,
+  tees.sellr_type_cd,
+  tees.sellr_org_intrl_id,
+  tees.sellr_posn_cd,
+  tees.cust_acctg_rule_cd,
+  tees.cust_open_clos_posn_cd,
+  tees.scrty_intrl_id,
+  tees.poe_mc_intrl_id,
+  tees.trd_ex_unit_qt,
+  tees.trd_ex_issng_pr,
+  tees.trd_ex_base_pr,
+  tees.trd_ex_crncy_cd,
+  tees.trd_ex_prnpl_issng_am,
+  tees.trd_ex_prnpl_base_am,
+  tees.yield_am,
+  tees.yield_mthd_cd,
+  tees.agent_id,
+  tees.trd_ex_desk_id,
+  tees.trd_ex_sub_desk_id,
+  tees.xctng_desk_cntry_cd,
+  tees.trdng_acct_intrl_id,
+  tees.trdr_posn_qt,
+  tees.trdr_posn_cd,
+  tees.cmsn_issng_am,
+  tees.cmsn_base_am,
+  tees.mfund_load_fee_issng_am,
+  tees.mfund_load_fee_base_am,
+  tees.rskls_prnpl_fl,
+  tees.rskls_prnpl_ref_id,
+  tees.stlmt_dt,
+  tees.non_std_stlmt_fl,
+  tees.stlmt_type_cd,
+  tees.stlmt_crncy_cd,
+  tees.instr_intrl_id,
+  tees.deal_intrl_id,
+  tees.ipo_fl,
+  tees.new_issue_fl,
+  tees.rplcd_trd_ex_intrl_id,
+  tees.rplcd_trd_ex_dt,
+  tees.bus_dmn_list_tx,
+  tees.jrsdcn_cd,
+  tees.src_sys_cd, 
+  tees.cstm_1_dt,
+  tees.cstm_2_dt,
+  tees.cstm_3_dt,
+  tees.cstm_1_rl,
+  tees.cstm_2_rl,
+  tees.cstm_3_rl,
+  tees.cstm_1_tx,
+  tees.cstm_2_tx,
+  tees.cstm_3_tx,
+  tees.cstm_4_tx,
+  tees.cstm_5_tx,
+  tees.cstm_6_tx,
+  tees.cstm_7_tx,
+  tees.cstm_8_tx,
+  tees.cstm_9_tx,
+  tees.cstm_10_tx,
+  tees.exctng_org_intrl_id,
+  tees.trd_ex_actvy_pr,
+  tees.trd_ex_prnpl_actvy_am,
+  tees.stlmt_pr,
+  tees.prnpl_stlmt_am,
+  tees.stlmt_cntry_cd,
+  tees.trade_bk_id,
+  tees.trade_bkng_dt,
+  tees.rplcng_trd_ex_intrl_id,
+  tees.rplcng_trd_ex_dt,
+  tees.intrbnk_rt,
+  tees.spot_rt,
+  tees.trade_rt,
+  tees.val_dt_am,
+  tees.fix_dt,
+  tees.trd_ex_prnpl_cntr_actvy_am,
+  tees.pgrm_trdng_fl,
+  tees.pgrm_trdng_cd,
+  tees.expct_cmsn_issng_am,
+  tees.expct_cmsn_base_am,
+  tees.vsp_purch_dt,
+  tees.mrkup_mrkdwn_issng_am,
+  tees.mrkup_mrkdwn_base_am,
+  tees.prnpl_agcy_trd_cd,
+  tees.scndry_trade_fl,
+  tees.syndct_trade_fl,
+  tees.brkpt_issng_am,
+  tees.nav_cd,
+  tees.trnfr_exch_type_cd,
+  tees.cdsc_waivr_reasn_cd,
+  tees.swis_cd,
+  tees.extrl_nvsmt_trade_fl,
+  tees.SYS_ENTRY_TM_OFFST_TX,
+  tees.SYS_ENTRY_UTC_DT,
+  tees.SYS_ENTRY_UTC_TM,
+  tees.TRD_EX_EVENT_TM_OFFST_TX,
+  tees.TRD_EX_EVENT_UTC_DT,
+  tees.TRD_EX_EVENT_UTC_TM,
+  tees.TRD_EX_TM_OFFST_TX,
+  tees.TRD_EX_UTC_DT,
+  tees.TRD_EX_UTC_TM,
+  tees.ordr_intrl_id,
+
+  CASE WHEN tees.TRADE_PURP_CD = 'IFADM' OR
+    (tees.sellr_type_cd in ('FP', 'FA', 'FE') AND
+      tees.buyer_type_cd in ('FP', 'FA', 'FE'))
+    THEN 'Y' ELSE 'N' END AS journal_activity,
+  
+  CASE WHEN tees.sellr_type_cd IN ('CR', 'CI', 'IA', 'EE','CB') THEN '2'
+    WHEN tees.buyer_type_cd in ('CR', 'CI', 'IA', 'EE','CB') THEN '1'
+    ELSE 'NA' END AS cust_buy_sell_cd,
+  
+  CASE WHEN tees.sellr_type_cd IN ('FP', 'FA', 'FE') THEN '2'
+    WHEN tees.buyer_type_cd in ('FP', 'FA', 'FE') THEN '1'
+    ELSE 'NA' END AS trdr_buy_sell_cd,
+  t.trade_dt as RPLCD_TRADE_ORIG_TRADE_DT,
+  t.trade_seq_id as rplcd_trade_seq_id,
+  t.trade_seq_id as orig_trade_seq_id
+
+FROM trade_execution_event_stage tees inner join TRADE t on t.TRADE_INTRL_ID = tees.RPLCD_TRD_EX_INTRL_ID
+
+WHERE 
+  tees.trd_ex_event_type_cd = '3'
+  AND tees.TRD_EX_EVENT_NB > -999
+  AND tees.ordr_intrl_id IS NULL
+  AND to_timestamp(to_char(tees.TRD_EX_EVENT_DT, 'YYYYMMDD') || tees.trd_ex_event_tm, 'YYYYMMDDHH24MISSFF3TZH') > =
+    to_timestamp(to_char(t.LAST_UPDT_DT, 'YYYYMMDD') || t.LAST_UPDT_TM, 'YYYYMMDDHH24MISSFF3TZH')
+--------------------------------------------------------------------------------------------------------------------------------
+ UNION ALL
+--------------------------------------------------------------------------------------------------------------------------------
+ SELECT
+  temp1.trd_ex_intrl_id,
+  temp1.trd_ex_dt,
+  temp1.trd_ex_event_type_cd,
+  temp1.trd_ex_tm,
+  temp1.trd_ex_event_dt,
+  temp1.trd_ex_event_tm,
+  temp1.TRADE_ALLCN_RLSHP_CD,
+  temp1.trd_ex_allcn_intrl_id,
+  temp1.trd_ex_allcn_dt,
+  temp1.TRADE_PURP_CD,
+  temp1.FIRM_ID,
+  temp1.orig_id,
+  temp1.orig_sys_logon_id,
+  temp1.orig_org_id,
+  temp1.sbmsn_chnl_tx,
+  temp1.auto_chnl_fl,
+  temp1.solcn_fl,
+  temp1.sys_entry_dt,
+  temp1.sys_entry_tm,
+  temp1.trd_aprvl_fl,
+  temp1.buyer_intrl_id,
+  temp1.buyer_acct_intrl_id,
+  temp1.buyer_type_cd,
+  temp1.buyer_org_intrl_id,
+  temp1.sellr_intrl_id,
+  temp1.sellr_acct_intrl_id,
+  temp1.sellr_type_cd,
+  temp1.sellr_org_intrl_id,
+  temp1.sellr_posn_cd,
+  temp1.cust_acctg_rule_cd,
+  temp1.cust_open_clos_posn_cd,
+  temp1.scrty_intrl_id,
+  temp1.poe_mc_intrl_id,
+  temp1.trd_ex_unit_qt,
+  temp1.trd_ex_issng_pr,
+  temp1.trd_ex_base_pr,
+  temp1.trd_ex_crncy_cd,
+  temp1.trd_ex_prnpl_issng_am,
+  temp1.trd_ex_prnpl_base_am,
+  temp1.yield_am,
+  temp1.yield_mthd_cd,
+  temp1.agent_id,
+  temp1.trd_ex_desk_id,
+  temp1.trd_ex_sub_desk_id,
+  temp1.xctng_desk_cntry_cd,
+  temp1.trdng_acct_intrl_id,
+  temp1.trdr_posn_qt,
+  temp1.trdr_posn_cd,
+  temp1.cmsn_issng_am,
+  temp1.cmsn_base_am,
+  temp1.mfund_load_fee_issng_am,
+  temp1.mfund_load_fee_base_am,
+  temp1.rskls_prnpl_fl,
+  temp1.rskls_prnpl_ref_id,
+  temp1.stlmt_dt,
+  temp1.non_std_stlmt_fl,
+  temp1.stlmt_type_cd,
+  temp1.stlmt_crncy_cd,
+  temp1.instr_intrl_id,
+  temp1.deal_intrl_id,
+  temp1.ipo_fl,
+  temp1.new_issue_fl,
+  temp1.rplcd_trd_ex_intrl_id,
+  temp1.rplcd_trd_ex_dt,
+  temp1.bus_dmn_list_tx,
+  temp1.jrsdcn_cd,
+  temp1.src_sys_cd, 
+  temp1.cstm_1_dt,
+  temp1.cstm_2_dt,
+  temp1.cstm_3_dt,
+  temp1.cstm_1_rl,
+  temp1.cstm_2_rl,
+  temp1.cstm_3_rl,
+  temp1.cstm_1_tx,
+  temp1.cstm_2_tx,
+  temp1.cstm_3_tx,
+  temp1.cstm_4_tx,
+  temp1.cstm_5_tx,
+  temp1.cstm_6_tx,
+  temp1.cstm_7_tx,
+  temp1.cstm_8_tx,
+  temp1.cstm_9_tx,
+  temp1.cstm_10_tx,
+  temp1.exctng_org_intrl_id,
+  temp1.trd_ex_actvy_pr,
+  temp1.trd_ex_prnpl_actvy_am,
+  temp1.stlmt_pr,
+  temp1.prnpl_stlmt_am,
+  temp1.stlmt_cntry_cd,
+  temp1.trade_bk_id,
+  temp1.trade_bkng_dt,
+  temp1.rplcng_trd_ex_intrl_id,
+  temp1.rplcng_trd_ex_dt,
+  temp1.intrbnk_rt,
+  temp1.spot_rt,
+  temp1.trade_rt,
+  temp1.val_dt_am,
+  temp1.fix_dt,
+  temp1.trd_ex_prnpl_cntr_actvy_am,
+  temp1.pgrm_trdng_fl,
+  temp1.pgrm_trdng_cd,
+  temp1.expct_cmsn_issng_am,
+  temp1.expct_cmsn_base_am,
+  temp1.vsp_purch_dt,
+  temp1.mrkup_mrkdwn_issng_am,
+  temp1.mrkup_mrkdwn_base_am,
+  temp1.prnpl_agcy_trd_cd,
+  temp1.scndry_trade_fl,
+  temp1.syndct_trade_fl,
+  temp1.brkpt_issng_am,
+  temp1.nav_cd,
+  temp1.trnfr_exch_type_cd,
+  temp1.cdsc_waivr_reasn_cd,
+  temp1.swis_cd,
+  temp1.extrl_nvsmt_trade_fl,
+  temp1.SYS_ENTRY_TM_OFFST_TX,
+  temp1.SYS_ENTRY_UTC_DT,
+  temp1.SYS_ENTRY_UTC_TM,
+  temp1.TRD_EX_EVENT_TM_OFFST_TX,
+  temp1.TRD_EX_EVENT_UTC_DT,
+  temp1.TRD_EX_EVENT_UTC_TM,
+  temp1.TRD_EX_TM_OFFST_TX,
+  temp1.TRD_EX_UTC_DT,
+  temp1.TRD_EX_UTC_TM,
+  temp1.ordr_intrl_id,
+
+  CASE WHEN temp1.TRADE_PURP_CD = 'IFADM' OR
+    (temp1.sellr_type_cd in ('FP', 'FA', 'FE') AND
+      temp1.buyer_type_cd in ('FP', 'FA', 'FE'))
+    THEN 'Y' ELSE 'N' END AS journal_activity,
+  
+  CASE WHEN temp1.sellr_type_cd IN ('CR', 'CI', 'IA', 'EE','CB') THEN '2'
+    WHEN temp1.buyer_type_cd in ('CR', 'CI', 'IA', 'EE','CB') THEN '1'
+    ELSE 'NA' END AS cust_buy_sell_cd,
+  
+  CASE WHEN temp1.sellr_type_cd IN ('FP', 'FA', 'FE') THEN '2'
+    WHEN temp1.buyer_type_cd in ('FP', 'FA', 'FE') THEN '1'
+    ELSE 'NA' END AS trdr_buy_sell_cd,
+  
+  CASE WHEN t.trd_ex_dt IS NOT NULL 
+       THEN  t.trd_ex_dt ELSE NULL
+   END as RPLCD_TRADE_ORIG_TRADE_DT,
+   
+   t.rplcd_trade_seq_id,
+   t.orig_trade_seq_id 
+FROM
+    temp1 inner join NewTrades t on temp1.RPLCD_TRD_EX_INTRL_ID = t.trd_ex_intrl_id
+
+WHERE 
+      temp1.trd_ex_event_type_cd = '3'
+  AND temp1.ordr_intrl_id IS NULL
+  AND to_timestamp(to_char(temp1.TRD_EX_EVENT_DT, 'YYYYMMDD') || temp1.trd_ex_event_tm, 'YYYYMMDDHH24MISSFF3TZH') > =
+      to_timestamp(to_char(t.TRD_EX_EVENT_DT, 'YYYYMMDD') || t.trd_ex_event_tm, 'YYYYMMDDHH24MISSFF3TZH')
+)
+
+SELECT DISTINCT
+  t.trd_ex_intrl_id AS trade_intrl_id,
+  t.trd_ex_dt AS trade_dt,
+  t.trade_allcn_rlshp_cd AS trade_allcn_rlshp_cd,
+  t.trade_purp_cd AS trade_purp_cd,
+  t.FIRM_ID as firm_mc_intrl_id,
+  t.orig_id AS trade_orig_id,
+  t.orig_sys_logon_id,
+  t.orig_org_id AS trade_orig_org_id,
+  t.sbmsn_chnl_tx AS last_sbmsn_chnl_tx,
+  t.auto_chnl_fl AS last_auto_chnl_fl,
+  t.solcn_fl AS last_solcn_fl,
+  t.sys_entry_dt AS trade_entry_dt,
+  t.trd_aprvl_fl AS last_trd_aprvl_fl,
+  t.buyer_intrl_id AS trade_buyer_id,
+  t.buyer_acct_intrl_id AS last_trade_buyer_acct_intrl_id,
+  t.buyer_type_cd AS trade_buyer_type_cd,
+  t.buyer_org_intrl_id AS trade_buyer_org_id,
+  t.sellr_intrl_id AS trade_sellr_id,
+  t.sellr_acct_intrl_id AS last_trade_sellr_acct_intrl_id,
+  t.sellr_type_cd AS trade_sellr_type_cd,
+  t.sellr_org_intrl_id AS trade_sellr_org_id,
+  t.sellr_posn_cd AS last_sellr_posn_cd,
+  t.cust_acctg_rule_cd AS last_cust_acct_rule_cd,
+  t.cust_open_clos_posn_cd AS cust_open_clos_posn_cd,
+  t.scrty_intrl_id,
+  t.poe_mc_intrl_id,
+  t.trd_ex_unit_qt AS last_trade_unit_qt,
+  t.trd_ex_issng_pr AS last_trade_issng_pr,
+  t.trd_ex_base_pr AS last_trade_base_pr,
+  t.trd_ex_crncy_cd AS trade_crncy_cd,
+  t.trd_ex_prnpl_issng_am AS last_trade_prnpl_issng_am,
+  t.trd_ex_prnpl_base_am AS last_trade_prnpl_base_am,
+  t.yield_am AS last_yield_am,
+  t.yield_mthd_cd AS last_yield_mthd_cd,
+  t.agent_id,
+  t.trd_ex_desk_id AS last_trade_desk_id,
+  t.trd_ex_sub_desk_id AS last_trade_sub_desk_id,
+  t.xctng_desk_cntry_cd,
+  CASE WHEN t.trdr_buy_sell_cd = '1' THEN t.buyer_acct_intrl_id
+    WHEN t.trdr_buy_sell_cd = '2' THEN t.sellr_acct_intrl_id
+    ELSE t.trdng_acct_intrl_id END AS last_trdng_acct_intrl_id,
+  t.cmsn_issng_am AS last_cmsn_issng_am,
+  t.cmsn_base_am AS last_cmsn_base_am,
+  CASE WHEN t.cust_buy_sell_cd = '1' THEN t.mfund_load_fee_issng_am
+    ELSE NULL END AS last_mfund_load_fee_issng_am,
+  CASE WHEN t.cust_buy_sell_cd = '1' THEN t.mfund_load_fee_base_am
+    ELSE NULL END AS last_mfund_load_fee_base_am,
+  t.rskls_prnpl_fl,
+  t.rskls_prnpl_ref_id,
+  t.stlmt_dt AS last_stlmt_dt,
+  t.non_std_stlmt_fl AS last_non_std_stlmt_fl,
+  t.stlmt_type_cd AS last_stlmt_type_cd,
+  t.stlmt_crncy_cd AS last_stlmt_crncy_cd,
+  t.instr_intrl_id,
+  t.deal_intrl_id,
+  t.ipo_fl AS last_ipo_fl,
+  t.new_issue_fl AS last_new_issue_fl,
+  t.bus_dmn_list_tx,
+  t.jrsdcn_cd,
+  t.cstm_1_dt AS last_cstm_1_dt,
+  t.cstm_2_dt AS last_cstm_2_dt,
+  t.cstm_3_dt AS last_cstm_3_dt,
+  t.cstm_1_rl AS last_cstm_1_rl,
+  t.cstm_2_rl AS last_cstm_2_rl,
+  t.cstm_3_rl AS last_cstm_3_rl,
+  t.cstm_1_tx AS last_cstm_1_tx,
+  t.cstm_2_tx AS last_cstm_2_tx,
+  t.cstm_3_tx AS last_cstm_3_tx,
+  t.cstm_4_tx AS last_cstm_4_tx,
+  t.cstm_5_tx AS last_cstm_5_tx,
+  t.cstm_6_tx AS last_cstm_6_tx,
+  t.cstm_7_tx AS last_cstm_7_tx,
+  t.cstm_8_tx AS last_cstm_8_tx,
+  t.cstm_9_tx AS last_cstm_9_tx,
+  t.cstm_10_tx AS last_cstm_10_tx,
+  t.SYS_ENTRY_TM as TRADE_ENTRY_TM,
+t.SYS_ENTRY_TM_OFFST_TX as TRADE_ENTRY_TM_OFFST_TX,
+t.SYS_ENTRY_UTC_DT as TRADE_ENTRY_UTC_DT,
+t.SYS_ENTRY_UTC_TM as TRADE_ENTRY_UTC_TM,
+t.TRD_EX_EVENT_TM as LAST_UPDT_TM,
+t.TRD_EX_EVENT_TM_OFFST_TX as LAST_UPDT_TM_OFFST_TX,
+t.TRD_EX_EVENT_UTC_DT as LAST_UPDT_UTC_DT,
+t.TRD_EX_EVENT_UTC_TM as LAST_UPDT_UTC_TM,
+
+/* t.TRD_EX_TM as LAST_TRADE_TM,
+t.TRD_EX_TM_OFFST_TX as LAST_TRADE_TM_OFFST_TX,
+t.TRD_EX_UTC_DT as LAST_TRADE_UTC_DT,
+t.TRD_EX_UTC_TM as LAST_TRADE_UTC_TM, */
+
+t.TRD_EX_TM as LAST_TRADE_TM,
+t.TRD_EX_TM_OFFST_TX as LAST_TRADE_TM_OFFST_TX,
+t.TRD_EX_EVENT_UTC_DT as LAST_TRADE_UTC_DT,
+t.TRD_EX_UTC_TM as LAST_TRADE_UTC_TM,
+
+--  t.sys_entry_tm AS SystemEntryTimestamp,
+--  t.trd_ex_tm AS LastTradeTimestamp,
+  deal.deal_seq_id AS deal_seq_id,
+  instruction.instr_seq_id AS instr_seq_id,
+  CASE WHEN t.trdr_posn_cd IS NULL OR t.trdr_posn_qt IS NULL THEN NULL
+    WHEN t.trdr_posn_cd = 'PRE' THEN t.trdr_posn_qt
+    WHEN t.trdr_buy_sell_cd = '1' THEN t.trdr_posn_qt - t.trd_ex_unit_qt
+    WHEN t.trdr_buy_sell_cd = '2' THEN t.trdr_posn_qt + t.trd_ex_unit_qt
+    ELSE NULL END AS last_pre_trd_trdr_posn_qt,
+  CASE WHEN t.trdr_posn_cd IS NULL OR trdr_posn_qt IS NULL THEN NULL
+    WHEN t.trdr_posn_cd = 'PST' THEN t.trdr_posn_qt
+    WHEN t.trdr_buy_sell_cd = '1' THEN t.trdr_posn_qt + t.trd_ex_unit_qt
+    WHEN t.trdr_buy_sell_cd = '2' THEN t.trdr_posn_qt - t.trd_ex_unit_qt
+    ELSE NULL END AS last_post_trd_trdr_posn_qt,
+  t.trd_ex_unit_qt AS trade_orig_unit_qt,
+  '0' AS last_event_type_cd,
+  scrty.prod_ctgry_cd AS prdct_ctgry_cd,
+  scrty.prod_type_cd AS prdct_type_cd,
+  scrty.prod_sub_type_cd AS prdct_sub_type_cd,
+
+  'N' AS last_abnrml_stlmt_fl,  -- TODO
+  t.cust_buy_sell_cd,
+  CASE WHEN t.cust_buy_sell_cd = '1' THEN t.buyer_intrl_id
+    WHEN t.cust_buy_sell_cd = '2' THEN t.sellr_intrl_id
+    ELSE NULL END AS cust_intrl_id,
+  CASE WHEN t.cust_buy_sell_cd = '1' THEN t.buyer_type_cd
+    WHEN t.cust_buy_sell_cd = '2' THEN t.sellr_type_cd
+    ELSE NULL END AS cust_type_cd,
+  CASE WHEN t.cust_buy_sell_cd = '1' THEN t.buyer_acct_intrl_id
+    WHEN t.cust_buy_sell_cd = '2' THEN t.sellr_acct_intrl_id
+    ELSE NULL END AS last_cust_acct_intrl_id,
+  CASE WHEN t.cust_buy_sell_cd = '1' THEN t.buyer_org_intrl_id
+    WHEN t.cust_buy_sell_cd = '2' THEN t.sellr_org_intrl_id
+    ELSE NULL END AS cust_org_id,
+  t.trdr_buy_sell_cd,
+  CASE WHEN t.trdr_buy_sell_cd = '1' THEN t.buyer_intrl_id
+    WHEN t.trdr_buy_sell_cd = '2' THEN t.sellr_intrl_id
+    ELSE agent_id END AS trdr_intrl_id,
+  CASE WHEN t.trdr_buy_sell_cd = '1' THEN t.buyer_type_cd
+    WHEN t.trdr_buy_sell_cd = '2' THEN t.sellr_type_cd
+    ELSE NULL END AS trdr_acct_type_cd,
+  CASE WHEN t.trdr_buy_sell_cd = '1' THEN t.buyer_org_intrl_id
+    WHEN t.trdr_buy_sell_cd = '2' THEN t.sellr_org_intrl_id
+    ELSE NULL END AS trdr_org_id,
+  CASE WHEN t.trdr_buy_sell_cd = '1' THEN t.sellr_intrl_id
+    WHEN t.trdr_buy_sell_cd = '2' THEN t.buyer_intrl_id
+    ELSE NULL END AS party_opp_trdr_id,
+  CASE WHEN t.trdr_buy_sell_cd = '1' THEN t.sellr_type_cd
+    WHEN t.trdr_buy_sell_cd = '2' THEN t.buyer_type_cd
+    ELSE NULL END AS party_opp_trdr_type_cd,
+  CASE WHEN t.trdr_buy_sell_cd = '1' THEN t.sellr_acct_intrl_id
+    WHEN t.trdr_buy_sell_cd = '2' THEN t.buyer_acct_intrl_id
+    ELSE NULL END AS last_pot_acct_intrl_id,
+  CASE WHEN t.trdr_buy_sell_cd = '1' THEN t.sellr_org_intrl_id
+    WHEN t.trdr_buy_sell_cd = '2' THEN t.buyer_org_intrl_id
+    ELSE NULL END AS party_opp_trdr_org_id,
+  CASE WHEN t.cust_buy_sell_cd = '1' THEN t.sellr_intrl_id
+    WHEN t.cust_buy_sell_cd = '2' THEN t.buyer_intrl_id
+    ELSE NULL END AS party_opp_cust_intrl_id,
+  CASE WHEN t.cust_buy_sell_cd = '1' THEN t.sellr_type_cd
+    WHEN t.cust_buy_sell_cd = '2' THEN t.buyer_type_cd
+    ELSE NULL END AS party_opp_cust_type_cd,
+  CASE WHEN t.cust_buy_sell_cd = '1' THEN t.sellr_acct_intrl_id
+    WHEN t.cust_buy_sell_cd = '2' THEN t.buyer_acct_intrl_id
+    ELSE NULL END AS last_poc_acct_intrl_id,
+  CASE WHEN t.cust_buy_sell_cd = '1' THEN t.sellr_org_intrl_id
+    WHEN t.cust_buy_sell_cd = '2' THEN t.buyer_org_intrl_id
+    ELSE NULL END AS party_opp_cust_org_id,
+  t.trd_ex_event_dt AS last_updt_dt,
+  --t.trd_ex_event_tm AS LastUpdateTimestamp,
+  t.src_sys_cd AS last_src_sys_cd,
+  t.src_sys_cd AS orig_src_sys_cd,
+  CASE WHEN t.cust_buy_sell_cd = '2' THEN t.mfund_load_fee_base_am
+    ELSE NULL END AS last_dffrd_sales_chrg_base_am,
+  CASE WHEN t.cust_buy_sell_cd = '2' THEN t.mfund_load_fee_issng_am
+    ELSE NULL END AS last_dffrd_sales_chrg_issng_am,
+  t.trade_bkng_dt AS last_trade_bkng_dt,
+  t.trade_bk_id AS last_trade_bk_id,
+  t.exctng_org_intrl_id AS last_exctng_org_intrl_id,
+  t.stlmt_cntry_cd AS last_stlmt_cntry_cd,
+  t.trd_ex_actvy_pr AS last_actvy_pr,
+  t.trd_ex_prnpl_actvy_am AS last_prnpl_actvy_am,
+  t.stlmt_pr AS last_stlmt_pr,
+  t.prnpl_stlmt_am AS last_prnpl_stlmt_am,
+  t.rplcd_trd_ex_intrl_id AS rplcd_trade_intrl_id,
+  t.rplcd_trd_ex_dt AS rplcd_trade_dt,
+  t.rplcng_trd_ex_intrl_id AS rplcng_trade_intrl_id,
+  t.rplcng_trd_ex_dt AS rplcng_trade_dt,
+  t.intrbnk_rt AS last_intrbnk_rt,
+  t.spot_rt AS last_spot_rt,
+  t.trade_rt AS last_trade_rt,
+  t.val_dt_am AS last_val_dt_am,
+  t.fix_dt AS last_fix_dt,
+  t.trd_ex_prnpl_cntr_actvy_am AS last_prnpl_cntr_actvy_am,
+  t.pgrm_trdng_fl AS last_pgrm_trdng_fl,
+  t.pgrm_trdng_cd AS last_pgrm_trdng_cd,
+  t.expct_cmsn_issng_am AS last_expct_cmsn_issng_am,
+  t.expct_cmsn_base_am AS last_expct_cmsn_base_am,
+  t.vsp_purch_dt AS last_trd_vsp_purch_dt,
+  t.mrkup_mrkdwn_issng_am AS last_mrkup_mrkdwn_issng_am,
+  t.mrkup_mrkdwn_base_am AS last_mrkup_mrkdwn_base_am,
+  
+  CASE WHEN t.trd_ex_prnpl_issng_am > 0 THEN
+    ((NVL(mrkup_mrkdwn_issng_am, 0) + NVL(cmsn_issng_am, 0) +
+      CASE WHEN t.cust_buy_sell_cd = '2'
+        THEN NVL(t.mfund_load_fee_issng_am, 0) ELSE 0 END)
+     / t.trd_ex_prnpl_issng_am) * 100
+      ELSE 0 END AS last_tot_fee_issng_pt,
+  
+  CASE WHEN t.trd_ex_prnpl_base_am > 0 THEN
+    ((NVL(mrkup_mrkdwn_base_am, 0) + NVL(cmsn_base_am, 0) +
+      CASE WHEN t.cust_buy_sell_cd = '2'
+        THEN NVL(t.mfund_load_fee_base_am, 0) ELSE 0 END)
+     / t.trd_ex_prnpl_base_am) * 100
+      ELSE 0 END AS last_tot_fee_base_pt,
+  
+  t.prnpl_agcy_trd_cd,
+  t.scndry_trade_fl AS last_scndry_trade_fl,
+  t.syndct_trade_fl AS last_syndct_trade_fl,
+  t.brkpt_issng_am AS last_brkpt_issng_am,
+  t.nav_cd AS last_nav_cd,
+  t.trnfr_exch_type_cd AS last_trnfr_exch_type_cd,
+  t.cdsc_waivr_reasn_cd AS last_cdsc_waivr_reasn_cd,
+  t.swis_cd AS last_swis_cd,
+  t.extrl_nvsmt_trade_fl AS last_extrl_nvsmt_trade_fl,
+  'N' as EVT_OUT_OF_SEQ_FL,
+ t.rplcd_trade_seq_id as RPLCD_TRADE_SEQ_ID,
+  t.RPLCD_TRADE_ORIG_TRADE_DT as RPLCD_TRADE_ORIG_TRADE_DT,
+ t.ORIG_TRADE_SEQ_ID
+  
+FROM NewTrades t
+  LEFT OUTER JOIN scrty ON t.scrty_intrl_id = scrty.scrty_intrl_id
+  LEFT OUTER JOIN deal ON t.deal_intrl_id = deal.deal_intrl_id
+  LEFT OUTER JOIN instruction ON t.instr_intrl_id = instruction.instr_intrl_id
+    
+  ]]>
+  </Query>
+  <Field name="TradeIdentifier" type="STRING" length="50" column="TRADE_INTRL_ID"/>
+	<Field name="TradeDate" type="DATE" column="TRADE_DT"/>
+    <Field name="TradeAllocationRelationshipCode" type="STRING" length="1" column="TRADE_ALLCN_RLSHP_CD"/>
+	<Field name="TradePurpose" type="STRING" length="5" column="TRADE_PURP_CD"/> 
+	<Field name="MantasTradeIdentifier" type="INTEGER" length="22" column="TRADE_SEQ_ID" derivation="SEQUENCE_ID" />
+    <Field name="FirmIdentifier" type="STRING" length="50" column="FIRM_MC_INTRL_ID"/>
+    <Field name="OriginatorIdentifier" type="STRING" length="50" column="TRADE_ORIG_ID"/>
+    <Field name="OriginatorSystemLogonIdentifier" type="STRING" length="50" column="ORIG_SYS_LOGON_ID"/>
+    <Field name="OriginatingOrganizationIdentifier" type="STRING" length="50" column="TRADE_ORIG_ORG_ID"/>
+    <Field name="SubmissionChannel" type="STRING" length="25" column="LAST_SBMSN_CHNL_TX"/>
+    <Field name="AutomatedChannelIndicator" type="STRING" length="1" column="LAST_AUTO_CHNL_FL"/>
+	<Field name="EventOutOfSequenceIndicator" type="STRING" length="1" column="EVT_OUT_OF_SEQ_FL" default="N"/>
+    <Field name="SolicitedIndicator" type="STRING" length="1" column="LAST_SOLCN_FL"/>
+    <Field name="SystemEntryDate" type="DATE" column="TRADE_ENTRY_DT"/>
+    <Field name="TradeApprovalIndicator" type="STRING" length="1" column="LAST_TRD_APRVL_FL"/>
+    <Field name="BuyerIdentifier" type="STRING" length="50" column="TRADE_BUYER_ID"/>
+    <Field name="BuyerAccountIdentifier" type="STRING" length="50" column="LAST_TRADE_BUYER_ACCT_INTRL_ID"/>
+    <Field name="BuyerTypeCode" type="STRING" length="2" column="TRADE_BUYER_TYPE_CD"/>
+    <Field name="BuyerOrganizationIdentifier" type="STRING" length="50" column="TRADE_BUYER_ORG_ID"/>
+    <Field name="SellerIdentifier" type="STRING" length="50" column="TRADE_SELLR_ID"/>
+    <Field name="SellerAccountIdentifier" type="STRING" length="50" column="LAST_TRADE_SELLR_ACCT_INTRL_ID"/>
+    <Field name="SellerTypeCode" type="STRING" length="2" column="TRADE_SELLR_TYPE_CD"/>
+    <Field name="SellerOrganizationIdentifier" type="STRING" length="50" column="TRADE_SELLR_ORG_ID"/>
+    <Field name="SellerPositionCode" type="STRING" length="1" column="LAST_SELLR_POSN_CD"/>
+    <Field name="CustomerAccountingRule" type="STRING" length="1" column="LAST_CUST_ACCT_RULE_CD"/>
+    <Field name="CustomerPositionOpenCloseCode" type="STRING" length="1" column="CUST_OPEN_CLOS_POSN_CD"/>
+    <Field name="SecurityIdentifier" type="STRING" length="50" column="SCRTY_INTRL_ID"/>
+    <Field name="MarketIdentifier" type="STRING" length="50" column="POE_MC_INTRL_ID"/>
+    <Field name="UnitQuantity" type="REAL" length="28" column="LAST_TRADE_UNIT_QT"/>
+    <Field name="PriceIssuing" type="REAL" length="28" column="LAST_TRADE_ISSNG_PR"/>
+    <Field name="PriceBase" type="REAL" length="28" column="LAST_TRADE_BASE_PR"/>
+	<Field name="PreTradeTraderPosition" type="REAL" length="20" column="LAST_PRE_TRD_TRDR_POSN_QT"/>
+    <Field name="PostTradeTraderPosition" type="REAL" length="20" column="LAST_POST_TRD_TRDR_POSN_QT"/>
+    <Field name="TradeExecutionCurrency" type="STRING" length="2" column="TRADE_CRNCY_CD"/>
+    <Field name="PrincipalAmountIssuing" type="REAL" length="28" column="LAST_TRADE_PRNPL_ISSNG_AM"/>
+    <Field name="PrincipalAmountBase" type="REAL" length="28" column="LAST_TRADE_PRNPL_BASE_AM"/>
+    <Field name="YieldPercentage" type="REAL" length="28" column="LAST_YIELD_AM"/>
+    <Field name="YieldMethodCode" type="STRING" length="2" column="LAST_YIELD_MTHD_CD"/>
+    <Field name="AgentIdentifier" type="STRING" length="50" column="AGENT_ID"/>
+    <Field name="ExecutingDeskIdentifier" type="STRING" length="50" column="LAST_TRADE_DESK_ID"/>
+    <Field name="ExecutingSubdeskIdentifier" type="STRING" length="50" column="LAST_TRADE_SUB_DESK_ID"/>
+    <Field name="ExecutingDeskCountryCode" type="STRING" length="2" column="XCTNG_DESK_CNTRY_CD"/>
+    <Field name="TradingAccountIdentifier" type="STRING" length="50" column="LAST_TRDNG_ACCT_INTRL_ID" />
+    <Field name="CommisionAmountIssuing" type="REAL" length="28" column="LAST_CMSN_ISSNG_AM"/>
+    <Field name="CommisionAmountBase" type="REAL" length="28" column="LAST_CMSN_BASE_AM"/>
+    <Field name="MutualFundLoadFeeIssuing" type="REAL" length="28" column="LAST_MFUND_LOAD_FEE_ISSNG_AM" />
+    <Field name="MutualFundLoadFeeBase" type="REAL" length="28" column="LAST_MFUND_LOAD_FEE_BASE_AM" />
+    <Field name="RisklessPrincipalIndicator" type="STRING" length="1" column="RSKLS_PRNPL_FL"/>
+    <Field name="RisklessPrincipalReferenceIdentifier" type="STRING" length="50" column="RSKLS_PRNPL_REF_ID"/>
+    <Field name="SettlementDate" type="DATE" column="LAST_STLMT_DT"/>
+    <Field name="NonstandardSettlementIndicator" type="STRING" length="1" column="LAST_NON_STD_STLMT_FL"/>
+    <Field name="SettlementType" type="STRING" length="2" column="LAST_STLMT_TYPE_CD"/>
+    <Field name="SettlementCurrency" type="STRING" length="2" column="LAST_STLMT_CRNCY_CD"/>
+    <Field name="SettlementInstructionIdentifier" type="STRING" length="50" column="INSTR_INTRL_ID"/>
+    <Field name="StructuredDealIdentifier" type="STRING" length="50" column="DEAL_INTRL_ID"/>
+	<Field name="SystemEntryTime" type="STRING" length="9" column="TRADE_ENTRY_TM"/>
+	<Field name="SystemEntryTimeOffset" type="STRING" length="6" column="TRADE_ENTRY_TM_OFFST_TX"/>
+	<Field name="SystemEntryDateUTC" type="DATE" column="TRADE_ENTRY_UTC_DT"/>
+	<Field name="SystemEntryTimeUTC" type="STRING" length="9" column="TRADE_ENTRY_UTC_TM"/>
+	<Field name="LastTradeTime" type="STRING" length="9" column="LAST_TRADE_TM"/>
+	<Field name="LastTradeTimeOffset" type="STRING" length="6" column="LAST_TRADE_TM_OFFST_TX"/>
+	<Field name="LastTradeDateUTC" type="DATE" column="LAST_TRADE_UTC_DT"/>
+	<Field name="LastTradeTimeUTC" type="STRING" length="9" column="LAST_TRADE_UTC_TM"/>
+    <Field name="IPOIndicator" type="STRING" length="1" column="LAST_IPO_FL"/>
+    <Field name="NewIssueIndicator" type="STRING" length="1" column="LAST_NEW_ISSUE_FL"/>
+    <Field name="BusinessDomain" type="STRING" length="65" column="BUS_DMN_LIST_TX"/>
+    <Field name="Jurisdiction" type="STRING" length="4" column="JRSDCN_CD"/>
+    <Field name="Custom1Date" type="DATE" column="LAST_CSTM_1_DT"/>
+    <Field name="Custom2Date" type="DATE" column="LAST_CSTM_2_DT"/>
+    <Field name="Custom3Date" type="DATE" column="LAST_CSTM_3_DT"/>
+    <Field name="Custom1Real" type="REAL" length="28" column="LAST_CSTM_1_RL"/>
+    <Field name="Custom2Real" type="REAL" length="28" column="LAST_CSTM_2_RL"/>
+    <Field name="Custom3Real" type="REAL" length="28" column="LAST_CSTM_3_RL"/>
+    <Field name="Custom1Text" type="STRING" length="255" column="LAST_CSTM_1_TX"/>
+    <Field name="Custom2Text" type="STRING" length="255" column="LAST_CSTM_2_TX"/>
+    <Field name="Custom3Text" type="STRING" length="255" column="LAST_CSTM_3_TX"/>
+    <Field name="Custom4Text" type="STRING" length="255" column="LAST_CSTM_4_TX"/>
+    <Field name="Custom5Text" type="STRING" length="255" column="LAST_CSTM_5_TX"/>
+    <Field name="Custom6Text" type="STRING" length="255" column="LAST_CSTM_6_TX"/>
+    <Field name="Custom7Text" type="STRING" length="255" column="LAST_CSTM_7_TX"/>
+    <Field name="Custom8Text" type="STRING" length="255" column="LAST_CSTM_8_TX"/>
+    <Field name="Custom9Text" type="STRING" length="255" column="LAST_CSTM_9_TX"/>
+    <Field name="Custom10Text" type="STRING" length="255" column="LAST_CSTM_10_TX"/>
+    <Field name="SubmissionDate" type="DATE" column="LAST_DATA_DUMP_DT" derivation="PROCESSING_DATE"/>
+	<Field name="LastSourceSystem" type="STRING" length="2" column="LAST_SRC_SYS_CD" />
+    <Field name="ProcessingBatch" type="STRING" length="20" column="LAST_PRCSNG_BATCH_NM" derivation="PROCESSING_BATCH"/>
+    <Field name="MantasDealIdentifier" type="INTEGER" length="22" column="DEAL_SEQ_ID"/>
+	<Field name="EventTypeCode" type="STRING" length="2" column="LAST_EVENT_TYPE_CD" />
+    <Field name="ProductCategory" type="STRING" length="4"  column="PRDCT_CTGRY_CD" />
+    <Field name="ProductType" type="STRING" length="20"  column="PRDCT_TYPE_CD" />
+    <Field name="ProductSubtype" type="STRING" length="20" column="PRDCT_SUB_TYPE_CD" />
+	<Field name="BookingDate" type="DATE" column="LAST_TRADE_BKNG_DT"/>
+    <Field name="TradeBookIdentifier" type="STRING" length="50" column="LAST_TRADE_BK_ID"/>
+    <Field name="ReplacedOriginalDate" type="DATE" column="RPLCD_TRADE_ORIG_TRADE_DT" />
+    <Field name="ExecutingOrganizationIdentifier" type="STRING" length="50" column="LAST_EXCTNG_ORG_INTRL_ID"/>
+    <Field name="SettlementCountry" type="STRING" length="2" column="LAST_STLMT_CNTRY_CD"/>
+    <Field name="PriceActivity" type="REAL" length="22" column="LAST_ACTVY_PR"/>
+    <Field name="PrincipalAmountActivity" type="REAL" length="22" column="LAST_PRNPL_ACTVY_AM"/>
+    <Field name="PriceSettlement" type="REAL" length="22" column="LAST_STLMT_PR"/>
+    <Field name="PrincipalAmountSettlement" type="REAL" length="22" column="LAST_PRNPL_STLMT_AM"/>
+    <Field name="ReplacedTradeIdentifier" type="STRING" length="50" column="RPLCD_TRADE_INTRL_ID" />
+    <Field name="ReplacedTradeDate" type="DATE" column="RPLCD_TRADE_DT" />
+	<Field name="ReplacingTradeDate" type="DATE" column="RPLCNG_TRADE_DT" />
+    <Field name="InterbankRate" type="REAL" length="13" column="LAST_INTRBNK_RT"/>
+    <Field name="SpotRate" type="REAL" length="13" column="LAST_SPOT_RT"/>
+    <Field name="TradeRate" type="REAL" length="13" column="LAST_TRADE_RT"/>
+    <Field name="ValueDateAmount" type="REAL" length="20" column="LAST_VAL_DT_AM"/>
+    <Field name="FixingDate" type="DATE" column="LAST_FIX_DT"/>
+    <Field name="PrincipalAmountCounterActivity" type="REAL" length="20" column="LAST_PRNPL_CNTR_ACTVY_AM"/>
+	<Field name="ProgramTradingIndicator" type="STRING" length="1" column="LAST_PGRM_TRDNG_FL" default="N"/>
+    <Field name="ProgramTradingCode" type="STRING" length="4" column="LAST_PGRM_TRDNG_CD"/>
+    <Field name="ExpectedCommissionAmountIssuing" type="REAL" length="20" column="LAST_EXPCT_CMSN_ISSNG_AM"/>
+    <Field name="ExpectedCommissionAmountBase" type="REAL" length="20" column="LAST_EXPCT_CMSN_BASE_AM"/>
+    <Field name="VersusPurchaseDate" type="DATE" column="LAST_TRD_VSP_PURCH_DT"/>
+    <Field name="MarkupMarkdownAmountIssuing" type="REAL" length="20" column="LAST_MRKUP_MRKDWN_ISSNG_AM"/>
+    <Field name="MarkupMarkdownAmountBase" type="REAL" length="20" column="LAST_MRKUP_MRKDWN_BASE_AM"/>
+	<Field name="PrincipalAgencyTradeCode" type="STRING" length="2" column="PRNPL_AGCY_TRD_CD"/>
+    <Field name="SecondaryTradeIndicator" type="STRING" length="1" column="LAST_SCNDRY_TRADE_FL"/>
+    <Field name="SyndicateTradeIndicator" type="STRING" length="1" column="LAST_SYNDCT_TRADE_FL"/>
+    <Field name="BreakpointAmountIssuing" type="REAL" length="20" column="LAST_BRKPT_ISSNG_AM"/>
+    <Field name="NAVReason" type="STRING" length="1" column="LAST_NAV_CD"/>
+	<Field name="TransferExchangeType" type="STRING" length="1" column="LAST_TRNFR_EXCH_TYPE_CD"/>
+    <Field name="CDSCWaiverReason" type="STRING"  length="1" column="LAST_CDSC_WAIVR_REASN_CD"/>
+    <Field name="SWISCode" type="STRING" length="1" column="LAST_SWIS_CD"/>
+    <Field name="ExternalInvestmentTradeIndicator" type="STRING" length="1" column="LAST_EXTRL_NVSMT_TRADE_FL"/>
+	<Field name="TotalFeePercentageBase" type="REAL" length="3" column="LAST_TOT_FEE_BASE_PT" />
+	<Field name="MantasInstructionIdentifier" type="INTEGER" length="22" column="INSTR_SEQ_ID"/>
+    <Field name="OriginalUnitQuantity" type="REAL" length="20" column="TRADE_ORIG_UNIT_QT" /> 
+    <Field name="CustomerBuySellCode" type="STRING" length="20" column="CUST_BUY_SELL_CD" /> 
+    <Field name="CustomerIdentifier" type="STRING" length="50" column="CUST_INTRL_ID" />
+    <Field name="CustomerTypeCode" type="STRING" length="10" column="CUST_TYPE_CD" />
+    <Field name="CustomerAccountIdentifier" type="STRING" length="50" column="LAST_CUST_ACCT_INTRL_ID" />
+    <Field name="CustomerOrganizationIdentifier" type="STRING" length="50" column="CUST_ORG_ID" />
+    <Field name="TraderBuySellCode" type="STRING" length="2" column="TRDR_BUY_SELL_CD" />
+    <Field name="TraderIdentifier" type="STRING" length="50" column="TRDR_INTRL_ID" />
+    <Field name="TraderAccountTypeCode" type="STRING" length="2" column="TRDR_ACCT_TYPE_CD" />
+    <Field name="TraderOrganizationIdentifier" type="STRING" length="50" column="TRDR_ORG_ID" />
+    <Field name="PartyOppositeTraderIdentifier" type="STRING" length="50" column="PARTY_OPP_TRDR_ID" />
+    <Field name="PartyOppositeTraderTypeCode" type="STRING" length="2" column="PARTY_OPP_TRDR_TYPE_CD" />
+    <Field name="PartyOppositeTraderAccountIdentifier" type="STRING" length="50" column="LAST_POT_ACCT_INTRL_ID" />
+    <Field name="PartyOppositeTraderOrganizationIdentifier" type="STRING" length="50" column="PARTY_OPP_TRDR_ORG_ID" />
+    <Field name="PartyOppositeCustomerIdentifier" type="STRING" length="50" column="PARTY_OPP_CUST_INTRL_ID" />
+    <Field name="PartyOppositeCustomerTypeCode" type="STRING" length="10" column="PARTY_OPP_CUST_TYPE_CD" />
+    <Field name="PartyOppositeCustomerAccountIdentifier" type="STRING" length="50" column="LAST_POC_ACCT_INTRL_ID" />
+    <Field name="PartyOppositeCustomerOrganizationIdentifier" type="STRING" length="50" column="PARTY_OPP_CUST_ORG_ID" />
+	<Field name="AbnormalSettlementIndicator" type="STRING" length="1" column="LAST_ABNRML_STLMT_FL" default="N"/>
+	<Field name="LastUpdateDate" type="DATE" column="LAST_UPDT_DT"/>
+	<Field name="UpdateTimeValue" type="STRING" length="9" column="LAST_UPDT_TM" />
+    <Field name="UpdateUTCDate" type="DATE" column="LAST_UPDT_UTC_DT" />
+    <Field name="UpdateUTCTime" type="STRING" length="9" column="LAST_UPDT_UTC_TM" />
+	<Field name="UpdateTimeOffset" type="STRING" length="6" column="LAST_UPDT_TM_OFFST_TX" />
+    <Field name="SourceSystem" type="STRING" length="3" column="ORIG_SRC_SYS_CD"/> 
+	<Field name="ContingentDeferredSalesChargeBase" type="REAL" length="20" column="LAST_DFFRD_SALES_CHRG_BASE_AM" />
+    <Field name="ContingentDeferredSalesChargeIssuing" type="REAL" length="20" column="LAST_DFFRD_SALES_CHRG_ISSNG_AM" />
+    <Field name="OriginalSubmissionDate" type="DATE" column="ORIG_DATA_DUMP_DT" derivation="PROCESSING_DATE"/>
+	<Field name="ReplacingTradeIdentifier" type="STRING" length="50" column="RPLCNG_TRADE_INTRL_ID" />
+    <Field name="TotalFeePercentageIssuing" type="REAL" length="3" column="LAST_TOT_FEE_ISSNG_PT" />
+	<Field name="MantasOriginalTradeIdentifier" type="INTEGER" length="22" column="ORIG_TRADE_SEQ_ID" />
+	<Field name="MantasReplacedTradeIdentifier" type="STRING" length="22" column="RPLCD_TRADE_SEQ_ID" />
+</DataMap>

@@ -1,0 +1,105 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="LoanProfile" table="LOAN_SMRY_MNTH" businessKey="LoanIdentifier,SummaryStartDate" loadOperation="InsertOrUpdate">
+	<Query>
+	 <![CDATA[
+	--MAPPING NAME: m_p0600_LSMS_to_LSM
+	--MODE: UPDATE AND INSERT
+	--TAGET TABLE: LOAN_SMRY_MNTH
+	/*
+	To update or insert record in LSM table  Select set of information/columns from the following tables:  LOAN_SMRY_MNTH_STAGE,KDD_PRCSNG_BATCH_CONTROL,LOAN_SMRY_MNTH  The columns selected above are insered or updated in  the target table  LOAN_SMRY_MNTH, In case of insert column  ” LOAN_SMRY_SEQ_ID” is generated through a  sequence and the generated value is inserted in the Target table where as in case of update the value for this column is coming from “LOAN_SMRY_MNTH”.  Records in “LOAN_SMRY_MNTH_STAGE” are grouped and aggregate function (sum,max) is applied to get the sum/max of fields  
+	*/
+
+
+    WITH LSMS_AGG
+	AS
+	(
+	   SELECT LSMS.LOAN_INTRL_ID LOAN_INTRL_ID,
+       TRUNC(LSMS.DATA_DUMP_DT, 'MM') AS MNTH_SMRY_START_DT,
+       SUM(LSMS.INT_PAID_BASE_AM) INT_PAID_BASE_AM,
+       SUM(LSMS.INT_PAID_RPTNG_AM) INT_PAID_RPTNG_AM,
+       SUM(LSMS.INT_PAID_FUNC_AM) INT_PAID_FUNC_AM,
+       SUM(LSMS.LATE_PYMNT_FEES_BASE_AM) LATE_PYMNT_FEES_BASE_AM,
+       SUM(LSMS.LATE_PYMNT_FEES_RPTNG_AM) LATE_PYMNT_FEES_RPTNG_AM,
+       SUM(LSMS.LATE_PYMNT_FEES_FUNC_AM) LATE_PYMNT_FEES_FUNC_AM,
+       SUM(LSMS.RMNG_BAL_BASE_AM) RMNG_BAL_BASE_AM,
+       SUM(LSMS.RMNG_BAL_RPTNG_AM) RMNG_BAL_RPTNG_AM,
+       SUM(LSMS.RMNG_BAL_FUNC_AM) RMNG_BAL_FUNC_AM,
+       SUM(LSMS.NB_PYMNT_CT) NB_PYMNT_CT,
+       MAX(KPBC.DATA_DUMP_DT) DATA_DUMP_DT,
+       MAX(KPBC.PRCSNG_BATCH_NM) PRCSNG_BATCH_NM,
+       1 SMRY_DY_CT,
+       MAX(LSMS.FUNC_CRNCY_CD) FUNC_CRNCY_CD,
+       MAX(LSMS.RPTNG_CRNCY_CD) RPTNG_CRNCY_CD
+  FROM LOAN_SMRY_MNTH_STAGE LSMS
+ INNER JOIN KDD_PRCSNG_BATCH_CONTROL KPBC ON LSMS.DATA_DUMP_DT =
+                                             KPBC.DATA_DUMP_DT
+ GROUP BY LSMS.LOAN_INTRL_ID, TRUNC(LSMS.DATA_DUMP_DT, 'MM'))
+
+
+SELECT LSMSA.LOAN_INTRL_ID,
+       LSMSA.MNTH_SMRY_START_DT,
+       LSMSA.FUNC_CRNCY_CD,
+	     LSMSA.RPTNG_CRNCY_CD,
+  -- LSM.LOAN_SMRY_SEQ_ID,
+       (LSMSA.INT_PAID_BASE_AM + COALESCE(LSM.INT_PAID_BASE_AM, 0)) INT_PAID_BASE_AM,
+       (LSMSA.INT_PAID_RPTNG_AM + COALESCE(LSM.INT_PAID_RPTNG_AM, 0)) INT_PAID_RPTNG_AM,
+	     (LSMSA.INT_PAID_FUNC_AM + COALESCE(LSM.INT_PAID_FUNC_AM, 0)) INT_PAID_FUNC_AM,
+	     (LSMSA.LATE_PYMNT_FEES_BASE_AM +
+        COALESCE(LSM.LATE_PYMNT_FEES_BASE_AM, 0)) LATE_PYMNT_FEES_BASE_AM,
+       (LSMSA.LATE_PYMNT_FEES_RPTNG_AM + COALESCE(LSM.LATE_PYMNT_FEES_RPTNG_AM, 0)) LATE_PYMNT_FEES_RPTNG_AM,
+	     (LSMSA.LATE_PYMNT_FEES_FUNC_AM + COALESCE(LSM.LATE_PYMNT_FEES_FUNC_AM, 0)) LATE_PYMNT_FEES_FUNC_AM,
+	     (LSMSA.RMNG_BAL_BASE_AM) RMNG_BAL_BASE_AM,
+       (LSMSA.RMNG_BAL_RPTNG_AM) RMNG_BAL_RPTNG_AM,
+	     (LSMSA.RMNG_BAL_FUNC_AM) RMNG_BAL_FUNC_AM,
+	     (LSMSA.NB_PYMNT_CT + COALESCE(LSM.NB_PYMNT_CT, 0)) NB_PYMNT_CT,
+       (LSMSA.SMRY_DY_CT + COALESCE(LSM.SMRY_DY_CT, 0)) SMRY_DY_CT
+      -- ,LSMSA.DATA_DUMP_DT LAST_UPDT_DT,
+      -- LSMSA.PRCSNG_BATCH_NM
+
+  FROM LSMS_AGG LSMSA
+  LEFT OUTER JOIN (SELECT 
+  --LSM1.LOAN_SMRY_SEQ_ID,
+                          LSM1.INT_PAID_BASE_AM,
+                          LSM1.INT_PAID_RPTNG_AM,
+                          LSM1.INT_PAID_FUNC_AM,
+                          LSM1.LATE_PYMNT_FEES_BASE_AM,
+                          LSM1.LATE_PYMNT_FEES_RPTNG_AM,
+                          LSM1.LATE_PYMNT_FEES_FUNC_AM,
+                          LSM1.SMRY_DY_CT,
+                          LSM1.RMNG_BAL_BASE_AM,
+                          LSM1.NB_PYMNT_CT,
+                          LSM1.RMNG_BAL_RPTNG_AM,
+                          LSM1.RMNG_BAL_FUNC_AM,
+                          LSM1.MNTH_SMRY_START_DT,
+                          LSM1.LOAN_INTRL_ID
+                   
+                     FROM LOAN_SMRY_MNTH LSM1, KDD_PRCSNG_BATCH_CONTROL KPB
+                    WHERE LSM1.LOAN_INTRL_ID IS NOT NULL
+                      AND (KPB.DATA_DUMP_DT != LSM1.LAST_UPDT_DT OR
+                          KPB.PRCSNG_BATCH_NM != LSM1.PRCSNG_BATCH_NM)) LSM
+
+ON LSM.MNTH_SMRY_START_DT = LSMSA.MNTH_SMRY_START_DT
+AND LSM.LOAN_INTRL_ID = LSMSA.LOAN_INTRL_ID
+
+ ]]>
+    </Query>
+    <Field name="LoanIdentifier" type="STRING" column="LOAN_INTRL_ID"/>
+    <Field name="SummaryStartDate" type="DATE" column="MNTH_SMRY_START_DT"/>
+    <Field name="ProcessingBatch" type="STRING" column="PRCSNG_BATCH_NM" derivation="PROCESSING_BATCH"/>
+    <Field name="MantasLoanProfileIdentifier" type="INTEGER" column="LOAN_SMRY_SEQ_ID" derivation="SEQUENCE_ID"/>
+    <Field name="InterestPaid-Base" type="REAL" column="INT_PAID_BASE_AM" default="0"/>
+    <Field name="InterestPaid-Reporting" type="REAL" column="INT_PAID_RPTNG_AM" default="0"/>
+    <Field name="LatePaymentFees-Base" type="REAL" column="LATE_PYMNT_FEES_BASE_AM" default="0"/>
+    <Field name="LatePaymentFees-Reporting" type="REAL" column="LATE_PYMNT_FEES_RPTNG_AM" default="0"/>
+    <Field name="OutstandingBalance-Base" type="REAL" column="RMNG_BAL_BASE_AM" default="0"/>
+    <Field name="OutstandingBalance-Reporting" type="REAL" column="RMNG_BAL_RPTNG_AM" default="0"/>
+    <Field name="NumberofPayments" type="INTEGER" column="NB_PYMNT_CT" default="0"/>
+    <Field name="ReportingCurrency" type="STRING" column="RPTNG_CRNCY_CD"/>
+	<Field name="FunctionalCurrency" type="STRING" column="FUNC_CRNCY_CD"/>
+	<Field name="InterestPaid-Functional" type="REAL" column="INT_PAID_FUNC_AM" default="0"/>
+	<Field name="LatePaymentFees-Functional" type="REAL" column="LATE_PYMNT_FEES_FUNC_AM" default="0"/>
+	<Field name="OutstandingBalance-Functional" type="REAL" column="RMNG_BAL_FUNC_AM" default="0"/>
+    <Field name="LastUpdateDate" type="DATE" column="LAST_UPDT_DT" derivation="PROCESSING_DATE"/>
+    <Field name="SummaryDayCount" type="INTEGER" column="SMRY_DY_CT"/>
+    
+</DataMap>

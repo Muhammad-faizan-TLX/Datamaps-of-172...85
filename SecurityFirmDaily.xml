@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="SecurityFirmDaily" table="SCRTY_FIRM_DAILY" businessKey="SecurityIdentifier,MarketDate" loadOperation="InsertOrUpdate" sourceTable="STG_INSTRUMENT_MARKET_PRICES">
+    <Field name="SecurityIdentifier" type="STRING" length="50" column="SCRTY_INTRL_ID" DIS="true" requirement="M" sourceColumn="V_INSTRUMENT_CODE"/>
+    <Field name="MarketDate" type="DATE" column="DAILY_FIRM_DT" DIS="true" requirement="M" sourceColumn="D_MARKET_DATE"/>
+    <Field name="Mark-To-MarketPrice-Issuing" type="REAL" length="20" column="MARK_TO_MKT_ISSNG_PR" DIS="true" requirement="O" threshold="GREATER_THAN_ZERO" sourceColumn="N_MTM_PRICE"/>
+    <Field name="Mark-To-MarketPrice-Base" type="REAL" length="20" column="MARK_TO_MKT_BASE_PR" DIS="true" requirement="O" threshold="GREATER_THAN_ZERO" sourceColumn="N_MTM_PRICE_BASE"/>
+    <Field name="RepurchaseRate" type="REAL" length="8" column="REPO_RT" DIS="true" requirement="O" sourceColumn="N_REPURCHASE_RATE"/>
+    <Field name="SourceSystem" type="STRING" length="3" column="SRC_SYS_CD" DIS="true" requirement="O" sourceColumn="V_DATA_ORIGIN" sourceCodeset="FSDF_SRC_SYS_CD"/>
+    <Field name="LastIDBTradeTimeOffset" type="STRING" column="LAST_IDB_TRADE_TM_OFFST_TX"/>
+    <Field name="LastNon-IDBTradeTimeOffset" type="STRING" column="LAST_TRADE_TM_OFFST_TX"/>
+    <Field name="ProcessingBatch" type="STRING" column="PRCSNG_BATCH_NM" derivation="PROCESSING_BATCH"/>
+    <Field name="SubmissionDate" type="DATE" column="DATA_DUMP_DT" derivation="PROCESSING_DATE"/>
+    <Field name="Current-DayTradeCount" type="REAL" column="TRADE_DAY_CT"/>
+    <Field name="LastIDBTradeTime" type="STRING" column="LAST_IDB_TRADE_TM"/>
+    <Field name="LastIDBTradeDate" type="DATE" column="LAST_IDB_TRADE_DT"/>
+    <Field name="LastIDBTradePrice-Issuing" type="REAL" column="LAST_IDB_TRADE_ISSNG_PR"/>
+    <Field name="LastNon-IDBTradeTime" type="STRING" column="LAST_TRADE_TM"/>
+    <Field name="LastNon-IDBTradeDate" type="DATE" column="LAST_TRADE_DT"/>
+    <Field name="LastNon-IDBTradePrice-Issuing" type="REAL" column="LAST_TRADE_ISSNG_PR"/>
+    <Field name="MantasClientsCurrentDayMarketCenterCount" type="REAL" column="DAILY_FIRM_EXCTN_CTR_CT"/>
+    <Field name="MantasClientsCurrentDayThirdMarketVolume" type="REAL" column="DAILY_FIRM_3MKT_SHARE_QT"/>
+    <Field name="MantasClientsCurrentDayVolume" type="REAL" column="DAILY_FIRM_SHARE_QT"/>
+    <Field name="MantasDailyFirmSummaryIdentifier" type="INTEGER" column="SCRTY_FIRM_DAILY_SEQ_ID" derivation="SEQUENCE_ID"/>
+    <Field name="LastIDBTradeTime-UTC" type="STRING" column="LAST_IDB_TRADE_UTC_TM"/>
+    <Field name="LastIDBTradeDate-UTC" type="DATE" column="LAST_IDB_TRADE_UTC_DT"/>
+    <Field name="LastNon-IDBTradeTime-UTC" type="STRING" column="LAST_TRADE_UTC_TM"/>
+    <Field name="LastNon-IDBTradeDate-UTC" type="DATE" column="LAST_TRADE_UTC_DT"/>
+    <Field name="LastIDBTradePrice-Base" type="REAL" column="LAST_IDB_TRADE_BASE_PR"/>
+    <Field name="LastNon-IDBTradePrice-Base" type="REAL" column="LAST_TRADE_BASE_PR"/>
+    <Field name="RepurchaseRateDate" type="DATE" column="REPO_RT_DT"/>
+    <Field name="LowPrice-Issuing" type="REAL" column="LOW_ISSNG_PR"/>
+    <Field name="HighPrice-Issuing" type="REAL" column="HIGH_ISSNG_PR"/>
+    <Field name="AveragePrincipalAmount-Issuing" type="REAL" column="AVG_PRNPL_ISSNG_AM"/>
+</DataMap>

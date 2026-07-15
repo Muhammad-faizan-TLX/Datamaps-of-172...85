@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="Organization" table="ORG" businessKey="OrganizationIdentifier" loadOperation="Overwrite">
+    <Field name="OrganizationIdentifier" type="STRING" length="50" column="ORG_INTRL_ID" DIS="true" requirement="M"/>
+    <Field name="AlternateOrganizationIdentifier" type="STRING" length="50" column="ALT_ORG_INTRL_ID" DIS="true" requirement="O"/>
+    <Field name="OrganizationName" type="STRING" length="60" column="ORG_NM" DIS="true" requirement="M"/>
+    <Field name="OrganizationType" type="STRING" length="8" column="ORG_TYPE_CD" DIS="true" requirement="O"/>
+    <Field name="CostCenter" type="STRING" length="10" column="COST_CTR_ID" DIS="true" requirement="O"/>
+    <Field name="OrganizationCountryCode" type="STRING" length="3" column="ORG_CNTRY_CD" DIS="true" requirement="O"/>
+    <Field name="BusinessDomains" type="STRING" length="65" column="BUS_DMN_LIST_TX" DIS="true" requirement="M"/>
+    <Field name="Jurisdiction" type="STRING" length="4" column="JRSDCN_CD" DIS="true" requirement="M"/>
+    <Field name="SourceSystem" type="STRING" length="3" column="SRC_SYS_CD" DIS="true" requirement="O"/>
+    <Field name="Custom1Date" type="DATE" column="CSTM_1_DT" DIS="true" requirement="O"/>
+    <Field name="Custom2Date" type="DATE" column="CSTM_2_DT" DIS="true" requirement="O"/>
+    <Field name="Custom3Date" type="DATE" column="CSTM_3_DT" DIS="true" requirement="O"/>
+    <Field name="Custom1Real" type="REAL" length="20" column="CSTM_1_RL" DIS="true" requirement="O"/>
+    <Field name="Custom2Real" type="REAL" length="20" column="CSTM_2_RL" DIS="true" requirement="O"/>
+    <Field name="Custom3Real" type="REAL" length="20" column="CSTM_3_RL" DIS="true" requirement="O"/>
+    <Field name="Custom1Text" type="STRING" length="255" column="CSTM_1_TX" DIS="true" requirement="O"/>
+    <Field name="Custom2Text" type="STRING" length="255" column="CSTM_2_TX" DIS="true" requirement="O"/>
+    <Field name="Custom3Text" type="STRING" length="255" column="CSTM_3_TX" DIS="true" requirement="O"/>
+    <Field name="Custom4Text" type="STRING" length="255" column="CSTM_4_TX" DIS="true" requirement="O"/>
+    <Field name="Custom5Text" type="STRING" length="255" column="CSTM_5_TX" DIS="true" requirement="O"/>
+    <Field name="OrganizationManagerIdentifier" type="STRING" length="50" column="MGR_INTRL_ID" DIS="true" requirement="O"/>
+    <Field name="PrimaryFederalRegulator" type="STRING" length="3" column="ORG_PRMRY_FED_REG_CD" DIS="true" requirement="O"/>
+    <Field name="LegalNameofFinancialInstitution" type="STRING" length="150" column="ORG_LEGAL_NM" DIS="true" requirement="O"/>
+    <Field name="AlternateOrganizationName" type="STRING" length="150" column="ORG_ALT_NM" DIS="true" requirement="O"/>
+    <Field name="EIN" type="INTEGER" length="9" column="ORG_EIN_NB" DIS="true" requirement="O"/>
+    <Field name="Address" type="STRING" length="100" column="ORG_ADDR_STRT_TX" DIS="true" requirement="O" uppercase="true"/>
+    <Field name="City" type="STRING" length="50" column="ORG_ADDR_CITY_NM" DIS="true" requirement="O" uppercase="true"/>
+    <Field name="State" type="STRING" length="3" column="ORG_ADDR_STATE_CD" DIS="true" requirement="O" uppercase="true"/>
+    <Field name="ZIP" type="STRING" length="9" column="ORG_ADDR_POSTL_CD" DIS="true" requirement="O"/>
+    <Field name="OrganizationFinancialIdentifier" type="STRING" length="10" column="ORG_FINCL_ID" DIS="true" requirement="O"/>
+    <Field name="OrganizationFinancialIdentifierType" type="STRING" length="3" column="ORG_FINCL_ID_TYPE_CD" DIS="true" requirement="O" domain="10|11|12|14|13"/>
+    <Field name="OrganizationType-Other" type="STRING" length="50" column="FINCL_ID_TYPE_OTHER_DESC_TX" DIS="true" requirement="O"/>
+	<Field name="ProcessingBatch" type="STRING" column="PRCSNG_BATCH_NM" derivation="PROCESSING_BATCH"/>
+    <Field name="MantasOrganizationIdentifier" type="INTEGER" column="ORG_SEQ_ID" derivation="SEQUENCE_ID"/>
+    <Field name="SubmissionDate" type="DATE" column="DATA_DUMP_DT" derivation="PROCESSING_DATE"/>
+</DataMap>

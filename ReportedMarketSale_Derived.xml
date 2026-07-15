@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="ReportedMarketSale_Derived" table="REPORTED_SALE" businessKey="MantasReportedSaleIdentifier" loadOperation="Append" partition="DAILY">
+  <Query>
+    <![CDATA[
+WITH REPORTED_SALES AS (
+SELECT
+  prnt_sale_ts,
+  scrty_shrt_nm,
+  prnt_unit_qt,
+  prnt_exctn_pr,
+  prnt_exch_mc_intrl_id,
+  cstm_1_rl,
+  cstm_2_rl,
+  cstm_1_tx,
+  cstm_2_tx,
+  prnt_yield_pt,
+  src_sys_cd,
+  rptd_sale_seq_id,
+  CASE WHEN prnt_exctn_pr > LAG(prnt_exctn_pr)
+         OVER (PARTITION BY scrty_shrt_nm
+               ORDER BY prnt_sale_ts, rptd_sale_seq_id) THEN '0'
+       WHEN prnt_exctn_pr < LAG(prnt_exctn_pr)
+         OVER (PARTITION BY scrty_shrt_nm
+               ORDER BY prnt_sale_ts, rptd_sale_seq_id) THEN '2'
+       END AS prnt_tick_cd
+FROM
+  reported_sale_stage
+),
+SecurityLookup AS (
+SELECT
+  scrty_shrt_nm,
+  scrty_intrl_id,
+  scrty_isin_id,
+  prod_ctgry_cd
+FROM scrty
+WHERE scrty_intrl_id IN
+  (SELECT FIRST_VALUE(scrty_intrl_id)
+            OVER (PARTITION BY scrty_shrt_nm
+            ORDER BY data_dump_dt DESC, scrty_seq_id DESC) FROM scrty)
+)
+SELECT
+  prnt_sale_ts AS MarketTimestamp,
+  prnt_unit_qt,
+  prnt_exctn_pr,
+  prnt_exch_mc_intrl_id,
+  cstm_1_rl,
+  cstm_2_rl,
+  cstm_1_tx,
+  cstm_2_tx,
+  prnt_yield_pt,
+  src_sys_cd,
+  rptd_sale_seq_id,
+  scrty_intrl_id,
+  scrty_isin_id,
+  CASE WHEN LAG(prnt_exctn_pr)
+         OVER (PARTITION BY rs.scrty_shrt_nm
+               ORDER BY prnt_sale_ts, rptd_sale_seq_id)
+         IS NULL THEN NULL
+       WHEN prnt_tick_cd IS NOT NULL THEN prnt_tick_cd
+       WHEN LAST_VALUE(prnt_tick_cd) IGNORE NULLS
+         OVER (PARTITION BY rs.scrty_shrt_nm
+               ORDER BY prnt_sale_ts, rptd_sale_seq_id
+               ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING) = '0' THEN '1'
+       ELSE '3' END AS prnt_tick_cd,
+  CASE WHEN prod_ctgry_cd = 'FI' THEN (prnt_exctn_pr / 100) * prnt_unit_qt
+       ELSE prnt_exctn_pr * prnt_unit_qt END AS tape_trade_prncl_am
+FROM REPORTED_SALES rs
+INNER JOIN SecurityLookup sl ON rs.scrty_shrt_nm = sl.scrty_shrt_nm
+     ]]>
+  </Query>
+
+  <Field name="ReportedSaleUnitQuantity" type="REAL" column="PRNT_UNIT_QT"/>
+  <Field name="ReportedSalePriceIssuing" type="REAL" column="PRNT_EXCTN_PR"/>
+  <Field name="ReportedSaleExchangeIdentifier" type="STRING" column="PRNT_EXCH_MC_INTRL_ID"/>
+  <Field name="Custom1Real" type="REAL" column="CSTM_1_RL"/>
+  <Field name="Custom2Real" type="REAL" column="CSTM_2_RL"/>
+  <Field name="Custom1Text" type="STRING" column="CSTM_1_TX"/>
+  <Field name="Custom2Text" type="STRING" column="CSTM_2_TX"/>
+  <Field name="YieldPercentage" type="REAL" column="PRNT_YIELD_PT"/>
+  <Field name="SourceSystem" type="STRING" column="SRC_SYS_CD"/>
+  <Field name="MantasReportedSaleIdentifier" type="INTEGER" column="RPTD_SALE_SEQ_ID"/>
+  <Field name="MarketTimestamp" type="TIME"/>
+  <Field name="MarketTime" type="STRING" column="PRNT_SALE_TM" derivation="LOCAL_TIME" timeSource="MarketTimestamp"/>
+  <Field name="MarketTimeOffset" type="STRING" column="PRNT_SALE_TM_OFFST_TX" derivation="UTC_OFFSET" timeSource="MarketTimestamp"/>
+  <Field name="MarketDateUTC" type="DATE" column="PRNT_SALE_UTC_DT" derivation="UTC_DATE" timeSource="MarketTimestamp"/>
+  <Field name="MarketTimeUTC" type="STRING" column="PRNT_SALE_UTC_TM" derivation="UTC_TIME" timeSource="MarketTimestamp"/>
+  <Field name="SecurityIdentifier" type="STRING" column="SCRTY_INTRL_ID"/>
+  <Field name="MarketDate" type="DATE" column="PRNT_SALE_DT" derivation="PROCESSING_DATE"/>
+  <Field name="ReportedSaleTickCode" type="STRING" column="PRNT_TICK_CD"/>
+  <Field name="ReportedSalePrincipalAmountIssuing" type="REAL" column="TAPE_TRADE_PRNCL_AM"/>
+  <Field name="RelativeReportedSaleTime" type="STRING" column="PRNT_RLTV_TM" derivation="LOCAL_TIME" timeSource="MarketTimestamp"/>
+  <Field name="RelativeReportedSaleTimeUTC" type="STRING" column="PRNT_RLTV_UTC_TM" derivation="UTC_TIME" timeSource="MarketTimestamp"/>
+  <Field name="ProcessingBatch" type="STRING" column="PRCSNG_BATCH_NM" derivation="PROCESSING_BATCH"/>
+  <Field name="SubmissionDate" type="DATE" column="DATA_DUMP_DT" derivation="PROCESSING_DATE"/>
+  <Field name="ISINIdentifier" type="STRING" column="SCRTY_ISIN_ID"/>
+</DataMap>

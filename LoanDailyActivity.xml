@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="LoanDailyActivity" table="LOAN_SMRY_MNTH_STAGE" businessKey="LoanIdentifier" loadOperation="Stage">
+    <Field name="LoanIdentifier" type="STRING" length="50" column="LOAN_INTRL_ID" DIS="true" requirement="M"/>
+    <Field name="OutstandingBalance-Base" type="REAL" length="20" column="RMNG_BAL_BASE_AM" DIS="true" requirement="M"/>
+    <Field name="OutstandingBalance-Reporting" type="REAL" length="20" column="RMNG_BAL_RPTNG_AM" DIS="true" requirement="O"/>
+    <Field name="NumberofPayments" type="INTEGER" length="8" column="NB_PYMNT_CT" DIS="true" requirement="M"/>
+    <Field name="InterestPaid-Base" type="REAL" length="20" column="INT_PAID_BASE_AM" DIS="true" requirement="M"/>
+    <Field name="InterestPaid-Reporting" type="REAL" length="20" column="INT_PAID_RPTNG_AM" DIS="true" requirement="O"/>
+    <Field name="LatePaymentFees-Base" type="REAL" length="20" column="LATE_PYMNT_FEES_BASE_AM" DIS="true" requirement="M"/>
+    <Field name="LatePaymentFees-Reporting" type="REAL" length="20" column="LATE_PYMNT_FEES_RPTNG_AM" DIS="true" requirement="O"/>
+	<Field name="OutstandingBalance-Functional" type="REAL" length="20" column="RMNG_BAL_FUNC_AM" DIS="true" requirement="O"/>
+	<Field name="InterestPaid-Functional" type="REAL" length="20" column="INT_PAID_FUNC_AM" DIS="true" requirement="O"/>
+	<Field name="LatePaymentFees-Functional" type="REAL" length="20" column="LATE_PYMNT_FEES_FUNC_AM" DIS="true" requirement="O"/>
+	<Field name="SubmissionDate" type="DATE" column="DATA_DUMP_DT" derivation="PROCESSING_DATE"/>
+    <Field name="ProcessingBatch" type="STRING" column="PRCSNG_BATCH_NM" derivation="PROCESSING_BATCH"/>
+    <Field name="MantasLoanProfileIdentifier" type="INTEGER" column="LOAN_SMRY_SEQ_ID" derivation="SEQUENCE_ID"/>
+</DataMap>

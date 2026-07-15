@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="MutualFundBreakpoint" table="MFUND_BRKPT" businessKey="SecurityIdentifier,BreakpointUpperAmount-Issuing,BreakpointLowerAmount-Issuing" loadOperation="Overwrite" sourceTable="STG_MUTUAL_FUND_BREAKPOINT">
+    <Field name="SecurityIdentifier" type="STRING" length="50" column="SCRTY_INTRL_ID" DIS="true" requirement="M" sourceColumn="V_INSTRUMENT_CODE"/>
+    <Field name="BreakpointUpperAmount-Issuing" type="REAL" length="20" column="BRKPT_UPR_ISSNG_AM" DIS="true" requirement="M" threshold="GREATER_THAN_ZERO" sourceColumn="N_BREAKPOINT_UPPER_AMT"/>
+    <Field name="BreakpointLowerAmount-Issuing" type="REAL" length="20" column="BRKPT_LWR_ISSNG_AM" DIS="true" requirement="M" threshold="GREATER_THAN_ZERO" sourceColumn="N_BREAKPOINT_LOWER_AMT"/>
+    <Field name="BreakpointPercent" type="REAL" length="3" column="BRKPT_PT" DIS="true" requirement="M" sourceColumn="N_BREAKPOINT_PCT"/>
+    <Field name="SourceSystem" type="STRING" length="3" column="SRC_SYS_CD" DIS="true" requirement="O" sourceColumn="V_DATA_ORIGIN" sourceCodeset="FSDF_SRC_SYS_CD"/>
+    <Field name="ProcessingBatch" type="STRING" column="PRCSNG_BATCH_NM" derivation="PROCESSING_BATCH"/>
+    <Field name="MantasMutualFundBreakpointIdentifier" type="INTEGER" column="MFUND_BRKPT_SEQ_ID" derivation="SEQUENCE_ID"/>
+    <Field name="SubmissionDate" type="DATE" column="DATA_DUMP_DT" derivation="PROCESSING_DATE"/>
+</DataMap>

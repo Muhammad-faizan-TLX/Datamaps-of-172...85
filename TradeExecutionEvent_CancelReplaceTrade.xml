@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="TradeExecutionEvent_CancelReplaceTrade" 
+		 businessKey="TradeExecutionEventDate,TradeExecutionEventNumber" table="TRADE_EXECUTION_EVENT" loadOperation="Append" 
+		 sequenceName="SQ_TRADE_EXECUTION_EVENT">
+  <Query>
+    <![CDATA[
+		select
+        -5 trd_ex_event_nb,
+        tees.trd_ex_event_type_cd,
+        tees.trd_ex_event_dt,
+        tees.trd_ex_event_tm,
+        t.trade_seq_id,
+        tees.src_sys_cd,
+        tees.evt_out_of_seq_fl,
+        tees.data_dump_dt,
+        tees.prcsng_batch_nm,
+        tees.trd_ex_event_tm_offst_tx ,
+        tees.TRD_EX_EVENT_UTC_DT,
+        tees.TRD_EX_EVENT_UTC_TM      
+        
+        
+			
+	FROM 	TRADE_EXECUTION_EVENT_STAGE tees
+				inner join TRADE t on tees.rplcd_trd_ex_intrl_id = t.trade_intrl_id  OR tees.ordr_intrl_id = substr(t.trade_intrl_id,1,length(t.trade_intrl_id)-8)
+				WHERE	TEES.TRD_EX_EVENT_TYPE_CD = 3
+		AND tees.TRD_EX_EVENT_NB > -999
+				 
+	]]>
+  </Query>
+  
+  	<Field name="TradeExecutionEventNumber" type="INTEGER" column="TRD_EX_EVENT_NB"/>
+    <Field name="TradeExecutionEventTypeCode" type="STRING" column="TRD_EX_EVENT_TYPE_CD"/>
+	<Field name="TradeExecutionEventDate" type="DATE" column="TRD_EX_EVENT_DT" />
+	<Field name="TradeExecutionEventTime" type="STRING" column="TRD_EX_EVENT_TM" />
+	<Field name="MantasTradeIdentifier" type="INTEGER" column="TRADE_SEQ_ID"/>
+	<Field name="SourceSystem" type="STRING"  column="SRC_SYS_CD" requirement="O"/>
+	<Field name="EventOutOfSequenceIndicator" type="STRING"  column="EVT_OUT_OF_SEQ_FL" default="N"/>
+	<Field name="SubmissionDate" type="DATE"  column="DATA_DUMP_DT"/>
+    <Field name="ProcessingBatch" type="STRING" column="PRCSNG_BATCH_NM"/>
+	<Field name="TradeExecutionEventTimeOffset" type="STRING" column="TRD_EX_EVENT_TM_OFFST_TX"/>
+    <Field name="TradeExecutionEventUTCDate" type="DATE" column="TRD_EX_EVENT_UTC_DT" />
+    <Field name="TradeExecutionEventUTCTime" type="STRING" column="TRD_EX_EVENT_UTC_TM"/>
+	<Field name="MantasTradeExecutionEventIdentifier" type="INTEGER"  column="TRD_EX_EVENT_SEQ_ID" derivation="SEQUENCE_ID" />
+	
+	
+</DataMap>	

@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="MarketCenter" table="MARKET_CENTER" businessKey="MarketCenterIdentifier" loadOperation="Overwrite">
+    <Field name="MarketCenterIdentifier" type="STRING" length="50" column="MC_INTRL_ID" DIS="true" requirement="M"/>
+    <Field name="MarketCenterType" type="STRING" length="2" column="MC_TYPE_CD" DIS="true" requirement="M" domain="F|I|S|M|E|X|C"/>
+    <Field name="MarketCenterName" type="STRING" length="50" column="MC_NM" DIS="true" requirement="O"/>
+    <Field name="MembersExchangeMarketCenterIdentifier" type="STRING" length="50" column="EXCH_MC_INTRL_ID" DIS="true" requirement="O"/>
+    <Field name="StreetLine1" type="STRING" length="60" column="MC_ADDR_STRT1_TX" DIS="true" requirement="O" uppercase="true"/>
+    <Field name="StreetLine2" type="STRING" length="60" column="MC_ADDR_STRT2_TX" DIS="true" requirement="O" uppercase="true"/>
+    <Field name="StreetLine3" type="STRING" length="60" column="MC_ADDR_STRT3_TX" DIS="true" requirement="O" uppercase="true"/>
+    <Field name="StreetLine4" type="STRING" length="60" column="MC_ADDR_STRT4_TX" DIS="true" requirement="O" uppercase="true"/>
+    <Field name="StreetLine5" type="STRING" length="60" column="MC_ADDR_STRT5_TX" DIS="true" requirement="O" uppercase="true"/>
+    <Field name="StreetLine6" type="STRING" length="60" column="MC_ADDR_STRT6_TX" DIS="true" requirement="O" uppercase="true"/>
+    <Field name="City" type="STRING" length="50" column="MC_ADDR_CITY_NM" DIS="true" requirement="O" uppercase="true"/>
+    <Field name="State" type="STRING" length="20" column="MC_ADDR_STATE_CD" DIS="true" requirement="O" uppercase="true"/>
+    <Field name="PostalCode" type="STRING" length="10" column="MC_ADDR_PSTL_CD" DIS="true" requirement="O"/>
+    <Field name="Country" type="STRING" length="3" column="MC_ADDR_CTRY_CD" DIS="true" requirement="O"/>
+    <Field name="PhoneNumber" type="STRING" length="32" column="MC_ADDR_PHONE_NB" DIS="true" requirement="O"/>
+    <Field name="E-mailAddress" type="STRING" length="120" column="MC_ADDR_EMAIL_TX" DIS="true" requirement="O"/>
+    <Field name="PointofContact" type="STRING" length="20" column="MC_POC_NM" DIS="true" requirement="O" uppercase="true"/>
+    <Field name="MantasClientsSelf-IdentifierIndicator" type="STRING" length="1" column="MC_FIRM_SELF_ID_FL" DIS="true" requirement="M" domain="Y|N" default="N"/>
+    <Field name="PrimaryCurrency" type="STRING" length="3" column="MC_PRMRY_CRNCY_CD" DIS="true" requirement="O"/>
+	<Field name="PrimarySessionOpenTime" type="TIME" DIS="true" requirement="O"/>
+    <Field name="PrimarySessionCloseTime" type="TIME" DIS="true" requirement="O"/>
+    <Field name="CalendarName" type="STRING" length="20" column="CLNDR_NM" DIS="true" requirement="O"/>
+    <Field name="SourceSystem" type="STRING" length="3" column="SRC_SYS_CD" DIS="true" requirement="O"/>
+    <Field name="Custom1Date" type="DATE" column="CSTM_1_DT" DIS="true" requirement="O"/>
+    <Field name="Custom2Date" type="DATE" column="CSTM_2_DT" DIS="true" requirement="O"/>
+    <Field name="Custom3Date" type="DATE" column="CSTM_3_DT" DIS="true" requirement="O"/>
+    <Field name="Custom1Real" type="REAL" length="20" column="CSTM_1_RL" DIS="true" requirement="O"/>
+    <Field name="Custom2Real" type="REAL" length="20" column="CSTM_2_RL" DIS="true" requirement="O"/>
+    <Field name="Custom3Real" type="REAL" length="20" column="CSTM_3_RL" DIS="true" requirement="O"/>
+    <Field name="Custom1Text" type="STRING" length="255" column="CSTM_1_TX" DIS="true" requirement="O"/>
+    <Field name="Custom2Text" type="STRING" length="255" column="CSTM_2_TX" DIS="true" requirement="O"/>
+    <Field name="Custom3Text" type="STRING" length="255" column="CSTM_3_TX" DIS="true" requirement="O"/>
+    <Field name="Custom4Text" type="STRING" length="255" column="CSTM_4_TX" DIS="true" requirement="O"/>
+    <Field name="Custom5Text" type="STRING" length="255" column="CSTM_5_TX" DIS="true" requirement="O"/>
+    <Field name="MaximumSmallSizePercent" type="INTEGER" length="3" column="MAX_SMALL_SZ_PT" DIS="true" requirement="O"/>
+    <Field name="MaximumMediumSizePercent" type="INTEGER" length="3" column="MAX_MED_SZ_PT" DIS="true" requirement="O"/>
+    <Field name="LargeMinPercentAtBest" type="INTEGER" length="3" column="LARGE_MIN_SZ_BEST_PT" DIS="true" requirement="O"/>
+    <Field name="MediumMinPercentAtBest" type="INTEGER" length="3" column="MED_MIN_SZ_BEST_PT" DIS="true" requirement="O"/>
+    <Field name="SmallMinPercentAtBest" type="INTEGER" length="3" column="SMALL_MIN_SZ_BEST_PT" DIS="true" requirement="O"/>
+    <Field name="LowPriceSecurityLimit-Base" type="REAL" length="20" column="LOW_PRICD_SCRTY_BASE_PR" DIS="true" requirement="O"/>
+    <Field name="ProcessingBatch" type="STRING" column="PRCSNG_BATCH_NM" derivation="PROCESSING_BATCH"/>
+    <Field name="SubmissionDate" type="DATE" column="DATA_DUMP_DT" derivation="PROCESSING_DATE"/>
+    <Field name="MantasMarketCenterIdentifier" type="INTEGER" column="MC_SEQ_ID" derivation="SEQUENCE_ID"/>
+	<Field name="PrimarySessionCloseTimeValue" type="STRING" column="MC_PRMRY_SESSN_CLS_TM" derivation="LOCAL_TIME"  timeSource="PrimarySessionCloseTime"/>
+    <Field name="PrimarySessionOpenTimeValue" type="STRING" column="MC_PRMRY_SESSN_OPN_TM" derivation="LOCAL_TIME"  timeSource="PrimarySessionOpenTime"/>
+	 <Field name="PrimarySessionOpenTime-UTC" type="STRING" column="MC_PRMRY_SESSN_OPN_UTC_TM" derivation="UTC_TIME" timeSource="PrimarySessionOpenTime"/>
+    <Field name="PrimarySessionCloseTime-UTC" type="STRING" column="MC_PRMRY_SESSN_CLS_UTC_TM" derivation="UTC_TIME" timeSource="PrimarySessionCloseTime"/>
+    <Field name="PrimarySessionTimeOffset" type="STRING" column="MC_SESSN_TM_OFFST_TX" derivation="UTC_OFFSET" timeSource="PrimarySessionOpenTime" />
+</DataMap>

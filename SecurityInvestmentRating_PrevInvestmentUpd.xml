@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="SecurityInvestmentRating" table="SCRTY_NVSMT_RTNG" businessKey="SecurityIdentifier,InvestmentRatingSource" loadOperation="Update" sourceTable="STG_INSTRUMENT_RATING_DETAILS">
+<Query>
+
+SELECT
+SNR.SCRTY_INTRL_ID,
+SNR.NVSMT_RTNG_SRC,
+SNR.NVSMT_RTNG as PREV_NVSMT_RTNG,
+SNR.NVSMT_RTNG_EFCTV_DT as PREV_NVSMT_RTNG_EFCTV_DT
+FROM
+SCRTY_NVSMT_RTNG SNR
+ORDER BY DATA_DUMP_DT DESC
+
+</Query>
+	<Field name="SecurityIdentifier" type="STRING" column="SCRTY_INTRL_ID" />
+	<Field name="InvestmentRatingSource" type="STRING" column="NVSMT_RTNG_SRC"/>
+    <Field name="PreviousInvestmentRating" type="STRING" column="PREV_NVSMT_RTNG"/>
+    <Field name="PreviousInvestmentRatingEffectiveDate" type="DATE" column="PREV_NVSMT_RTNG_EFCTV_DT"/>
+	</DataMap>

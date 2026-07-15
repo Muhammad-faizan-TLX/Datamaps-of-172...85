@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="RestrictionList" table="RSTRN_LIST" businessKey="RestrictionListIdentifier" loadOperation="Overwrite" sourceTable="STG_RESTRICTION_LIST">
+    <Field name="RestrictionListIdentifier" type="STRING" length="50" column="RSTRN_LIST_INTRL_ID" DIS="true" requirement="M" sourceColumn="V_RESTRICTION_LIST_ID"/>
+    <Field name="RestrictedList" type="STRING" length="2" column="RSTRN_LIST_CD" DIS="true" requirement="M" sourceColumn="V_RESTRICTED_LIST"/>
+    <Field name="BusinessDomains" type="STRING" length="65" column="BUS_DMN_LIST_TX" DIS="true" requirement="M" sourceColumn="V_BUSINESS_DOMAIN"/>
+    <Field name="Jurisdiction" type="STRING" length="4" column="JRSDCN_CD" DIS="true" requirement="M" sourceColumn="V_DATA_JURISDICTION"/>
+    <Field name="SourceSystem" type="STRING" length="3" column="SRC_SYS_CD" DIS="true" requirement="O" sourceColumn="V_DATA_ORIGIN" sourceCodeset="FSDF_SRC_SYS_CD"/>
+    <Field name="MantasRestrictionListIdentifier" type="INTEGER" column="RSTRN_LIST_SEQ_ID" derivation="SEQUENCE_ID"/>
+    <Field name="ProcessingBatch" type="STRING" column="PRCSNG_BATCH_NM" derivation="PROCESSING_BATCH"/>
+    <Field name="SubmissionDate" type="DATE" column="DATA_DUMP_DT" derivation="PROCESSING_DATE"/>
+</DataMap>

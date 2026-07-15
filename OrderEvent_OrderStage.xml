@@ -1,0 +1,181 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="OrderStage" table="ORDR_EVENT" businessKey="MantasOrderIdentifier" loadOperation="Append">
+<Query>
+<![CDATA[
+	WITH 
+	max_event_tm AS (
+	           SELECT MAX(TO_CHAR(ordr_event_dt,'YYYYMMDD')||ordr_event_tm ) max_tm
+	             FROM ordr_event 
+              ),
+    max_event_rec AS (
+			   SELECT MAX(ordr_event_dt) ordr_event_dt, 
+		              MAX(ordr_event_tm) ordr_event_tm
+			     FROM ordr_event 
+		              INNER JOIN max_event_tm ON max_event_tm.max_tm = TO_CHAR(ordr_event_dt,'YYYYMMDD')||ordr_event_tm
+     )
+SELECT ORDR_EVENT_NB,
+       ROOT_ORDR_INTRL_ID,
+       ROOT_ORDR_PLCMT_DT,
+       ORDR_EVENT_TYPE_CD,
+       ORDR_STAGE.ORDR_EVENT_DT,
+       ORDR_ORIG_ID,
+       ORIG_SYS_LOGON_ID,
+       ORDR_ORIG_ORG_ID,
+       SBMSN_CHNL_TX,
+       AUTO_CHNL_FL,
+       SOLCN_FL,
+       RCVD_BY_DESK_ID,
+       BUYER_SELLR_ACCT_ID,
+       SELLR_POSN_CD,
+       CUST_ACCT_RULE_CD,
+       ORDR_TYPE_CD,
+       ORDR_LIMIT_ISSNG_PR,
+       ORDR_LIMIT_BASE_PR,
+       ORDR_STOP_ISSNG_PR,
+       ORDR_STOP_BASE_PR,
+       ORDR_UNIT_QT,
+       ORDR_TIF_CD,
+       ORDR_EXP_DT,
+       ORDR_HDLG1_CD,
+       ORDR_HDLG2_CD,
+       ORDR_HDLG3_CD,
+       ORDR_HDLG4_CD,
+       ORDR_HDLG5_CD,
+       SP_INSTR_TX,
+       IPO_FL,
+       NEW_ISSUE_FL,
+       ISSUR_REP_FL,
+       PGRM_TRDNG_FL,
+       ARBTG_FL,
+       DEST_MC_INTRL_ID,
+       BNCHD_ORDR_FL,
+       SRC_SYS_CD,
+       CSTM_1_DT,
+       CSTM_2_DT,
+       CSTM_3_DT,
+       CSTM_1_RL,
+       CSTM_2_RL,
+       CSTM_3_RL,
+       CSTM_1_TX,
+       CSTM_2_TX,
+       CSTM_3_TX,
+       CSTM_4_TX,
+       CSTM_5_TX,
+       CSTM_6_TX,
+       CSTM_7_TX,
+       CSTM_8_TX,
+       CSTM_9_TX,
+       CSTM_10_TX,
+       AUTO_QTE_GRP_INTRL_ID,
+       PGRM_TRDNG_CD,
+       VSP_PURCH_DT,
+       ORDR_STAGE.ORDR_EVENT_TM,
+       ORDR_EVENT_TM_OFFST_TX,
+       ORDR_EVENT_UTC_DT,
+       ORDR_EVENT_UTC_TM,
+       ORDR_EXP_TM,
+       ORDR_EXP_TM_OFFST_TX,
+       ORDR_EXP_UTC_DT,
+       ORDR_EXP_UTC_TM,
+       ORDR_SEQ_ID,
+       ORDR_RMNG_UNIT_QT,
+       ROOT_ORDR_SEQ_ID,
+       ORDR_EVENT_INSD_ASK_PR,
+       ORDR_EVENT_INSD_BID_PR,
+       CASE WHEN ORDR_STAGE.ordr_event_dt < max_event_rec.ordr_event_dt THEN 'Y'
+			WHEN ORDR_STAGE.ordr_event_dt = max_event_rec.ordr_event_dt AND ORDR_STAGE.ordr_event_tm <  max_event_rec.ordr_event_tm THEN 'Y'
+								 ELSE 'N'
+	   END AS evt_out_of_seq_fl,
+       CNCLD_ORDR_UNIT_QT,
+       ORDR_TOB_FL,
+       MAX_AUTO_QTE_BID_ISSNG_PR,
+       MIN_AUTO_QTE_ASK_ISSNG_PR,
+       ORDR_EVENT_BBO_SEQ_ID,
+       TP_LVL_ORDR_SEQ_ID
+  FROM ORDR_STAGE
+	   INNER JOIN KDD_PRCSNG_BATCH_CONTROL KPBC ON KPBC.DATA_DUMP_DT = ORDR_STAGE.DATA_DUMP_DT
+	   LEFT OUTER JOIN max_event_rec ON 1 = 1
+ WHERE ORDR_STAGE.ORDR_EVENT_NB > -999
+       AND ORDR_STAGE.ORDR_SEQ_ID IS NOT NULL
+]]>
+</Query>
+    <Field name="OrderEventNumber" type="INTEGER" length="10" column="ORDR_EVENT_NB"/>
+    <Field name="RootOrderIdentifier" type="STRING" length="50" column="ROOT_ORDR_INTRL_ID"/>
+    <Field name="RootOrderPlacementDate" type="DATE" column="ROOT_ORDR_PLCMT_DT"/>
+    <Field name="OrderEventTypeCode" type="STRING" length="2" column="ORDR_EVENT_TYPE_CD"/>
+    <Field name="OrderEventDate" type="DATE" column="ORDR_EVENT_DT"/>
+    <Field name="OriginatorIdentifier" type="STRING" length="50" column="ORDR_ORIG_ID"/>
+    <Field name="OriginatorSystemLogonIdentifier" type="STRING" length="50" column="ORIG_SYS_LOGON_ID"/>
+    <Field name="OriginatingOrganizationIdentifier" type="STRING" length="50" column="ORDR_ORIG_ORG_ID"/>
+    <Field name="SubmissionChannel" type="STRING" length="25" column="SBMSN_CHNL_TX"/>
+    <Field name="AutomatedChannelIndicator" type="STRING" length="1" column="AUTO_CHNL_FL"/>
+    <Field name="SolicitedIndicator" type="STRING" length="1" column="SOLCN_FL"/>
+    <Field name="ReceivingDeskIdentifier" type="STRING" length="50" column="RCVD_BY_DESK_ID"/>
+    <Field name="BuyerSellerAccountIdentifier" type="STRING" length="50" column="BUYER_SELLR_ACCT_ID"/>
+    <Field name="SellerPositionCode" type="STRING" length="1" column="SELLR_POSN_CD"/>
+    <Field name="CustomerAccountingRule" type="STRING" length="1" column="CUST_ACCT_RULE_CD"/>
+    <Field name="OrderTypeCode" type="STRING" length="1" column="ORDR_TYPE_CD"/>
+    <Field name="LimitPriceIssuing" type="REAL" length="20" column="ORDR_LIMIT_ISSNG_PR"/>
+    <Field name="LimitPriceBase" type="REAL" length="20" column="ORDR_LIMIT_BASE_PR"/>
+    <Field name="StopPriceIssuing" type="REAL" length="20" column="ORDR_STOP_ISSNG_PR"/>
+    <Field name="StopPriceBase" type="REAL" length="20" column="ORDR_STOP_BASE_PR"/>
+    <Field name="UnitQuantity" type="REAL" length="20" column="ORDR_UNIT_QT"/>
+    <Field name="TimeInForceCode" type="STRING" length="3" column="ORDR_TIF_CD"/>
+    <Field name="ExpirationDate" type="DATE" column="ORDR_EXP_DT"/>
+    <Field name="OrderHandlingCode1" type="STRING" length="3" column="ORDR_HDLG1_CD"/>
+    <Field name="OrderHandlingCode2" type="STRING" length="3" column="ORDR_HDLG2_CD"/>
+    <Field name="OrderHandlingCode3" type="STRING" length="3" column="ORDR_HDLG3_CD"/>
+    <Field name="OrderHandlingCode4" type="STRING" length="3" column="ORDR_HDLG4_CD"/>
+    <Field name="OrderHandlingCode5" type="STRING" length="3" column="ORDR_HDLG5_CD"/>
+    <Field name="DetailedInstructions" type="STRING" length="255" column="SP_INSTR_TX"/>
+    <Field name="IPOIndicator" type="STRING" length="1" column="IPO_FL"/>
+    <Field name="NewIssueIndicator" type="STRING" length="1" column="NEW_ISSUE_FL"/>
+    <Field name="IssuerRepurchaseIndicator" type="STRING" length="1" column="ISSUR_REP_FL"/>
+    <Field name="ProgramTradingIndicator" type="STRING" length="1" column="PGRM_TRDNG_FL"/>
+    <Field name="ArbitrageIndicator" type="STRING" length="1" column="ARBTG_FL"/>
+    <Field name="DestinationMarketCenterIdentifier" type="STRING" length="50" column="DEST_MC_INTRL_ID"/>
+    <Field name="BunchedOrderIndicator" type="STRING" length="1" column="BNCHD_ORDR_FL"/>
+    <Field name="SourceSystem" type="STRING" length="3" column="SRC_SYS_CD"/>
+    <Field name="Custom1Date" type="DATE" column="CSTM_1_DT"/>
+    <Field name="Custom2Date" type="DATE" column="CSTM_2_DT"/>
+    <Field name="Custom3Date" type="DATE" column="CSTM_3_DT"/>
+    <Field name="Custom1Real" type="REAL" length="20" column="CSTM_1_RL"/>
+    <Field name="Custom2Real" type="REAL" length="20" column="CSTM_2_RL"/>
+    <Field name="Custom3Real" type="REAL" length="20" column="CSTM_3_RL"/>
+    <Field name="Custom1Text" type="STRING" length="255" column="CSTM_1_TX"/>
+    <Field name="Custom2Text" type="STRING" length="255" column="CSTM_2_TX"/>
+    <Field name="Custom3Text" type="STRING" length="255" column="CSTM_3_TX"/>
+    <Field name="Custom4Text" type="STRING" length="255" column="CSTM_4_TX"/>
+    <Field name="Custom5Text" type="STRING" length="255" column="CSTM_5_TX"/>
+    <Field name="Custom6Text" type="STRING" length="255" column="CSTM_6_TX"/>
+    <Field name="Custom7Text" type="STRING" length="255" column="CSTM_7_TX"/>
+    <Field name="Custom8Text" type="STRING" length="255" column="CSTM_8_TX"/>
+    <Field name="Custom9Text" type="STRING" length="255" column="CSTM_9_TX"/>
+    <Field name="Custom10Text" type="STRING" length="255" column="CSTM_10_TX"/>
+    <Field name="AutomatedQuoteGroupIdentifier" type="STRING" length="50" column="AUTO_QTE_GRP_INTRL_ID" />
+    <Field name="ProgramTradingCode" type="STRING" length="4" column="PGRM_TRDNG_CD" />
+    <Field name="VersusPurchaseDate" type="DATE" column="VSP_PURCH_DT" />
+    <Field name="OrderEventTimeValue" type="STRING" column="ORDR_EVENT_TM"/>
+    <Field name="OrderEventTimeOffset" type="STRING" column="ORDR_EVENT_TM_OFFST_TX"/>
+    <Field name="OrderEventUTCDate" type="DATE" column="ORDR_EVENT_UTC_DT"/>
+    <Field name="OrderEventUTCTime" type="STRING" column="ORDR_EVENT_UTC_TM"/>
+    <Field name="ExpirationTimeValue" type="STRING" column="ORDR_EXP_TM"/>
+    <Field name="ExpirationTimeOffset" type="STRING" column="ORDR_EXP_TM_OFFST_TX"/>
+    <Field name="ExpirationUTCDate" type="DATE" column="ORDR_EXP_UTC_DT"/>
+    <Field name="ExpirationUTCTime" type="STRING" column="ORDR_EXP_UTC_TM"/>
+    <Field name="MantasOrderIdentifier" type="INTEGER" column="ORDR_SEQ_ID"/>
+    <Field name="OrderRemainingUnitQuantity" type="REAL" column="ORDR_RMNG_UNIT_QT" />
+    <Field name="MantasRootOrderIdentifier" type="STRING" column="ROOT_ORDR_SEQ_ID" />
+    <Field name="InsideAskAtEventTime" type="REAL" column="ORDR_EVENT_INSD_ASK_PR" />
+    <Field name="InsideBidAtEventTime" type="REAL" column="ORDR_EVENT_INSD_BID_PR" />
+    <Field name="OutOfSequenceIndicator" type="STRING" column="EVT_OUT_OF_SEQ_FL" />
+    <Field name="CancelledOrderUnitQuantity" type="REAL" column="CNCLD_ORDR_UNIT_QT" />
+    <Field name="OrderRoutedToTopOfBookIndicator" type="STRING" column="ORDR_TOB_FL" />
+    <Field name="AutomatedQuoteHighestBidPriceIssuing" type="REAL" column="MAX_AUTO_QTE_BID_ISSNG_PR" />
+    <Field name="AutomatedQuoteLowestAskPriceIssuing" type="REAL" column="MIN_AUTO_QTE_ASK_ISSNG_PR" />
+    <Field name="MantasInsideQuoteIdentifierAtEventTime" type="INTEGER" column="ORDR_EVENT_BBO_SEQ_ID" />
+    <Field name="MantasTopLevelOrderIdentifier" type="INTEGER" column="TP_LVL_ORDR_SEQ_ID" />  
+	<Field name="SubmissionDate" type="DATE" column="DATA_DUMP_DT" derivation="PROCESSING_DATE"/>
+	<Field name="ProcessingBatch" type="STRING" column="PRCSNG_BATCH_NM" derivation="PROCESSING_BATCH"/>
+    <Field name="MantasOrderEventIdentifier" type="INTEGER" column="ORDR_EVENT_SEQ_ID" derivation="SEQUENCE_ID"/>	
+</DataMap>

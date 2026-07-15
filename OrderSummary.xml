@@ -1,0 +1,631 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="Order" table="ORDR" businessKey="OrderIdentifier,OrderPlacementDate" loadOperation="InsertOrUpdate">
+<Query>
+    <![CDATA[
+	WITH 
+	max_event_tm AS (
+	           SELECT MAX(TO_CHAR(ordr_plcmt_dt,'YYYYMMDD')||ordr_plcmt_tm ) max_tm
+	             FROM ordr 
+              ),
+    max_event_rec AS (
+			   SELECT MAX(ordr_plcmt_dt) ordr_event_dt, 
+		              MAX(ordr_plcmt_tm) ordr_event_tm
+			     FROM ordr 
+		              INNER JOIN max_event_tm ON max_event_tm.max_tm = TO_CHAR(ordr_plcmt_dt,'YYYYMMDD')||ordr_plcmt_tm
+     ),
+	NW_CR_Events AS (
+                        SELECT ordrstg.ordr_intrl_id,
+                               ordrstg.ordr_plcmt_dt AS ordr_plcmt_dt,
+							   ordrstg.ordr_event_tm AS ordr_plcmt_tm,
+							   ordrstg.ordr_event_tm_offst_tx AS ordr_plcmt_tm_offst_tx,
+							   ordrstg.ordr_event_utc_dt AS ordr_plcmt_utc_dt,
+							   ordrstg.ordr_event_utc_tm AS ordr_plcmt_utc_tm,
+                               ordrstg.ordr_allcn_rlshp_cd AS ordr_allcn_rlshp_cd,
+                               ordrstg.firm_id AS firm_mc_intrl_id,
+                               ordrstg.ordr_orig_id AS orig_id,
+                               ordrstg.orig_sys_logon_id AS orig_sys_logon_id,
+                               ordrstg.ordr_orig_org_id AS orig_org_id,
+                               ordrstg.ordr_mgmt_dt AS ordr_mgmt_dt,
+                               ordrstg.src_mkt_prtcpnt_intrl_id AS src_mkt_prtcpnt_intrl_id,
+                               ordrstg.ordr_rcvd_dt AS ordr_rcvd_dt,
+                               ordrstg.buyer_sellr_intrl_id AS buyer_sellr_intrl_id,
+                               ordrstg.buy_sell_type_cd AS buyer_sellr_acct_type_cd,
+                               ordrstg.buyer_sellr_org_id AS buyer_sellr_org_id,
+                               ordrstg.buy_sell_cd AS ordr_buy_sell_cd,
+                               ordrstg.cust_open_clos_posn_cd AS cust_open_clos_posn_cd,
+                               ordrstg.scrty_intrl_id AS scrty_intrl_id,
+                               ordrstg.deal_intrl_id AS deal_intrl_id,
+                               ordrstg.held_fl AS ordr_held_fl,
+                               ordrstg.dsply_fl AS ordr_limit_dply_fl,
+                               ordrstg.ordr_dnr_dni_cd AS ordr_dnr_dni_cd,
+                               ordrstg.trd_along_cnsnt_cd AS trd_along_cnsnt_cd,
+                               ordrstg.trd_along_ratio_cd AS trd_along_ratio_cd,
+                               ordrstg.bus_dmn_list_tx AS bus_dmn_list_tx,
+                               ordrstg.jrsdcn_cd AS jrsdcn_cd,
+                               ordrstg.ordr_mgmt_tm AS ordr_mgmt_tm,
+                               ordrstg.ordr_mgmt_tm_offst_tx AS ordr_mgmt_tm_offst_tx,
+                               ordrstg.ordr_mgmt_utc_dt AS ordr_mgmt_utc_dt,
+                               ordrstg.ordr_mgmt_utc_tm AS ordr_mgmt_utc_tm,
+                               ordrstg.ordr_rcvd_tm AS ordr_rcvd_tm,
+                               ordrstg.ordr_rcvd_tm_offst_tx AS ordr_rcvd_tm_offst_tx,
+                               ordrstg.ordr_rcvd_utc_dt AS ordr_rcvd_utc_dt,
+                               ordrstg.ordr_rcvd_utc_tm AS ordr_rcvd_utc_tm,
+                               ordrstg.deal_seq_id AS deal_seq_id,
+                               ordrstg.SRC_SYS_CD AS orig_src_sys_cd,
+                               ordrstg.ordr_all_or_none_fl AS ordr_all_or_none_fl,
+                               ordrstg.allct_ordr_intrl_id AS allct_ordr_intrl_id,
+                               ordrstg.allct_ordr_plcmt_dt AS allct_ordr_plcmt_dt,
+                               ordrstg.orign_ordr_cd AS orign_ordr_cd,
+                               ordrstg.ordr_unit_qt AS ordr_orig_unit_qt,
+                               ordrstg.src_sys_cd AS last_src_sys_cd
+                          FROM ordr_stage ordrstg
+                         WHERE ordrstg.ordr_event_type_cd in ('NW')  and
+                               ordrstg.ordr_rmng_unit_qt IS NOT NULL and
+							   ordrstg.ordr_event_nb > -999
+                       ),								 
+	     LastEvents AS (
+                        SELECT ordrstg.ordr_intrl_id,
+                               ordrstg.ordr_plcmt_dt,
+                               FIRST_VALUE(ordrstg.sbmsn_chnl_tx) IGNORE NULLS OVER
+                               (PARTITION BY ordrstg.ordr_intrl_id, ordrstg.ordr_plcmt_dt
+                               ORDER BY ordrstg.ordr_event_dt desc, ordrstg.ordr_event_tm desc RANGE BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING) AS last_sbmsn_chnl_tx,
+							                 FIRST_VALUE(ordrstg.auto_chnl_fl) IGNORE NULLS OVER
+                               (PARTITION BY ordrstg.ordr_intrl_id, ordrstg.ordr_plcmt_dt
+                               ORDER BY ordrstg.ordr_event_dt desc, ordrstg.ordr_event_tm desc RANGE BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING) AS last_auto_chnl_fl,
+							                 FIRST_VALUE(ordrstg.solcn_fl) IGNORE NULLS OVER
+                               (PARTITION BY ordrstg.ordr_intrl_id, ordrstg.ordr_plcmt_dt
+                               ORDER BY ordrstg.ordr_event_dt desc, ordrstg.ordr_event_tm desc RANGE BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING) AS last_solcn_fl,
+							                 FIRST_VALUE(ordrstg.rcvd_by_desk_id) IGNORE NULLS OVER
+                               (PARTITION BY ordrstg.ordr_intrl_id, ordrstg.ordr_plcmt_dt
+                               ORDER BY ordrstg.ordr_event_dt desc, ordrstg.ordr_event_tm desc RANGE BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING) AS last_rcvd_by_desk_id,
+							                 FIRST_VALUE(ordrstg.buyer_sellr_acct_id) IGNORE NULLS OVER
+                               (PARTITION BY ordrstg.ordr_intrl_id, ordrstg.ordr_plcmt_dt
+                               ORDER BY ordrstg.ordr_event_dt desc, ordrstg.ordr_event_tm desc RANGE BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING) AS last_buyer_sellr_acct_id,
+							                 FIRST_VALUE(ordrstg.sellr_posn_cd) IGNORE NULLS OVER
+                               (PARTITION BY ordrstg.ordr_intrl_id, ordrstg.ordr_plcmt_dt
+                               ORDER BY ordrstg.ordr_event_dt desc, ordrstg.ordr_event_tm desc RANGE BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING) AS last_sellr_posn_cd,
+							                 FIRST_VALUE(ordrstg.cust_acct_rule_cd) IGNORE NULLS OVER
+                               (PARTITION BY ordrstg.ordr_intrl_id, ordrstg.ordr_plcmt_dt
+                               ORDER BY ordrstg.ordr_event_dt desc, ordrstg.ordr_event_tm desc RANGE BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING) AS last_cust_acct_rule_cd,
+							                 FIRST_VALUE(ordrstg.ordr_type_cd) IGNORE NULLS OVER
+                               (PARTITION BY ordrstg.ordr_intrl_id, ordrstg.ordr_plcmt_dt
+                               ORDER BY ordrstg.ordr_event_dt desc, ordrstg.ordr_event_tm desc RANGE BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING) AS last_ordr_type_cd,
+							                 FIRST_VALUE(ordrstg.ordr_limit_issng_pr) IGNORE NULLS OVER
+                               (PARTITION BY ordrstg.ordr_intrl_id, ordrstg.ordr_plcmt_dt
+                               ORDER BY ordrstg.ordr_event_dt desc, ordrstg.ordr_event_tm desc RANGE BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING) AS last_ordr_limit_issng_pr,
+							                 FIRST_VALUE(ordrstg.ordr_limit_base_pr) IGNORE NULLS OVER
+                               (PARTITION BY ordrstg.ordr_intrl_id, ordrstg.ordr_plcmt_dt
+                               ORDER BY ordrstg.ordr_event_dt desc, ordrstg.ordr_event_tm desc RANGE BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING) AS last_ordr_limit_base_pr,
+							                 FIRST_VALUE(ordrstg.ordr_stop_issng_pr) IGNORE NULLS OVER
+                               (PARTITION BY ordrstg.ordr_intrl_id, ordrstg.ordr_plcmt_dt
+                               ORDER BY ordrstg.ordr_event_dt desc, ordrstg.ordr_event_tm desc RANGE BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING) AS last_ordr_stop_issng_pr,
+							                 FIRST_VALUE(ordrstg.ordr_stop_base_pr) IGNORE NULLS OVER
+                               (PARTITION BY ordrstg.ordr_intrl_id, ordrstg.ordr_plcmt_dt
+                               ORDER BY ordrstg.ordr_event_dt desc, ordrstg.ordr_event_tm desc RANGE BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING) AS last_ordr_stop_base_pr,
+							                 FIRST_VALUE(ordrstg.ordr_unit_qt) IGNORE NULLS OVER
+                               (PARTITION BY ordrstg.ordr_intrl_id, ordrstg.ordr_plcmt_dt
+                               ORDER BY ordrstg.ordr_event_dt desc, ordrstg.ordr_event_tm desc RANGE BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING) AS last_ordr_unit_qt,
+							                 FIRST_VALUE(ordrstg.ordr_tif_cd) IGNORE NULLS OVER
+                               (PARTITION BY ordrstg.ordr_intrl_id, ordrstg.ordr_plcmt_dt
+                               ORDER BY ordrstg.ordr_event_dt desc, ordrstg.ordr_event_tm desc RANGE BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING) AS last_ordr_tif_cd,
+							                 FIRST_VALUE(ordrstg.ordr_exp_dt) IGNORE NULLS OVER
+                               (PARTITION BY ordrstg.ordr_intrl_id, ordrstg.ordr_plcmt_dt
+                               ORDER BY ordrstg.ordr_event_dt desc, ordrstg.ordr_event_tm desc RANGE BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING) AS last_ordr_exp_dt,
+							                 FIRST_VALUE(ordrstg.ordr_hdlg1_cd) IGNORE NULLS OVER
+                               (PARTITION BY ordrstg.ordr_intrl_id, ordrstg.ordr_plcmt_dt
+                               ORDER BY ordrstg.ordr_event_dt desc, ordrstg.ordr_event_tm desc RANGE BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING) AS last_ordr_hdlg1_cd,
+							                 FIRST_VALUE(ordrstg.ordr_hdlg2_cd) IGNORE NULLS OVER
+                               (PARTITION BY ordrstg.ordr_intrl_id, ordrstg.ordr_plcmt_dt
+                               ORDER BY ordrstg.ordr_event_dt desc, ordrstg.ordr_event_tm desc RANGE BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING) AS last_ordr_hdlg2_cd,
+							                 FIRST_VALUE(ordrstg.ordr_hdlg3_cd) IGNORE NULLS OVER
+                               (PARTITION BY ordrstg.ordr_intrl_id, ordrstg.ordr_plcmt_dt
+                               ORDER BY ordrstg.ordr_event_dt desc, ordrstg.ordr_event_tm desc RANGE BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING) AS last_ordr_hdlg3_cd,
+							                 FIRST_VALUE(ordrstg.ordr_hdlg4_cd) IGNORE NULLS OVER
+                               (PARTITION BY ordrstg.ordr_intrl_id, ordrstg.ordr_plcmt_dt
+                               ORDER BY ordrstg.ordr_event_dt desc, ordrstg.ordr_event_tm desc RANGE BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING) AS last_ordr_hdlg4_cd,
+							                 FIRST_VALUE(ordrstg.ordr_hdlg5_cd) IGNORE NULLS OVER
+                               (PARTITION BY ordrstg.ordr_intrl_id, ordrstg.ordr_plcmt_dt
+                               ORDER BY ordrstg.ordr_event_dt desc, ordrstg.ordr_event_tm desc RANGE BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING) AS last_ordr_hdlg5_cd,
+							                 FIRST_VALUE(ordrstg.sp_instr_tx) IGNORE NULLS OVER
+                               (PARTITION BY ordrstg.ordr_intrl_id, ordrstg.ordr_plcmt_dt
+                               ORDER BY ordrstg.ordr_event_dt desc, ordrstg.ordr_event_tm desc RANGE BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING) AS last_sp_instr_tx,
+							                 FIRST_VALUE(ordrstg.ipo_fl) IGNORE NULLS OVER
+                               (PARTITION BY ordrstg.ordr_intrl_id, ordrstg.ordr_plcmt_dt
+                               ORDER BY ordrstg.ordr_event_dt desc, ordrstg.ordr_event_tm desc RANGE BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING) AS last_ipo_fl,
+							                 FIRST_VALUE(ordrstg.new_issue_fl) IGNORE NULLS OVER
+                               (PARTITION BY ordrstg.ordr_intrl_id, ordrstg.ordr_plcmt_dt
+                               ORDER BY ordrstg.ordr_event_dt desc, ordrstg.ordr_event_tm desc RANGE BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING) AS last_new_issue_fl,
+							                 FIRST_VALUE(ordrstg.issur_rep_fl) IGNORE NULLS OVER
+                               (PARTITION BY ordrstg.ordr_intrl_id, ordrstg.ordr_plcmt_dt
+                               ORDER BY ordrstg.ordr_event_dt desc, ordrstg.ordr_event_tm desc RANGE BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING) AS last_issur_rep_fl,
+							                 FIRST_VALUE(ordrstg.pgrm_trdng_fl) IGNORE NULLS OVER
+                               (PARTITION BY ordrstg.ordr_intrl_id, ordrstg.ordr_plcmt_dt
+                               ORDER BY ordrstg.ordr_event_dt desc, ordrstg.ordr_event_tm desc RANGE BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING) AS last_pgrm_trdng_fl,
+							                 FIRST_VALUE(ordrstg.arbtg_fl) IGNORE NULLS OVER
+                               (PARTITION BY ordrstg.ordr_intrl_id, ordrstg.ordr_plcmt_dt
+                               ORDER BY ordrstg.ordr_event_dt desc, ordrstg.ordr_event_tm desc RANGE BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING) AS last_arbtg_fl,
+							                 FIRST_VALUE(ordrstg.cstm_1_dt) IGNORE NULLS OVER
+                               (PARTITION BY ordrstg.ordr_intrl_id, ordrstg.ordr_plcmt_dt
+                               ORDER BY ordrstg.ordr_event_dt desc, ordrstg.ordr_event_tm desc RANGE BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING) AS last_cstm_1_dt,
+							                 FIRST_VALUE(ordrstg.cstm_2_dt) IGNORE NULLS OVER
+                               (PARTITION BY ordrstg.ordr_intrl_id, ordrstg.ordr_plcmt_dt
+                               ORDER BY ordrstg.ordr_event_dt desc, ordrstg.ordr_event_tm desc RANGE BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING) AS last_cstm_2_dt,
+							                 FIRST_VALUE(ordrstg.cstm_3_dt) IGNORE NULLS OVER
+                               (PARTITION BY ordrstg.ordr_intrl_id, ordrstg.ordr_plcmt_dt
+                               ORDER BY ordrstg.ordr_event_dt desc, ordrstg.ordr_event_tm desc RANGE BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING) AS last_cstm_3_dt,
+							                 FIRST_VALUE(ordrstg.cstm_1_rl) IGNORE NULLS OVER
+                               (PARTITION BY ordrstg.ordr_intrl_id, ordrstg.ordr_plcmt_dt
+                               ORDER BY ordrstg.ordr_event_dt desc, ordrstg.ordr_event_tm desc RANGE BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING) AS last_cstm_1_rl,
+							                 FIRST_VALUE(ordrstg.cstm_2_rl) IGNORE NULLS OVER
+                               (PARTITION BY ordrstg.ordr_intrl_id, ordrstg.ordr_plcmt_dt
+                               ORDER BY ordrstg.ordr_event_dt desc, ordrstg.ordr_event_tm desc RANGE BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING) AS last_cstm_2_rl,
+							                 FIRST_VALUE(ordrstg.cstm_3_rl) IGNORE NULLS OVER
+                               (PARTITION BY ordrstg.ordr_intrl_id, ordrstg.ordr_plcmt_dt
+                               ORDER BY ordrstg.ordr_event_dt desc, ordrstg.ordr_event_tm desc RANGE BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING) AS last_cstm_3_rl,
+							                 FIRST_VALUE(ordrstg.cstm_1_tx) IGNORE NULLS OVER
+                               (PARTITION BY ordrstg.ordr_intrl_id, ordrstg.ordr_plcmt_dt
+                               ORDER BY ordrstg.ordr_event_dt desc, ordrstg.ordr_event_tm desc RANGE BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING) AS last_cstm_1_tx,
+							                 FIRST_VALUE(ordrstg.cstm_2_tx) IGNORE NULLS OVER
+                               (PARTITION BY ordrstg.ordr_intrl_id, ordrstg.ordr_plcmt_dt
+                               ORDER BY ordrstg.ordr_event_dt desc, ordrstg.ordr_event_tm desc RANGE BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING) AS last_cstm_2_tx,
+							                 FIRST_VALUE(ordrstg.cstm_3_tx) IGNORE NULLS OVER
+                               (PARTITION BY ordrstg.ordr_intrl_id, ordrstg.ordr_plcmt_dt
+                               ORDER BY ordrstg.ordr_event_dt desc, ordrstg.ordr_event_tm desc RANGE BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING) AS last_cstm_3_tx,
+							                 FIRST_VALUE(ordrstg.cstm_4_tx) IGNORE NULLS OVER
+                               (PARTITION BY ordrstg.ordr_intrl_id, ordrstg.ordr_plcmt_dt
+                               ORDER BY ordrstg.ordr_event_dt desc, ordrstg.ordr_event_tm desc RANGE BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING) AS last_cstm_4_tx,
+							                 FIRST_VALUE(ordrstg.cstm_5_tx) IGNORE NULLS OVER
+                               (PARTITION BY ordrstg.ordr_intrl_id, ordrstg.ordr_plcmt_dt
+                               ORDER BY ordrstg.ordr_event_dt desc, ordrstg.ordr_event_tm desc RANGE BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING) AS last_cstm_5_tx,
+							                 FIRST_VALUE(ordrstg.cstm_6_tx) IGNORE NULLS OVER
+                               (PARTITION BY ordrstg.ordr_intrl_id, ordrstg.ordr_plcmt_dt
+                               ORDER BY ordrstg.ordr_event_dt desc, ordrstg.ordr_event_tm desc RANGE BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING) AS last_cstm_6_tx,
+							                 FIRST_VALUE(ordrstg.cstm_7_tx) IGNORE NULLS OVER
+                               (PARTITION BY ordrstg.ordr_intrl_id, ordrstg.ordr_plcmt_dt
+                               ORDER BY ordrstg.ordr_event_dt desc, ordrstg.ordr_event_tm desc RANGE BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING) AS last_cstm_7_tx,
+							                 FIRST_VALUE(ordrstg.cstm_8_tx) IGNORE NULLS OVER
+                               (PARTITION BY ordrstg.ordr_intrl_id, ordrstg.ordr_plcmt_dt
+                               ORDER BY ordrstg.ordr_event_dt desc, ordrstg.ordr_event_tm desc RANGE BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING) AS last_cstm_8_tx,
+							                 FIRST_VALUE(ordrstg.cstm_9_tx) IGNORE NULLS OVER
+                               (PARTITION BY ordrstg.ordr_intrl_id, ordrstg.ordr_plcmt_dt
+                               ORDER BY ordrstg.ordr_event_dt desc, ordrstg.ordr_event_tm desc RANGE BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING) AS last_cstm_9_tx,
+							                 FIRST_VALUE(ordrstg.cstm_10_tx) IGNORE NULLS OVER
+                               (PARTITION BY ordrstg.ordr_intrl_id, ordrstg.ordr_plcmt_dt
+                               ORDER BY ordrstg.ordr_event_dt desc, ordrstg.ordr_event_tm desc RANGE BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING) AS last_cstm_10_tx,
+							                 FIRST_VALUE(ordrstg.ordr_exp_tm) IGNORE NULLS OVER
+                               (PARTITION BY ordrstg.ordr_intrl_id, ordrstg.ordr_plcmt_dt
+                               ORDER BY ordrstg.ordr_event_dt desc, ordrstg.ordr_event_tm desc RANGE BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING) AS last_ordr_exp_tm,
+							                 FIRST_VALUE(ordrstg.ordr_exp_tm_offst_tx) IGNORE NULLS OVER
+                               (PARTITION BY ordrstg.ordr_intrl_id, ordrstg.ordr_plcmt_dt
+                               ORDER BY ordrstg.ordr_event_dt desc, ordrstg.ordr_event_tm desc RANGE BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING) AS last_ordr_exp_tm_offst_tx,
+							                 FIRST_VALUE(ordrstg.ordr_exp_utc_dt) IGNORE NULLS OVER
+                               (PARTITION BY ordrstg.ordr_intrl_id, ordrstg.ordr_plcmt_dt
+                               ORDER BY ordrstg.ordr_event_dt desc, ordrstg.ordr_event_tm desc RANGE BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING) AS last_ordr_exp_utc_dt,
+							                 FIRST_VALUE(ordrstg.ordr_exp_utc_tm) IGNORE NULLS OVER
+                               (PARTITION BY ordrstg.ordr_intrl_id, ordrstg.ordr_plcmt_dt
+                               ORDER BY ordrstg.ordr_event_dt desc, ordrstg.ordr_event_tm desc RANGE BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING) AS last_ordr_exp_utc_tm,
+							                 FIRST_VALUE(ordrstg.pgrm_trdng_cd) IGNORE NULLS OVER
+                               (PARTITION BY ordrstg.ordr_intrl_id, ordrstg.ordr_plcmt_dt
+                               ORDER BY ordrstg.ordr_event_dt desc, ordrstg.ordr_event_tm desc RANGE BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING) AS last_pgrm_trdng_cd,
+							                 FIRST_VALUE(ordrstg.vsp_purch_dt) IGNORE NULLS OVER
+                               (PARTITION BY ordrstg.ordr_intrl_id, ordrstg.ordr_plcmt_dt
+                               ORDER BY ordrstg.ordr_event_dt desc, ordrstg.ordr_event_tm desc RANGE BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING) AS last_vsp_purch_dt,
+							                 FIRST_VALUE(ordrstg.ordr_event_tm_offst_tx) IGNORE NULLS OVER
+                               (PARTITION BY ordrstg.ordr_intrl_id, ordrstg.ordr_plcmt_dt
+                               ORDER BY ordrstg.ordr_event_dt desc, ordrstg.ordr_event_tm desc RANGE BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING) AS last_updt_tm_offst_tx,
+							                 FIRST_VALUE(ordrstg.prcsng_batch_nm) IGNORE NULLS OVER
+                               (PARTITION BY ordrstg.ordr_intrl_id, ordrstg.ordr_plcmt_dt
+                               ORDER BY ordrstg.ordr_event_dt desc, ordrstg.ordr_event_tm desc RANGE BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING) AS last_prcsng_batch_nm,
+							                 FIRST_VALUE(ordrstg.ordr_event_tm) IGNORE NULLS OVER
+                               (PARTITION BY ordrstg.ordr_intrl_id, ordrstg.ordr_plcmt_dt
+                               ORDER BY ordrstg.ordr_event_dt desc, ordrstg.ordr_event_tm desc RANGE BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING) AS last_updt_tm,
+							                 FIRST_VALUE(ordrstg.ordr_event_dt) IGNORE NULLS OVER
+                               (PARTITION BY ordrstg.ordr_intrl_id, ordrstg.ordr_plcmt_dt
+                               ORDER BY ordrstg.ordr_event_dt desc, ordrstg.ordr_event_tm desc RANGE BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING) AS last_updt_dt,
+							                 FIRST_VALUE(ordrstg.data_dump_dt) IGNORE NULLS OVER
+                               (PARTITION BY ordrstg.ordr_intrl_id, ordrstg.ordr_plcmt_dt
+                               ORDER BY ordrstg.ordr_event_dt desc, ordrstg.ordr_event_tm desc RANGE BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING) AS last_data_dump_dt,
+							                 FIRST_VALUE(ordrstg.ordr_event_utc_tm) IGNORE NULLS OVER
+                               (PARTITION BY ordrstg.ordr_intrl_id, ordrstg.ordr_plcmt_dt
+                               ORDER BY ordrstg.ordr_event_dt desc, ordrstg.ordr_event_tm desc RANGE BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING) AS last_updt_utc_tm,
+							                 FIRST_VALUE(ordrstg.ordr_event_utc_dt) IGNORE NULLS OVER
+                               (PARTITION BY ordrstg.ordr_intrl_id, ordrstg.ordr_plcmt_dt
+                               ORDER BY ordrstg.ordr_event_dt desc, ordrstg.ordr_event_tm desc RANGE BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING) AS last_updt_utc_dt,
+							                 FIRST_VALUE(ordrstg.ordr_event_tm) IGNORE NULLS OVER
+                               (PARTITION BY ordrstg.ordr_intrl_id, ordrstg.ordr_plcmt_dt
+                               ORDER BY ordrstg.ordr_event_dt desc, ordrstg.ordr_event_tm desc RANGE BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING) AS ordr_plcmt_tm,
+							                 FIRST_VALUE(ordrstg.ordr_event_tm_offst_tx) IGNORE NULLS OVER
+                               (PARTITION BY ordrstg.ordr_intrl_id, ordrstg.ordr_plcmt_dt
+                               ORDER BY ordrstg.ordr_event_dt desc, ordrstg.ordr_event_tm desc RANGE BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING) AS ordr_plcmt_tm_offst_tx,
+							                 FIRST_VALUE(ordrstg.ordr_event_utc_tm) IGNORE NULLS OVER
+                               (PARTITION BY ordrstg.ordr_intrl_id, ordrstg.ordr_plcmt_dt
+                               ORDER BY ordrstg.ordr_event_dt desc, ordrstg.ordr_event_tm desc RANGE BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING) AS ordr_plcmt_utc_tm,
+							                 FIRST_VALUE(ordrstg.ordr_event_utc_dt) IGNORE NULLS OVER
+                               (PARTITION BY ordrstg.ordr_intrl_id, ordrstg.ordr_plcmt_dt
+                               ORDER BY ordrstg.ordr_event_dt desc, ordrstg.ordr_event_tm desc RANGE BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING) AS ordr_plcmt_utc_dt,
+							                 FIRST_VALUE(ordrstg.ordr_rmng_unit_qt) IGNORE NULLS OVER
+                               (PARTITION BY ordrstg.ordr_intrl_id, ordrstg.ordr_plcmt_dt
+                               ORDER BY ordrstg.ordr_event_dt desc, ordrstg.ordr_event_tm desc RANGE BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING) AS last_ordr_rmng_unit_qt,
+							                 FIRST_VALUE(ordrstg.rplcng_ordr_intrl_id) IGNORE NULLS OVER
+                               (PARTITION BY ordrstg.ordr_intrl_id, ordrstg.ordr_plcmt_dt
+                               ORDER BY ordrstg.ordr_event_dt desc, ordrstg.ordr_event_tm desc RANGE BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING ) AS rplcng_ordr_intrl_id,
+							                 FIRST_VALUE(CASE WHEN ordrstg.evt_out_of_seq_fl = 'Y' THEN ordrstg.evt_out_of_seq_fl
+												                        ELSE NULL
+										                       END) IGNORE NULLS OVER
+                               (PARTITION BY ordrstg.ordr_intrl_id, ordrstg.ordr_plcmt_dt
+                               ORDER BY ordrstg.ordr_event_dt desc, ordrstg.ordr_event_tm desc RANGE BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING) AS evt_out_of_seq_fl,
+							                 FIRST_VALUE(CASE WHEN ordrstg.ordr_hdlg1_cd in ('ISO','BAP','BRD','BOP','SOE','SHE')  THEN 'Y'
+												                        WHEN ordrstg.ordr_hdlg2_cd in ('ISO','BAP','BRD','BOP','SOE','SHE')  THEN 'Y'
+												                        WHEN ordrstg.ordr_hdlg3_cd in ('ISO','BAP','BRD','BOP','SOE','SHE')  THEN 'Y'
+												                        WHEN ordrstg.ordr_hdlg4_cd in ('ISO','BAP','BRD','BOP','SOE','SHE')  THEN 'Y'
+												                        WHEN ordrstg.ordr_hdlg5_cd in ('ISO','BAP','BRD','BOP','SOE','SHE')  THEN 'Y'
+												                        ELSE NULL
+										                       END) IGNORE NULLS OVER
+                               (PARTITION BY ordrstg.ordr_intrl_id, ordrstg.ordr_plcmt_dt
+                               ORDER BY ordrstg.ordr_event_dt desc, ordrstg.ordr_event_tm desc RANGE BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING) AS reg_nms_excp_fl,
+							                 FIRST_VALUE(CASE WHEN ordrstg.ordr_hdlg1_cd = 'SV' THEN 'SV'
+												                        WHEN ordrstg.ordr_hdlg2_cd = 'SV'  THEN 'SV'
+												                        WHEN ordrstg.ordr_hdlg3_cd = 'SV'  THEN 'SV'
+												                        WHEN ordrstg.ordr_hdlg4_cd = 'SV'  THEN 'SV'
+												                        WHEN ordrstg.ordr_hdlg5_cd = 'SV'  THEN 'SV'
+												                        WHEN ordrstg.ordr_hdlg1_cd = 'MV'  THEN 'MV'
+												                        WHEN ordrstg.ordr_hdlg2_cd = 'MV'  THEN 'MV'
+												                        WHEN ordrstg.ordr_hdlg3_cd = 'MV'  THEN 'MV'
+												                        WHEN ordrstg.ordr_hdlg4_cd = 'MV'  THEN 'MV'
+												                        WHEN ordrstg.ordr_hdlg5_cd = 'MV'  THEN 'MV'
+												                        ELSE NULL
+										                        END) IGNORE NULLS OVER
+                               (PARTITION BY ordrstg.ordr_intrl_id, ordrstg.ordr_plcmt_dt
+                               ORDER BY ordrstg.ordr_event_dt desc, ordrstg.ordr_event_tm desc RANGE BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING) AS ordr_base_exctn_plcy_cd,
+                               FIRST_VALUE(ordrstg.ordr_event_type_cd) IGNORE NULLS OVER
+                               (PARTITION BY ordrstg.ordr_intrl_id, ordrstg.ordr_plcmt_dt
+                               ORDER BY ordrstg.ordr_event_dt desc, ordrstg.ordr_event_tm desc RANGE BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING) AS last_event_type_cd,
+                               FIRST_VALUE(ordrstg.root_ordr_intrl_id) IGNORE NULLS OVER
+                               (PARTITION BY ordrstg.ordr_intrl_id, ordrstg.ordr_plcmt_dt
+                               ORDER BY ordrstg.ordr_event_dt desc, ordrstg.ordr_event_tm desc RANGE BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING) AS last_root_ordr_intrl_id,
+							                 FIRST_VALUE(ordrstg.root_ordr_plcmt_dt) IGNORE NULLS OVER
+                               (PARTITION BY ordrstg.ordr_intrl_id, ordrstg.ordr_plcmt_dt
+                               ORDER BY ordrstg.ordr_event_dt desc, ordrstg.ordr_event_tm desc RANGE BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING) AS last_root_ordr_plcmt_dt
+                          FROM ordr_stage ordrstg
+                         WHERE (ordrstg.ordr_rmng_unit_qt IS NOT NULL  OR ordrstg.ordr_event_type_cd = 'TM')
+							   and ordrstg.ordr_event_type_cd != 'CL'
+							   and ordrstg.ordr_event_nb > -999
+                      ),								 
+	     CancelEvents AS (
+                        SELECT ordrstg.ordr_intrl_id,
+                               ordrstg.ordr_plcmt_dt,
+							   ordrstg.ordr_event_tm_offst_tx  AS cncld_ordr_tm_offst_tx,
+							   ordrstg.cncl_reasn_cd AS cncld_ordr_rsn_tx,
+							   ordrstg.cncl_party_role_cd AS cncld_ordr_by_cd,
+							   ordrstg.ordr_event_tm AS cncld_ordr_tm,
+							   ordrstg.ordr_event_dt AS cncld_ordr_dt,
+							   ordrstg.ordr_event_utc_dt AS cncld_ordr_utc_dt,
+							   ordrstg.ordr_event_utc_tm AS cncld_ordr_utc_tm,
+							   ordrstg.cncld_ordr_unit_qt AS cncld_ordr_unit_qt
+                          FROM ordr_stage ordrstg
+                         WHERE ordrstg.ordr_event_type_cd = 'CL'
+						       and ordrstg.ordr_event_nb > -999
+                      ),
+		 RouteEvents AS (
+                          SELECT ordrstg.ordr_intrl_id,
+                               ordrstg.ordr_plcmt_dt,
+							   FIRST_VALUE(ordrstg.ordr_event_utc_dt) IGNORE NULLS OVER
+                               (PARTITION BY ordrstg.ordr_intrl_id, ordrstg.ordr_plcmt_dt
+                               ORDER BY ordrstg.ordr_event_dt , ordrstg.ordr_event_tm  RANGE BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING) AS first_ordr_routd_utc_dt,
+							   FIRST_VALUE(ordrstg.ordr_event_utc_tm) IGNORE NULLS OVER
+                               (PARTITION BY ordrstg.ordr_intrl_id, ordrstg.ordr_plcmt_dt
+                               ORDER BY ordrstg.ordr_event_dt , ordrstg.ordr_event_tm  RANGE BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING) AS first_ordr_routd_utc_tm,
+							   FIRST_VALUE(ordrstg.ordr_event_tm_offst_tx) IGNORE NULLS OVER
+                               (PARTITION BY ordrstg.ordr_intrl_id, ordrstg.ordr_plcmt_dt
+                               ORDER BY ordrstg.ordr_event_dt , ordrstg.ordr_event_tm  RANGE BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING) AS first_ordr_routd_tm_offst_tx,
+							   FIRST_VALUE(ordrstg.ordr_event_tm) IGNORE NULLS OVER
+                               (PARTITION BY ordrstg.ordr_intrl_id, ordrstg.ordr_plcmt_dt
+                               ORDER BY ordrstg.ordr_event_dt , ordrstg.ordr_event_tm  RANGE BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING) AS first_ordr_routd_tm,
+							   FIRST_VALUE(ordrstg.ordr_event_dt) IGNORE NULLS OVER
+                               (PARTITION BY ordrstg.ordr_intrl_id, ordrstg.ordr_plcmt_dt
+                               ORDER BY ordrstg.ordr_event_dt , ordrstg.ordr_event_tm  RANGE BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING) AS first_ordr_routd_dt,
+							   FIRST_VALUE(ordrstg.ordr_event_utc_dt) IGNORE NULLS OVER
+                               (PARTITION BY ordrstg.ordr_intrl_id, ordrstg.ordr_plcmt_dt
+                               ORDER BY ordrstg.ordr_event_dt desc, ordrstg.ordr_event_tm desc RANGE BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING) AS last_ordr_routd_utc_dt,
+							   FIRST_VALUE(ordrstg.ordr_event_utc_tm) IGNORE NULLS OVER
+                               (PARTITION BY ordrstg.ordr_intrl_id, ordrstg.ordr_plcmt_dt
+                               ORDER BY ordrstg.ordr_event_dt desc, ordrstg.ordr_event_tm desc RANGE BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING) AS last_ordr_routd_utc_tm,
+							   FIRST_VALUE(ordrstg.ordr_event_insd_bid_pr) IGNORE NULLS OVER
+                               (PARTITION BY ordrstg.ordr_intrl_id, ordrstg.ordr_plcmt_dt
+                               ORDER BY ordrstg.ordr_event_dt desc, ordrstg.ordr_event_tm desc RANGE BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING) AS last_routd_insd_bid_pr,
+							   FIRST_VALUE(ordrstg.ordr_event_insd_ask_pr) IGNORE NULLS OVER
+                               (PARTITION BY ordrstg.ordr_intrl_id, ordrstg.ordr_plcmt_dt
+                               ORDER BY ordrstg.ordr_event_dt desc, ordrstg.ordr_event_tm desc RANGE BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING) AS last_routd_insd_ask_pr,
+							   FIRST_VALUE(ordrstg.ordr_event_dt) IGNORE NULLS OVER
+                               (PARTITION BY ordrstg.ordr_intrl_id, ordrstg.ordr_plcmt_dt
+                               ORDER BY ordrstg.ordr_event_dt desc, ordrstg.ordr_event_tm desc RANGE BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING) AS last_ordr_routd_dt,
+							   FIRST_VALUE(ordrstg.ordr_event_tm) IGNORE NULLS OVER
+                               (PARTITION BY ordrstg.ordr_intrl_id, ordrstg.ordr_plcmt_dt
+                               ORDER BY ordrstg.ordr_event_dt desc, ordrstg.ordr_event_tm desc RANGE BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING) AS last_ordr_routd_tm,
+							   FIRST_VALUE(ordrstg.ordr_event_tm_offst_tx) IGNORE NULLS OVER
+                               (PARTITION BY ordrstg.ordr_intrl_id, ordrstg.ordr_plcmt_dt
+                               ORDER BY ordrstg.ordr_event_dt desc, ordrstg.ordr_event_tm desc RANGE BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING) AS last_ordr_routd_tm_offst_tx
+                          FROM ordr_stage ordrstg
+                         WHERE ordrstg.ordr_event_type_cd = 'RT'
+						       and ordrstg.ordr_event_nb > -999
+                      )
+					  
+					   SELECT
+                            NES.ordr_intrl_id ordr_intrl_id,
+                            MAX(NES.ordr_plcmt_dt) ordr_plcmt_dt,
+                            MAX(NES.ordr_allcn_rlshp_cd) ordr_allcn_rlshp_cd,
+                            MAX(NES.firm_mc_intrl_id) firm_mc_intrl_id,
+                            MAX(NES.orig_id) orig_id,
+                            MAX(NES.orig_sys_logon_id) orig_sys_logon_id,
+                            MAX(NES.orig_org_id) orig_org_id,
+                            MAX(NES.ordr_mgmt_dt) ordr_mgmt_dt,
+                            MAX(NES.src_mkt_prtcpnt_intrl_id) src_mkt_prtcpnt_intrl_id,
+                            MAX(NES.ordr_rcvd_dt) ordr_rcvd_dt,
+                            MAX(NES.buyer_sellr_intrl_id) buyer_sellr_intrl_id,
+                            MAX(NES.buyer_sellr_acct_type_cd) buyer_sellr_acct_type_cd,
+                            MAX(NES.buyer_sellr_org_id) buyer_sellr_org_id,
+                            MAX(NES.ordr_buy_sell_cd) ordr_buy_sell_cd,
+                            MAX(NES.cust_open_clos_posn_cd) cust_open_clos_posn_cd,
+                            MAX(NES.scrty_intrl_id) scrty_intrl_id,
+                            MAX(NES.deal_intrl_id) deal_intrl_id,
+                            MAX(NES.ordr_held_fl) ordr_held_fl,
+                            MAX(NES.ordr_limit_dply_fl) ordr_limit_dply_fl,
+                            MAX(NES.ordr_dnr_dni_cd) ordr_dnr_dni_cd,
+                            MAX(NES.trd_along_cnsnt_cd) trd_along_cnsnt_cd,
+                            MAX(NES.trd_along_ratio_cd) trd_along_ratio_cd,
+                            MAX(NES.bus_dmn_list_tx) bus_dmn_list_tx,
+                            MAX(NES.jrsdcn_cd) jrsdcn_cd,
+                            MAX(NES.ordr_mgmt_tm) ordr_mgmt_tm,
+                            MAX(NES.ordr_mgmt_tm_offst_tx) ordr_mgmt_tm_offst_tx,
+                            MAX(NES.ordr_mgmt_utc_dt) ordr_mgmt_utc_dt,
+                            MAX(NES.ordr_mgmt_utc_tm) ordr_mgmt_utc_tm,
+                            MAX(NES.ordr_rcvd_tm) ordr_rcvd_tm,
+                            MAX(NES.ordr_rcvd_tm_offst_tx) ordr_rcvd_tm_offst_tx,
+                            MAX(NES.ordr_rcvd_utc_dt) ordr_rcvd_utc_dt,
+                            MAX(NES.ordr_rcvd_utc_tm) ordr_rcvd_utc_tm,
+                            MAX(NES.deal_seq_id) deal_seq_id,
+                            MAX(NES.orig_src_sys_cd) orig_src_sys_cd,
+                            MAX(NES.ordr_all_or_none_fl) ordr_all_or_none_fl,
+                            MAX(NES.allct_ordr_intrl_id) allct_ordr_intrl_id,
+                            MAX(NES.allct_ordr_plcmt_dt) allct_ordr_plcmt_dt,
+                            MAX(NES.orign_ordr_cd) orign_ordr_cd,
+							MAX(NES.ordr_orig_unit_qt) ordr_orig_unit_qt,
+                            MAX(LAS.last_sbmsn_chnl_tx) last_sbmsn_chnl_tx,
+                            MAX(LAS.last_auto_chnl_fl) last_auto_chnl_fl,
+                            MAX(LAS.last_solcn_fl) last_solcn_fl,
+                            MAX(LAS.last_rcvd_by_desk_id) last_rcvd_by_desk_id,
+							MAX(LAS.last_buyer_sellr_acct_id) last_buyer_sellr_acct_id,
+                            MAX(LAS.last_sellr_posn_cd) last_sellr_posn_cd,
+                            MAX(LAS.last_cust_acct_rule_cd) last_cust_acct_rule_cd,
+                            MAX(LAS.last_ordr_type_cd) last_ordr_type_cd,
+                            MAX(LAS.last_ordr_limit_issng_pr) last_ordr_limit_issng_pr,
+                            MAX(LAS.last_ordr_limit_base_pr) last_ordr_limit_base_pr,
+                            MAX(LAS.last_ordr_stop_issng_pr) last_ordr_stop_issng_pr,
+                            MAX(LAS.last_ordr_stop_base_pr) last_ordr_stop_base_pr,
+                            MAX(LAS.last_ordr_unit_qt) last_ordr_unit_qt,
+                            MAX(NVL(LAS.last_ordr_tif_cd,open_ordr_stage.ordr_tif_cd)) last_ordr_tif_cd,
+                            MAX(LAS.last_ordr_exp_dt) last_ordr_exp_dt,
+                            MAX(LAS.last_ordr_hdlg1_cd) last_ordr_hdlg1_cd, 
+                            MAX(LAS.last_ordr_hdlg2_cd) last_ordr_hdlg2_cd,
+                            MAX(LAS.last_ordr_hdlg3_cd) last_ordr_hdlg3_cd,
+                            MAX(LAS.last_ordr_hdlg4_cd) last_ordr_hdlg4_cd,
+                            MAX(LAS.last_ordr_hdlg5_cd) last_ordr_hdlg5_cd,	
+							MAX(LAS.last_sp_instr_tx) last_sp_instr_tx,
+                            MAX(LAS.last_ipo_fl) last_ipo_fl,
+                            MAX(LAS.last_new_issue_fl) last_new_issue_fl,
+                            MAX(LAS.last_issur_rep_fl) last_issur_rep_fl,
+							MAX(LAS.last_pgrm_trdng_fl) last_pgrm_trdng_fl,
+                            MAX(LAS.last_arbtg_fl) last_arbtg_fl,
+                            MAX(LAS.LAST_CSTM_1_DT) LAST_CSTM_1_DT,							
+                            MAX(LAS.LAST_CSTM_2_DT) LAST_CSTM_2_DT,
+                            MAX(LAS.LAST_CSTM_3_DT) LAST_CSTM_3_DT,
+                            MAX(LAS.LAST_CSTM_1_RL) LAST_CSTM_1_RL,
+                            MAX(LAS.LAST_CSTM_2_RL) LAST_CSTM_2_RL,
+                            MAX(LAS.LAST_CSTM_3_RL) LAST_CSTM_3_RL,
+                            MAX(LAS.LAST_CSTM_1_TX) LAST_CSTM_1_TX,
+                            MAX(LAS.LAST_CSTM_2_TX) LAST_CSTM_2_TX,
+                            MAX(LAS.LAST_CSTM_3_TX) LAST_CSTM_3_TX,
+                            MAX(LAS.LAST_CSTM_4_TX) LAST_CSTM_4_TX,
+                            MAX(LAS.LAST_CSTM_5_TX) LAST_CSTM_5_TX,
+							MAX(LAS.LAST_CSTM_6_TX) LAST_CSTM_6_TX,
+                            MAX(LAS.LAST_CSTM_7_TX) LAST_CSTM_7_TX,
+                            MAX(LAS.LAST_CSTM_8_TX) LAST_CSTM_8_TX,
+                            MAX(LAS.LAST_CSTM_9_TX) LAST_CSTM_9_TX,
+                            MAX(LAS.LAST_CSTM_10_TX) LAST_CSTM_10_TX,
+                            MAX(LAS.last_ordr_exp_tm) last_ordr_exp_tm,
+                            MAX(LAS.last_ordr_exp_tm_offst_tx) last_ordr_exp_tm_offst_tx,
+                            MAX(LAS.last_ordr_exp_utc_dt) last_ordr_exp_utc_dt,
+                            MAX(LAS.last_ordr_exp_utc_tm) last_ordr_exp_utc_tm,
+                            MAX(LAS.last_pgrm_trdng_cd) last_pgrm_trdng_cd,
+							MAX(LAS.last_vsp_purch_dt) last_vsp_purch_dt,
+							MAX(LAS.last_updt_tm_offst_tx) last_updt_tm_offst_tx,
+							MAX(CES.cncld_ordr_tm_offst_tx) cncld_ordr_tm_offst_tx,
+							MAX(RES.last_ordr_routd_tm_offst_tx) last_ordr_routd_tm_offst_tx,
+							MAX(LAS.last_prcsng_batch_nm) last_prcsng_batch_nm,
+							MAX(CES.cncld_ordr_rsn_tx) cncld_ordr_rsn_tx,
+							MAX(CES.cncld_ordr_by_cd) cncld_ordr_by_cd,
+							MAX(LAS.last_updt_dt) last_updt_dt,
+							MAX(LAS.last_updt_tm) last_updt_tm,
+							MAX(LAS.last_updt_utc_dt) last_updt_utc_dt,
+							MAX(LAS.last_updt_utc_tm) last_updt_utc_tm,
+							MAX(RES.last_ordr_routd_dt) last_ordr_routd_dt,
+							MAX(RES.last_ordr_routd_tm) last_ordr_routd_tm,
+							MAX(RES.last_routd_insd_ask_pr) last_routd_insd_ask_pr,
+							MAX(RES.last_routd_insd_bid_pr) last_routd_insd_bid_pr,
+							MAX(CES.cncld_ordr_dt) cncld_ordr_dt,
+							MAX(CES.cncld_ordr_tm) cncld_ordr_tm,
+							MAX(LAS.last_data_dump_dt) last_data_dump_dt,
+							MAX(CES.cncld_ordr_utc_dt) cncld_ordr_utc_dt,
+							MAX(CES.cncld_ordr_utc_tm) cncld_ordr_utc_tm,
+							MAX(RES.last_ordr_routd_utc_dt) last_ordr_routd_utc_dt,
+							MAX(RES.last_ordr_routd_utc_tm) last_ordr_routd_utc_tm,
+							MAX(NES.ordr_plcmt_utc_dt) ordr_plcmt_utc_dt,
+							MAX(NES.ordr_plcmt_tm) ordr_plcmt_tm,
+							MAX(NES.ordr_plcmt_tm_offst_tx) ordr_plcmt_tm_offst_tx,
+							MAX(NES.ordr_plcmt_utc_tm) ordr_plcmt_utc_tm,
+							MAX(LAS.last_ordr_rmng_unit_qt) last_ordr_rmng_unit_qt,
+							MAX(NES.last_src_sys_cd) last_src_sys_cd,
+							MAX(CES.cncld_ordr_unit_qt) cncld_ordr_unit_qt,
+							MAX(LAS.rplcng_ordr_intrl_id) rplcng_ordr_seq_id,
+							CASE WHEN MAX(NES.ordr_plcmt_dt) > MAX(ordr.last_updt_dt) AND MAX(ordr.ordr_intrl_id) IS NOT NULL THEN 'Y' 
+								 WHEN MAX(NES.ordr_plcmt_dt) = MAX(ordr.last_updt_dt)  AND MAX(NES.ordr_plcmt_tm) <  MAX(ordr.last_updt_tm) AND MAX(ordr.ordr_intrl_id) IS NOT NULL THEN 'Y'
+								 ELSE 'N'
+							END AS evt_out_of_seq_fl,
+							MAX(LAS.reg_nms_excp_fl) reg_nms_excp_fl,
+							DECODE(MAX(LAS.last_event_type_cd),'NW','0',MAX(LAS.last_event_type_cd)) last_event_type_cd,
+							MAX(LAS.ordr_base_exctn_plcy_cd) ordr_base_exctn_plcy_cd,
+							MAX(RES.first_ordr_routd_dt) first_ordr_routd_dt,
+							MAX(RES.first_ordr_routd_tm) first_ordr_routd_tm,
+							MAX(RES.first_ordr_routd_tm_offst_tx) first_ordr_routd_tm_offst_tx,
+							MAX(RES.first_ordr_routd_utc_dt) first_ordr_routd_utc_dt,
+							MAX(RES.first_ordr_routd_utc_tm) first_ordr_routd_utc_tm,
+							MAX(LAS.last_root_ordr_intrl_id) last_root_ordr_intrl_id,
+							MAX(LAS.last_root_ordr_plcmt_dt) last_root_ordr_plcmt_dt,
+							0 ordr_ver_nb,
+							'S' ordr_fill_mech_cd
+			           FROM NW_CR_Events NES 
+							LEFT OUTER JOIN LastEvents LAS ON LAS.ordr_intrl_id = NES.ordr_intrl_id AND
+                                                LAS.ordr_plcmt_dt = NES.ordr_plcmt_dt
+						    LEFT OUTER JOIN CancelEvents CES ON CES.ordr_intrl_id = NES.ordr_intrl_id AND
+                                                CES.ordr_plcmt_dt = NES.ordr_plcmt_dt
+							LEFT OUTER JOIN RouteEvents RES	 ON RES.ordr_intrl_id = NES.ordr_intrl_id AND
+                                                RES.ordr_plcmt_dt = NES.ordr_plcmt_dt
+							LEFT OUTER JOIN open_ordr_stage ON open_ordr_stage.ordr_intrl_id = NES.ordr_intrl_id
+				                             AND open_ordr_stage.ordr_plcmt_dt = NES.ordr_plcmt_dt 
+							LEFT OUTER JOIN ordr ON ordr.ordr_intrl_id = NES.ordr_intrl_id AND
+													ordr.ordr_plcmt_dt = NES.ordr_plcmt_dt
+							LEFT OUTER JOIN max_event_rec ON 1 = 1
+        GROUP BY NES.ordr_intrl_id, NES.ordr_plcmt_dt
+    ]]> 
+  </Query>
+    <Field name="OrderIdentifier" type="STRING" column="ORDR_INTRL_ID"/>
+    <Field name="OrderPlacementDate" type="DATE" column="ORDR_PLCMT_DT"/>
+    <Field name="OrderAllocationRelationshipCode" type="STRING" column="ORDR_ALLCN_RLSHP_CD" default="S"/>
+    <Field name="FirmIdentifier" type="STRING" column="FIRM_MC_INTRL_ID"/>
+    <Field name="OriginatorIdentifier" type="STRING" column="ORIG_ID"/>
+    <Field name="OriginatorSystemLogonIdentifier" type="STRING" column="ORIG_SYS_LOGON_ID"/>
+    <Field name="OriginatingOrganizationIdentifier" type="STRING" column="ORIG_ORG_ID"/>
+    <Field name="OrderManagementDate" type="DATE" column="ORDR_MGMT_DT"/>
+    <Field name="SourceMarketParticipantIdentifier" type="STRING" column="SRC_MKT_PRTCPNT_INTRL_ID"/>
+    <Field name="OrderReceivedDate" type="DATE" column="ORDR_RCVD_DT"/>
+    <Field name="BuyerSellerIdentifier" type="STRING" column="BUYER_SELLR_INTRL_ID"/>
+    <Field name="BuyerSellerType" type="STRING" column="BUYER_SELLR_ACCT_TYPE_CD"/>
+    <Field name="BuyerSellerOrganizationIdentifier" type="STRING" column="BUYER_SELLR_ORG_ID"/>
+    <Field name="BuySellCode" type="STRING" column="ORDR_BUY_SELL_CD"/>
+    <Field name="CustomerPositionOpenCloseCode" type="STRING" column="CUST_OPEN_CLOS_POSN_CD"/>
+    <Field name="SecurityIdentifier" type="STRING" column="SCRTY_INTRL_ID"/>
+    <Field name="StructuredDealIdentifier" type="STRING" column="DEAL_INTRL_ID"/>
+	<Field name="HeldIndicator" type="STRING" column="ORDR_HELD_FL" default="Y"/>
+    <Field name="DoNotDisplayIndicator" type="STRING" column="ORDR_LIMIT_DPLY_FL" default="N"/>
+    <Field name="DNRDNIInstructions" type="STRING" column="ORDR_DNR_DNI_CD"/>
+    <Field name="TradeAlongSideConsentCode" type="STRING" column="TRD_ALONG_CNSNT_CD" default="N"/>
+    <Field name="TradeAlongSideRatioCode" type="STRING" column="TRD_ALONG_RATIO_CD"  default="0"/>
+    <Field name="BusinessDomain" type="STRING" column="BUS_DMN_LIST_TX"/>
+    <Field name="Jurisdiction" type="STRING" column="JRSDCN_CD"/>
+    <Field name="OrderManagementTimeValue" type="STRING" column="ORDR_MGMT_TM"/>
+    <Field name="OrderManagementTimeOffset" type="STRING" column="ORDR_MGMT_TM_OFFST_TX"/>
+    <Field name="OrderManagementUTCDate" type="DATE" column="ORDR_MGMT_UTC_DT"/>
+    <Field name="OrderManagementUTCTime" type="STRING" column="ORDR_MGMT_UTC_TM"/>
+    <Field name="OrderReceivedTimeValue" type="STRING" column="ORDR_RCVD_TM"/>
+    <Field name="OrderReceivedTimeOffset" type="STRING" column="ORDR_RCVD_TM_OFFST_TX"/>
+    <Field name="OrderReceivedUTCDate" type="DATE" column="ORDR_RCVD_UTC_DT"/>
+    <Field name="OrderReceivedUTCTime" type="STRING" column="ORDR_RCVD_UTC_TM"/>
+    <Field name="MantasStructuredDealIdentifier" type="STRING" column="DEAL_SEQ_ID"/>
+	<Field name="SourceSystem" type="STRING" column="ORIG_SRC_SYS_CD"/>
+	<Field name="AllOrNoneIndicator" type="STRING" column="ORDR_ALL_OR_NONE_FL"/>
+	<Field name="AllocatedOrderIdentifier" type="STRING" column="ALLCT_ORDR_INTRL_ID"/>
+    <Field name="AllocatedOrderPlacementDate" type="DATE" column="ALLCT_ORDR_PLCMT_DT"/>
+    <Field name="OriginofOrder" type="STRING" column="ORIGN_ORDR_CD"/>
+	<Field name="OriginalUnitQuantity" type="REAL" column="ORDR_ORIG_UNIT_QT"/>
+	<Field name="LastSourceSystem" type="STRING" column="LAST_SRC_SYS_CD"/>
+	<Field name="SubmissionChannel" type="STRING" column="LAST_SBMSN_CHNL_TX"/>
+    <Field name="AutomatedChannelIndicator" type="STRING" column="LAST_AUTO_CHNL_FL"/>
+    <Field name="SolicitedIndicator" type="STRING" column="LAST_SOLCN_FL"/>
+    <Field name="ReceivingDeskIdentifier" type="STRING" column="LAST_RCVD_BY_DESK_ID"/>
+    <Field name="BuyerSellerAccountIdentifier" type="STRING" column="LAST_BUYER_SELLR_ACCT_ID"/>
+    <Field name="SellerPositionCode" type="STRING" column="LAST_SELLR_POSN_CD"/>
+    <Field name="CustomerAccountingRule" type="STRING" column="LAST_CUST_ACCT_RULE_CD"/>   
+    <Field name="OrderTypeCode" type="STRING" column="LAST_ORDR_TYPE_CD"/>
+    <Field name="LimitPriceIssuing" type="REAL" column="LAST_ORDR_LIMIT_ISSNG_PR"/>
+    <Field name="LimitPriceBase" type="REAL" column="LAST_ORDR_LIMIT_BASE_PR"/>
+    <Field name="StopPriceIssuing" type="REAL" column="LAST_ORDR_STOP_ISSNG_PR"/>
+    <Field name="StopPriceBase" type="REAL" column="LAST_ORDR_STOP_BASE_PR"/>
+    <Field name="UnitQuantity" type="REAL" column="LAST_ORDR_UNIT_QT"/>
+    <Field name="TimeInForceCode" type="STRING" column="LAST_ORDR_TIF_CD"/>
+    <Field name="ExpirationDate" type="DATE" column="LAST_ORDR_EXP_DT"/>
+    <Field name="OrderHandlingCode1" type="STRING" column="LAST_ORDR_HDLG1_CD"/>
+    <Field name="OrderHandlingCode2" type="STRING" column="LAST_ORDR_HDLG2_CD"/>
+    <Field name="OrderHandlingCode3" type="STRING" column="LAST_ORDR_HDLG3_CD"/>
+    <Field name="OrderHandlingCode4" type="STRING" column="LAST_ORDR_HDLG4_CD"/>
+    <Field name="OrderHandlingCode5" type="STRING" column="LAST_ORDR_HDLG5_CD"/>
+    <Field name="DetailedInstructions" type="STRING" column="LAST_SP_INSTR_TX"/>
+    <Field name="IPOIndicator" type="STRING" column="LAST_IPO_FL"/>
+    <Field name="NewIssueIndicator" type="STRING" column="LAST_NEW_ISSUE_FL"/>
+    <Field name="IssuerRepurchaseIndicator" type="STRING" column="LAST_ISSUR_REP_FL"/>
+    <Field name="ProgramTradingIndicator" type="STRING" column="LAST_PGRM_TRDNG_FL"/>
+    <Field name="ArbitrageIndicator" type="STRING" column="LAST_ARBTG_FL"/>
+	<Field name="Custom1Date" type="DATE" column="LAST_CSTM_1_DT"/>
+    <Field name="Custom2Date" type="DATE" column="LAST_CSTM_2_DT"/>
+    <Field name="Custom3Date" type="DATE" column="LAST_CSTM_3_DT"/>
+    <Field name="Custom1Real" type="REAL" column="LAST_CSTM_1_RL"/>
+    <Field name="Custom2Real" type="REAL" column="LAST_CSTM_2_RL"/>
+    <Field name="Custom3Real" type="REAL" column="LAST_CSTM_3_RL"/>
+    <Field name="Custom1Text" type="STRING" column="LAST_CSTM_1_TX"/>
+    <Field name="Custom2Text" type="STRING" column="LAST_CSTM_2_TX"/>
+    <Field name="Custom3Text" type="STRING" column="LAST_CSTM_3_TX"/>
+    <Field name="Custom4Text" type="STRING" column="LAST_CSTM_4_TX"/>
+    <Field name="Custom5Text" type="STRING" column="LAST_CSTM_5_TX"/>
+    <Field name="Custom6Text" type="STRING" column="LAST_CSTM_6_TX"/>
+    <Field name="Custom7Text" type="STRING" column="LAST_CSTM_7_TX"/>
+    <Field name="Custom8Text" type="STRING" column="LAST_CSTM_8_TX"/>
+    <Field name="Custom9Text" type="STRING" column="LAST_CSTM_9_TX"/>
+    <Field name="Custom10Text" type="STRING" column="LAST_CSTM_10_TX"/>
+    <Field name="ExpirationTimeValue" type="STRING" column="LAST_ORDR_EXP_TM"/>
+    <Field name="ExpirationTimeOffset" type="STRING" column="LAST_ORDR_EXP_TM_OFFST_TX"/>
+    <Field name="ExpirationUTCDate" type="DATE" column="LAST_ORDR_EXP_UTC_DT"/>
+    <Field name="ExpirationUTCTime" type="STRING" column="LAST_ORDR_EXP_UTC_TM"/>
+	<Field name="ProgramTradingCode" type="STRING" column="LAST_PGRM_TRDNG_CD"/>
+    <Field name="VersusPurchaseDate" type="DATE" column="LAST_VSP_PURCH_DT"/>
+	<Field name="UpdateTimeOffset" type="STRING" column="LAST_UPDT_TM_OFFST_TX"/>
+	<Field name="CancellationTimeOffset" type="STRING" column="CNCLD_ORDR_TM_OFFST_TX"/>
+	<Field name="LastRoutedTimeOffset" type="STRING" column="LAST_ORDR_ROUTD_TM_OFFST_TX"/>
+	<Field name="ProcessingBatch" type="STRING" column="LAST_PRCSNG_BATCH_NM"/>
+	<Field name="CancellationReason" type="STRING" column="CNCLD_ORDR_RSN_TX"/>
+	<Field name="CancellingPartyRoleCode" type="STRING" column="CNCLD_ORDR_BY_CD"/>
+	<Field name="UpdateDate" type="DATE" column="LAST_UPDT_DT"/>
+    <Field name="UpdateTimeValue" type="STRING" column="LAST_UPDT_TM"/>
+	<Field name="LastRoutedTimeValue" type="STRING" column="LAST_ORDR_ROUTD_TM"/>
+	<Field name="LastRoutedDate" type="DATE" column="LAST_ORDR_ROUTD_DT"/>
+    <Field name="InsideAskAtLastRoutedTime" type="REAL" column="LAST_ROUTD_INSD_ASK_PR"/>
+    <Field name="InsideBidAtLastRoutedTime" type="REAL" column="LAST_ROUTD_INSD_BID_PR"/>
+	<Field name="CancellationDate" type="DATE" column="CNCLD_ORDR_DT"/>
+    <Field name="CancellationTimeValue" type="STRING" column="CNCLD_ORDR_TM"/>
+	<Field name="SubmissionDate" type="DATE" column="LAST_DATA_DUMP_DT"/>
+	<Field name="UpdateUTCDate" type="DATE" column="LAST_UPDT_UTC_DT"/>
+    <Field name="UpdateUTCTime" type="STRING" column="LAST_UPDT_UTC_TM"/> 
+	<Field name="CancellationUTCDate" type="DATE" column="CNCLD_ORDR_UTC_DT"/>
+    <Field name="CancellationUTCTime" type="STRING" column="CNCLD_ORDR_UTC_TM"/>
+	<Field name="PlacementTimeValue" type="STRING" column="ORDR_PLCMT_TM"/>
+    <Field name="PlacementTimeOffset" type="STRING" column="ORDR_PLCMT_TM_OFFST_TX"/>
+	<Field name="PlacementUTCDate" type="DATE" column="ORDR_PLCMT_UTC_DT"/>
+    <Field name="PlacementUTCTime" type="STRING" column="ORDR_PLCMT_UTC_TM"/>
+	<Field name="OrderRemainingUnitQuantity" type="REAL" column="LAST_ORDR_RMNG_UNIT_QT"/>
+	<Field name="CancelledUnitQuantity" type="REAL" column="CNCLD_ORDR_UNIT_QT"/>
+	<Field name="LastRoutedUTCDate" type="DATE" column="LAST_ORDR_ROUTD_UTC_DT"/>
+	<Field name="LastRoutedUTCTime" type="STRING" column="LAST_ORDR_ROUTD_UTC_TM"/>
+	<Field name="MantasReplacingOrderIdentifier" type="STRING" column="RPLCNG_ORDR_SEQ_ID"/>
+	<Field name="RegNMSExceptionIndicator" type="STRING" column="REG_NMS_EXCP_FL" default="N"/>
+	<Field name="OrderBaseExecutionPolicyCode" type="STRING" column="ORDR_BASE_EXCTN_PLCY_CD"/>
+	<Field name="FirstRoutedDate" type="DATE" column="FIRST_ORDR_ROUTD_DT"/>
+	<Field name="FirstRoutedTimeValue" type="STRING" column="FIRST_ORDR_ROUTD_TM"/>
+	<Field name="FirstRoutedTimeOffset" type="STRING" column="FIRST_ORDR_ROUTD_TM_OFFST_TX"/>
+	<Field name="FirstRoutedUTCDate" type="DATE" column="FIRST_ORDR_ROUTD_UTC_DT"/>
+	<Field name="FirstRoutedUTCTime" type="STRING" column="FIRST_ORDR_ROUTD_UTC_TM"/>
+	<Field name="MantasRootOrderIdentifier" type="STRING" column="LAST_ROOT_ORDR_INTRL_ID"/>
+	<Field name="MantasRootOrderPlacementDate" type="DATE" column="LAST_ROOT_ORDR_PLCMT_DT"/>
+	<Field name="LastEventTypeCode" type="STRING" column="LAST_EVENT_TYPE_CD"/>
+    <Field name="MantasOrderIdentifier" type="INTEGER" column="ORDR_SEQ_ID" derivation="SEQUENCE_ID"/>
+	<Field name="VersionNumber" type="INTEGER" column="ORDR_VER_NB" default="0"/>
+	<Field name="EventOutOfSequenceIndicator" type="STRING" column="EVT_OUT_OF_SEQ_FL" default="N"/>
+	<Field name="FillMechanismCode" type="STRING" column="ORDR_FILL_MECH_CD"  default="N"/>
+</DataMap>

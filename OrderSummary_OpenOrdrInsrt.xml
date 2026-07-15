@@ -1,0 +1,146 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="Order" table="ORDR" businessKey="OrderIdentifier,OrderPlacementDate" loadOperation="Append">
+<Query>
+    <![CDATA[
+    WITH 
+	max_event_tm AS (
+	           SELECT MAX(TO_CHAR(ordr_plcmt_dt,'YYYYMMDD')||ordr_plcmt_tm ) max_tm
+	             FROM ordr 
+					  LEFT OUTER JOIN Kdd_Prcsng_Batch_Control k ON 1 = 1
+				 WHERE ordr.last_data_dump_dt <> k.data_dump_dt
+              ),
+    max_event_rec AS (
+			   SELECT MAX(ordr_plcmt_dt) ordr_event_dt, 
+		              MAX(ordr_plcmt_tm) ordr_event_tm
+			     FROM ordr 
+		              INNER JOIN max_event_tm ON max_event_tm.max_tm = TO_CHAR(ordr_plcmt_dt,'YYYYMMDD')||ordr_plcmt_tm
+     )
+SELECT open_ordr_stage.ordr_intrl_id,
+	   0 AS ordr_ver_nb,
+	   open_ordr_stage.ordr_plcmt_dt,
+	   open_ordr_stage.ordr_event_tm AS ordr_plcmt_tm,
+	   open_ordr_stage.scrty_intrl_id,
+	   open_ordr_stage.ordr_tif_cd AS last_ordr_tif_cd,
+	   open_ordr_stage.ordr_event_utc_dt AS first_ordr_routd_utc_dt,
+	   open_ordr_stage.ordr_event_utc_tm AS first_ordr_routd_utc_tm,
+	   open_ordr_stage.ordr_event_tm_offst_tx AS first_ordr_routd_tm_offst_tx,
+	   open_ordr_stage.ordr_plcmt_dt AS first_ordr_routd_dt,
+	   open_ordr_stage.ordr_event_tm AS first_ordr_routd_tm,
+	   open_ordr_stage.ordr_event_utc_dt AS last_ordr_routd_utc_dt,
+	   open_ordr_stage.ordr_event_utc_tm AS last_ordr_routd_utc_tm,
+	   open_ordr_stage.ordr_event_tm AS last_ordr_routd_tm,
+	   open_ordr_stage.ordr_plcmt_dt AS last_ordr_routd_dt,
+	   open_ordr_stage.ordr_event_tm_offst_tx AS last_ordr_routd_tm_offst_tx,
+	   NULL AS rplcd_ordr_orig_ordr_dt,
+	   0 AS last_ordr_ovrfl_unit_qt,
+	   open_ordr_stage.buyer_sellr_org_id AS buyer_sellr_org_id,
+	   open_ordr_stage.allct_ordr_intrl_id AS allct_ordr_intrl_id,
+	   open_ordr_stage.allct_ordr_plcmt_dt AS allct_ordr_plcmt_dt,
+	   open_ordr_stage.buy_sell_cd AS ordr_buy_sell_cd,
+	   'N' AS last_issur_rep_fl,
+	   'N' AS last_pgrm_trdng_fl,
+	   'N' AS last_arbtg_fl,
+	   'N' AS ordr_limit_dply_fl,
+	   'N' AS trd_along_cnsnt_cd,
+	   0 AS trd_along_ratio_cd,
+	   open_ordr_stage.ordr_unit_qt AS ordr_orig_unit_qt,
+	   'N' AS ordr_trmd_fl,
+	   'S' AS ordr_fill_mech_cd,
+	   open_ordr_stage.ordr_unit_qt AS last_ordr_unit_qt,
+	   open_ordr_stage.ordr_type_cd AS last_ordr_type_cd,
+	   open_ordr_stage.held_fl AS ordr_held_fl,
+	   CASE WHEN open_ordr_stage.ordr_plcmt_dt > ordr.last_updt_dt AND ordr.ordr_intrl_id IS NOT NULL THEN 'Y'
+			WHEN open_ordr_stage.ordr_plcmt_dt = ordr.last_updt_dt  AND open_ordr_stage.ordr_event_tm >  ordr.last_updt_tm AND ordr.ordr_intrl_id IS NOT NULL THEN 'Y'
+			ELSE 'N'
+		END AS evt_out_of_seq_fl,
+	   open_ordr_stage.ordr_plcmt_dt AS last_updt_dt,
+	   open_ordr_stage.ordr_event_tm AS last_updt_tm,
+	   'RT' AS last_event_type_cd,
+	   open_ordr_stage.firm_id AS firm_mc_intrl_id,
+	   open_ordr_stage.buyer_sellr_intrl_id AS buyer_sellr_intrl_id,
+	   open_ordr_stage.buy_sell_type_cd AS buyer_sellr_acct_type_cd,
+	   open_ordr_stage.buyer_sellr_acct_id AS last_buyer_sellr_acct_id,
+	   open_ordr_stage.ordr_allcn_rlshp_cd AS ordr_allcn_rlshp_cd,
+	   open_ordr_stage.ordr_rmng_unit_qt AS last_ordr_rmng_unit_qt,
+	   open_ordr_stage.jrsdcn_cd AS jrsdcn_cd,
+	   open_ordr_stage.bus_dmn_list_tx AS bus_dmn_list_tx,
+	   open_ordr_stage.src_sys_cd AS orig_src_sys_cd,
+	   open_ordr_stage.ordr_unit_qt AS max_ordr_unit_qt,
+	   open_ordr_stage.dest_mc_intrl_id AS last_dest_mc_intrl_id,
+	   open_ordr_stage.ordr_event_utc_tm AS last_updt_utc_tm,
+	   open_ordr_stage.ordr_event_utc_dt AS last_updt_utc_dt,
+	   open_ordr_stage.ordr_event_utc_tm AS ordr_plcmt_utc_tm,
+	   open_ordr_stage.ordr_event_utc_dt AS ordr_plcmt_utc_dt,
+	   open_ordr_stage.src_sys_cd AS last_src_sys_cd,
+	   open_ordr_stage.ordr_event_tm_offst_tx AS last_updt_tm_offst_tx,
+	   open_ordr_stage.ordr_event_tm_offst_tx AS ordr_plcmt_tm_offst_tx
+  FROM open_ordr_stage
+	   LEFT OUTER JOIN ordr ON ordr.ordr_intrl_id = open_ordr_stage.ordr_intrl_id
+							   AND ordr.ordr_plcmt_dt = open_ordr_stage.ordr_plcmt_dt
+     LEFT OUTER JOIN max_event_rec ON 1 =1 
+ WHERE ordr.ordr_intrl_id IS NULL	   
+]]> 
+  </Query>
+  <Field name="OrderIdentifier" type="STRING" column="ORDR_INTRL_ID"/>
+  <Field name="VersionNumber" type="INTEGER" column="ORDR_VER_NB" default="0"/>
+  <Field name="OrderPlacementDate" type="DATE" column="ORDR_PLCMT_DT"/>
+  <Field name="PlacementTimeValue" type="STRING" column="ORDR_PLCMT_TM"/>
+  <Field name="SecurityIdentifier" type="STRING" column="SCRTY_INTRL_ID"/>
+  <Field name="TimeInForceCode" type="STRING" column="LAST_ORDR_TIF_CD"/>
+  <Field name="FirstRoutedUTCDate" type="DATE" column="FIRST_ORDR_ROUTD_UTC_DT"/>
+  <Field name="FirstRoutedUTCTime" type="STRING" column="FIRST_ORDR_ROUTD_UTC_TM"/>
+  <Field name="FirstRoutedTimeOffset" type="STRING" column="FIRST_ORDR_ROUTD_TM_OFFST_TX"/>
+  <Field name="FirstRoutedDate" type="DATE" column="FIRST_ORDR_ROUTD_DT"/>
+  <Field name="FirstRoutedTimeValue" type="STRING" column="FIRST_ORDR_ROUTD_TM"/>
+  <Field name="LastRoutedUTCDate" type="DATE" column="LAST_ORDR_ROUTD_UTC_DT"/>
+  <Field name="LastRoutedUTCTime" type="STRING" column="LAST_ORDR_ROUTD_UTC_TM"/>
+  <Field name="LastRoutedTimeValue" type="STRING" column="LAST_ORDR_ROUTD_TM"/>
+  <Field name="LastRoutedDate" type="DATE" column="LAST_ORDR_ROUTD_DT"/>
+  <Field name="LastRoutedTimeOffset" type="STRING" column="LAST_ORDR_ROUTD_TM_OFFST_TX"/>
+  <Field name="ReplacedOriginalDate" type="DATE" column="RPLCD_ORDR_ORIG_ORDR_DT"/>
+  <Field name="OverfillAmount" type="REAL" column="LAST_ORDR_OVRFL_UNIT_QT" default="0"/>	
+  <Field name="BuyerSellerOrganizationIdentifier" type="STRING" column="BUYER_SELLR_ORG_ID"/>
+  <Field name="AllocatedOrderIdentifier" type="STRING" column="ALLCT_ORDR_INTRL_ID"/>
+  <Field name="AllocatedOrderPlacementDate" type="DATE" column="ALLCT_ORDR_PLCMT_DT"/>
+  <Field name="BuySellCode" type="STRING" column="ORDR_BUY_SELL_CD"/>
+  <Field name="IssuerRepurchaseIndicator" type="STRING" column="LAST_ISSUR_REP_FL"/>
+  <Field name="ProgramTradingIndicator" type="STRING" column="LAST_PGRM_TRDNG_FL"/>
+  <Field name="ArbitrageIndicator" type="STRING" column="LAST_ARBTG_FL"/>
+  <Field name="DoNotDisplayIndicator" type="STRING" column="ORDR_LIMIT_DPLY_FL" default="N"/>
+  <Field name="TradeAlongSideConsentCode" type="STRING" column="TRD_ALONG_CNSNT_CD" default="N"/>
+  <Field name="TradeAlongSideRatioCode" type="STRING" column="TRD_ALONG_RATIO_CD"  default="0"/>
+  <Field name="OriginalUnitQuantity" type="REAL" column="ORDR_ORIG_UNIT_QT"/>
+  <Field name="TerminatedIndicator" type="STRING" column="ORDR_TRMD_FL"/>
+  <Field name="FillMechanismCode" type="STRING" column="ORDR_FILL_MECH_CD"  default="N"/>
+  <Field name="UnitQuantity" type="REAL" column="LAST_ORDR_UNIT_QT"/>
+  <Field name="OrderTypeCode" type="STRING" column="LAST_ORDR_TYPE_CD"/>
+  <Field name="HeldIndicator" type="STRING" column="ORDR_HELD_FL" default="Y"/>
+  <Field name="EventOutOfSequenceIndicator" type="STRING" column="EVT_OUT_OF_SEQ_FL" default="N"/>
+  <Field name="UpdateDate" type="DATE" column="LAST_UPDT_DT"/>
+  <Field name="UpdateTimeValue" type="STRING" column="LAST_UPDT_TM"/>
+  <Field name="LastEventTypeCode" type="STRING" column="LAST_EVENT_TYPE_CD"/>
+  <Field name="FirmIdentifier" type="STRING" column="FIRM_MC_INTRL_ID"/>
+  <Field name="BuyerSellerIdentifier" type="STRING" column="BUYER_SELLR_INTRL_ID"/>
+  <Field name="BuyerSellerType" type="STRING" column="BUYER_SELLR_ACCT_TYPE_CD"/>
+  <Field name="BuyerSellerAccountIdentifier" type="STRING" column="LAST_BUYER_SELLR_ACCT_ID"/>
+  <Field name="OrderAllocationRelationshipCode" type="STRING" column="ORDR_ALLCN_RLSHP_CD" default="S"/>
+  <Field name="OrderRemainingUnitQuantity" type="REAL" column="LAST_ORDR_RMNG_UNIT_QT"/>
+  <Field name="DestinationMarketCenterIdentifier" type="STRING" column="LAST_DEST_MC_INTRL_ID"/>
+  <Field name="Jurisdiction" type="STRING" column="JRSDCN_CD"/>
+  <Field name="BusinessDomain" type="STRING" column="BUS_DMN_LIST_TX"/>
+  <Field name="SourceSystem" type="STRING" column="ORIG_SRC_SYS_CD"/>
+  <Field name="MaximumUnitQuantity" type="REAL" column="MAX_ORDR_UNIT_QT"/>
+  <Field name="UpdateUTCTime" type="STRING" column="LAST_UPDT_UTC_TM"/>
+  <Field name="UpdateUTCDate" type="DATE" column="LAST_UPDT_UTC_DT"/>  
+  <Field name="PlacementUTCTime" type="STRING" column="ORDR_PLCMT_UTC_TM"/>
+  <Field name="PlacementUTCDate" type="DATE" column="ORDR_PLCMT_UTC_DT"/>
+  <Field name="LastSourceSystem" type="STRING" column="LAST_SRC_SYS_CD"/>
+  <Field name="OrderPlacementUTCTimeOffset" type="STRING" column="LAST_UPDT_TM_OFFST_TX"/>
+  <Field name="OrderUpdateUTCTimeOffset" type="STRING" column="ORDR_PLCMT_TM_OFFST_TX"/>
+  <Field name="ProcessingBatch" type="STRING" column="LAST_PRCSNG_BATCH_NM" derivation="PROCESSING_BATCH"/>
+  <Field name="SubmissionDate" type="DATE" column="LAST_DATA_DUMP_DT" derivation="PROCESSING_DATE"/>
+  <Field name="MantasOrderIdentifier" type="INTEGER" column="ORDR_SEQ_ID" derivation="SEQUENCE_ID"/>
+</DataMap>	   
+	   
+	   
+	   

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="OrganizationRelationship" table="ORG_RLSHP" businessKey="OrganizationIdentifier,RelatedOrganizationIdentifier" loadOperation="Overwrite" sourceTable="STG_ORG_STRUCTURE_MASTER">
+    <Field name="OrganizationIdentifier" type="STRING" length="50" column="ORG_INTRL_ID" DIS="true" requirement="M" sourceColumn="V_PARENT_CODE"/>
+    <Field name="RelatedOrganizationIdentifier" type="STRING" length="50" column="RLTD_ORG_INTRL_ID" DIS="true" requirement="M" sourceColumn="V_ENTITY_CODE"/>
+	<Field name="RelationshipType" type="STRING" length="20" column="RLSHP_TYPE_CD"  DIS="true"  requirement="M"/>
+    <Field name="SourceSystem" type="STRING" length="3" column="SRC_SYS_CD" DIS="true" requirement="O"/>
+	<Field name="ProcessingBatch" type="STRING" column="PRCSNG_BATCH_NM" derivation="PROCESSING_BATCH"/>
+    <Field name="MantasOrganizationRelationshipIdentifier" type="INTEGER" column="ORG_RLSHP_SEQ_ID" derivation="SEQUENCE_ID"/>
+    <Field name="SubmissionDate" type="DATE" column="DATA_DUMP_DT" derivation="PROCESSING_DATE"/>
+</DataMap>

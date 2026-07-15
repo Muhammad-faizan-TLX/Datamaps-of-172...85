@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="Trade_RplcngSeqIDUpd" table="TRADE" 
+		businessKey="TradeIdentifier,TradeDate" loadOperation="Update">
+  <Query>
+			<![CDATA[
+			
+		select t.rplcd_trade_intrl_id as TRADE_INTRL_ID, 
+		t.trade_dt, 
+		t.trade_intrl_id as rplcng_trade_intrl_id, 
+		t.trade_seq_id as rplcng_trade_seq_id from trade t
+		where t.rplcd_trade_intrl_id is not null
+						
+						
+			]]>
+  </Query>
+					<Field name="MantasReplacingTradeIdentifier" type="STRING" length="22" column="RPLCNG_TRADE_SEQ_ID" />
+					<Field name="TradeIdentifier" type="STRING" length="50" column="TRADE_INTRL_ID"/>
+					<Field name="TradeDate" type="DATE" column="TRADE_DT"/>
+					<Field name="ReplacingTradeIdentifier" type="STRING" length="50" column="RPLCNG_TRADE_INTRL_ID" />
+					
+</DataMap>

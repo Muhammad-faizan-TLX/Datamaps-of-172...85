@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="StructuredDeal" table="DEAL" businessKey="StructuredDealIdentifier" loadOperation="Overwrite" sourceTable="STG_SWAPS_CONTRACTS">
+    <Field name="StructuredDealIdentifier" type="STRING" length="50" column="DEAL_INTRL_ID" DIS="true" requirement="M" sourceColumn="V_CONTRACT_CODE"/>
+    <Field name="CustomerIdentifier" type="STRING" length="50" column="CUST_INTRL_ID" DIS="true" requirement="O" sourceColumn="V_CUST_REF_CODE"/>
+    <Field name="AccountIdentifier" type="STRING" length="50" column="ACCT_INTRL_ID" DIS="true" requirement="O"/> 
+    <Field name="LegalEntity" type="STRING" length="50" column="LEGAL_NTITY_ID" DIS="true" requirement="M" sourceColumn="V_LV_CODE"/>
+    <Field name="BusinessUnitOrganizationIdentifier" type="STRING" length="50" column="BUS_UNIT_ID" DIS="true" requirement="O"/>
+    <Field name="TradingAccountIdentifier" type="STRING" length="50" column="TRDNG_BOOK_ID" DIS="true" requirement="O"/>
+    <Field name="PrincipalAmount-Base" type="REAL" length="20" column="PNCPL_VAL_AM" DIS="true" requirement="O" threshold="GREATER_THAN_ZERO" sourceColumn="N_NOTIONAL_PRINCIPAL_RCV"/>
+    <Field name="MarketValue-Base" type="REAL" length="20" column="MKTVAL_AM" DIS="true" requirement="O" threshold="GREATER_THAN_ZERO"/>
+    <Field name="MarketValuationDate" type="DATE" column="MKTVAL_DT" DIS="true" requirement="O"/>
+    <Field name="TradeDate" type="DATE" column="TRD_DT" DIS="true" requirement="M" sourceColumn="D_TRADE_DATE"/>
+    <Field name="StartDate" type="DATE" column="START_DT" DIS="true" requirement="M" sourceColumn="D_EFFECTIVE_DATE"/>
+    <Field name="EndDate" type="DATE" column="END_DT" DIS="true" requirement="O" sourceColumn="D_MATURITY_DATE"/>
+    <Field name="PaymentFrequency" type="STRING" length="1" column="PAY_FREQ_CD" DIS="true" requirement="O" domain="D|W|M|Q|S|A" sourceColumn="V_PMT_FREQ_PAY_UNIT"/>
+    <Field name="DealType1" type="STRING" length="25" column="DEAL_TYPE1_CD" DIS="true" requirement="O"/>
+    <Field name="DealType2" type="STRING" length="25" column="DEAL_TYPE2_CD" DIS="true" requirement="O"/>
+    <Field name="MantasClientsPositionCode" type="STRING" length="1" column="LONG_SHORT_CD" DIS="true" requirement="O" domain="L|S" sourceColumn="F_SHORT_POSITION_IND"/>
+    <Field name="Description" type="STRING" length="80" column="DESC_TX" DIS="true" requirement="O" sourceColumn="V_PRODUCT_DESC"/>
+    <Field name="InactiveDate" type="DATE" column="DEL_DT" DIS="true" requirement="O"/>
+    <Field name="SourceSystem" type="STRING" length="3" column="SRC_SYS_CD" DIS="true" requirement="O" sourceColumn="V_DATA_ORIGIN" sourceCodeset="FSDF_SRC_SYS_CD"/>
+    <Field name="Party1Identifier" type="STRING" length="50" column="PARTY1_ID" DIS="true" requirement="O"/>
+    <Field name="Party1IdentifierType" type="STRING" length="2" column="PARTY1_TYPE_CD" DIS="true" requirement="O" domain="CR|CI|CB|IA|EE|EC|FP|FO|FA|MM|MP|RB"/>
+    <Field name="Party1AccountIdentifier" type="STRING" length="50" column="PARTY1_ACCT_INTRL_ID" DIS="true" requirement="O"/>
+    <Field name="Party1PaymentFrequency" type="STRING" length="1" column="PARTY1_PAY_FREQ_CD" DIS="true" requirement="O" domain="D|W|M|Q|S|A" sourceColumn="V_PMT_FREQ_PAY_UNIT"/>
+    <Field name="Party2Identifier" type="STRING" length="50" column="PARTY2_ID" DIS="true" requirement="O"/>
+    <Field name="Party2IdentifierType" type="STRING" length="2" column="PARTY2_TYPE_CD" DIS="true" requirement="O" domain="CR|CI|CB|IA|EE|EC|FP|FO|FA|MM|MP|RB"/>
+    <Field name="Party2AccountIdentifier" type="STRING" length="50" column="PARTY2_ACCT_INTRL_ID" DIS="true" requirement="O"/>
+    <Field name="Party2PaymentFrequency" type="STRING" length="1" column="PARTY2_PAY_FREQ_CD" DIS="true" requirement="O" domain="D|W|M|Q|S|A" sourceColumn="V_PMT_FREQ_RCV_UNIT"/>
+    <Field name="DayCountConvention" type="STRING" length="3" column="DAY_CT_CNV_CD" DIS="true" requirement="O" domain="1|2|3|OTH" sourceColumn="V_DAY_COUNT_IND"/>
+    <Field name="ProductCategory" type="STRING" length="4" column="PRDCT_CTGRY_CD" DIS="true" requirement="O" domain="EQT|FI|CFI|OPT|FUT|FX|MF|COM|ETF|MM|PRE|CONV|SWAP|OTH|INF"/>
+    <Field name="ProductType" type="STRING" length="20" column="PRDCT_TYPE_CD" DIS="true" requirement="O"/>
+    <Field name="ProductSubtype" type="STRING" length="20" column="PRDCT_SUB_TYPE_CD" DIS="true" requirement="O"/>
+    <Field name="ProcessingBatch" type="STRING" column="PRCSNG_BATCH_NM" derivation="PROCESSING_BATCH"/>
+    <Field name="SubmissionDate" type="DATE" column="DATA_DUMP_DT" derivation="PROCESSING_DATE"/>
+    <Field name="MantasStructuredDealIdentifier" type="INTEGER" column="DEAL_SEQ_ID" derivation="SEQUENCE_ID"/>
+</DataMap>

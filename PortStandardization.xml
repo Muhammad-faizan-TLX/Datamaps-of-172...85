@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="PortStandardization" table="REF_PORT_CNTRY" businessKey="PortIdentifier" loadOperation="Overwrite">
+    <Field name="PortIdentifier" type="STRING" length="100" column="PORT_ID" DIS="true" requirement="M"/>
+    <Field name="PortName" type="STRING" length="100" column="PORT_NM" DIS="true" requirement="M"/>
+    <Field name="PortCode" type="STRING" length="100" column="PORT_CD" DIS="true" requirement="M"/>
+	<Field name="PortCountry" type="STRING" length="100" column="PORT_CNTRY" DIS="true" requirement="M"/>
+    <Field name="PortStandardName" type="STRING" length="300" column="PORT_STD_NM" DIS="true" requirement="M"/>
+    <Field name="GeoRisk" type="INTEGER" length="10" column="GEO_RISK" DIS="true" requirement="O"/>
+	<Field name="PortCountryISOCode" type="STRING" length="10" column="PORT_CNTRY_ISO" DIS="true" requirement="M"/>
+    <Field name="SourceSystem" type="STRING" length="30" column="V_DATA_ORIGIN" DIS="true" requirement="O"/>
+    <Field name="SubmissionDate" type="DATE" column="FIC_MIS_DATE" derivation="PROCESSING_DATE"/>
+</DataMap>

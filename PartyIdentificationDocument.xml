@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="PartyIdentificationDocument" table="PARTY_ID_DOC" businessKey="PartyIdentifier,DocumentType" loadOperation="InsertOrUpdate">
+    <Field name="PartyIdentifier" type="STRING" length="50" DIS="true" column="PARTY_ID" requirement="M"/>
+    <Field name="AssessmentType" type="STRING" length="20" DIS="true" column="ASSESSMENT_TYPE_CD" requirement="O"/>
+	<Field name="CustomerType" type="STRING" length="10" DIS="true" column="PARTY_TYPE_CD" requirement="O"/>
+    <Field name="DocumentName" type="STRING" length="200" DIS="true" column="DOC_NM" requirement="M"/>
+	<Field name="DocumentReferenceNumber" type="STRING" length="20" DIS="true" column="DOC_REF_NUM" requirement="M"/>
+	<Field name="DocumentType" type="STRING" length="50" DIS="true" column="DOC_TYPE_CD" requirement="M"/>
+    <Field name="GovernmentIssueIndicator" type="STRING" length="1" DIS="true" column="GOVT_DOC_FL" requirement="O"/>
+    <Field name="Jurisdiction" type="STRING" length="4" DIS="true" column="JRSDN_CD" requirement="O"/>
+    <Field name="SourceSystem" type="STRING" length="3" DIS="true" column="SRC_SYS_CD" requirement="O"/>
+	<Field name="ProcessingBatch" type="STRING" column="PRSNG_BATCH_NM" derivation="PROCESSING_BATCH" requirement="O"/>
+	<Field name="DataDumpDate" type="DATE" column="DATA_DUMP_DT" derivation="PROCESSING_DATE" requirement="O"/>
+</DataMap>

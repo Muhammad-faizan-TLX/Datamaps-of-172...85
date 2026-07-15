@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="OffsettingAccountPairStage" table="OFFSETTING_ACCT_PAIR_STAGE" businessKey="CustomerIdentifier,AccountIdentifier,CustomerBuyOrSellCode,SecurityIdentifier,TradeDate" loadOperation="Append">
+    <Query>
+      <![CDATA[
+    SELECT
+      	D1.CUST_INTRL_ID AS CUST_INTRL_ID,
+      	D1.ACCT_INTRL_ID AS ACCT_INTRL_ID,
+      	D1.BUY_SELL_CD AS CUST_BUY_SELL_CD,
+      	D1.TOT_TRADE_AM AS AGG_TRADE_PRNPL_BASE_AM,
+      	D1.TRADE_CT AS TRADE_CT,
+      	D2.CUST_INTRL_ID AS OFFST_CUST_INTRL_ID,
+      	D2.ACCT_INTRL_ID AS OFFST_ACCT_INTRL_ID,
+      	D2.BUY_SELL_CD AS OFFST_CUST_BUY_SELL_CD,
+      	D2.TOT_TRADE_AM AS OFFST_AGG_TRADE_PRNPL_BASE_AM,		                     
+      	D2.TRADE_CT AS OFFST_TRADE_CT,
+      	D1.SCRTY_INTRL_ID AS SCRTY_INTRL_ID,
+      	D1.TRADE_DT AS TRADE_DT
+      	--D1.DATA_DUMP_DT AS DATA_DUMP_DT
+      FROM
+      	DAILY_AGG_STAGE D1,
+      	DAILY_AGG_STAGE D2,
+      	ACCT A1,
+      	ACCT A2
+      WHERE
+      -- EXCLUDE RECORD SELF JOIN TO ITSELF
+      	D1.ACCT_INTRL_ID < D2.ACCT_INTRL_ID
+      -- TRADED ON THE OPPOSITE SIDES
+      AND 
+      	D1.BUY_SELL_CD != D2.BUY_SELL_CD
+      -- UNRELATED ACCOUNTS
+      AND 
+      	D1.ACCT_INTRL_ID = A1.ACCT_INTRL_ID
+      AND 
+      	D2.ACCT_INTRL_ID = A2.ACCT_INTRL_ID
+      AND 
+      	A1.PRMRY_CUST_INTRL_ID !=
+          A2.PRMRY_CUST_INTRL_ID
+      AND 
+      	A1.ULTMT_INSTL_CUST_INTRL_ID !=
+          A2.ULTMT_INSTL_CUST_INTRL_ID
+      -- TRADE ON THE SAME SECURITY
+      AND 
+      	D1.SCRTY_INTRL_ID = D2.SCRTY_INTRL_ID
+      -- TRADES ENTERED ON THE SAME DAY, USE TRADE ENTRY DATES
+      -- AND ASSUME THAT THEY'RE CLOSED TO THE ORDER ENTER DATES
+      AND 
+      	D1.TRADE_DT = D2.TRADE_DT
+      AND 
+      	D1.DATA_DUMP_DT = D2.DATA_DUMP_DT
+      
+      AND 
+      	((D1.TOT_TRADE_AM >= D2.TOT_TRADE_AM *0.9 AND D1.TOT_TRADE_AM <= D2.TOT_TRADE_AM *1.1)
+      OR
+      	(D2.TOT_TRADE_AM >= D1.TOT_TRADE_AM *0.9 AND D2.TOT_TRADE_AM <= D1.TOT_TRADE_AM *1.1))
+]]>
+</Query>
+    <Field name="AccountIdentifier" type="STRING" column="ACCT_INTRL_ID"/>
+    <Field name="AggregateTradePrincipalAmount-Base" type="REAL" column="AGG_TRADE_PRNPL_BASE_AM"/>
+    <Field name="CustomerBuyOrSellCode" type="STRING" column="CUST_BUY_SELL_CD"/>
+    <Field name="CustomerIdentifier" type="STRING" column="CUST_INTRL_ID"/>
+    <Field name="SubmissionDate" type="DATE" column="DATA_DUMP_DT" derivation="PROCESSING_DATE"/>
+    <Field name="OffsetPositionAccountIdentifier" type="STRING" column="OFFST_ACCT_INTRL_ID"/>
+    <Field name="OffsetPositionAggregateTradePrincipleAmount-Base" type="REAL" column="OFFST_AGG_TRADE_PRNPL_BASE_AM"/>
+    <Field name="OffsetPositionCustomerBuyOrSellCode" type="STRING" column="OFFST_CUST_INTRL_ID"/>
+    <Field name="NumberofOffsetPositionTrades" type="INTEGER" column="OFFST_TRADE_CT"/>
+    <Field name="SecurityIdentifier" type="STRING" column="SCRTY_INTRL_ID"/>
+    <Field name="NumberofTrades" type="INTEGER" column="TRADE_CT"/>
+    <Field name="TradeDate" type="DATE" column="TRADE_DT"/>
+    <Field name="OffsetPositionCustomerBuyOrSellCode" type="STRING" column="OFFST_CUST_BUY_SELL_CD"/>
+</DataMap>

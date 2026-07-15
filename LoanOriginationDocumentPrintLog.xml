@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="LoanOriginationDocumentPrintLog" table="LOAN_ORIG_DOC_PRINT_LOG" businessKey="LoanOriginationIdentifier,DocumentType" loadOperation="Overwrite" sourceTable="STG_APPLICATIONS_DOC_PRINT_LOG">
+    <Field name="LoanOriginationIdentifier" type="STRING" length="50" column="LOAN_ORIG_INTRL_ID" DIS="true" requirement="M" uppercase="true" sourceColumn="V_APPLN_NUMBER"/>
+    <Field name="DocumentType" type="STRING" length="10" column="DOC_TYPE_CD" DIS="true" requirement="M" sourceColumn="V_DOCUMENT_TYPE"/>
+    <Field name="DocumentPackage" type="STRING" length="8" column="DOC_PKG_TX" DIS="true" requirement="O" sourceColumn="V_DOCUMENT_PACKAGE"/>
+    <Field name="PrintDate" type="DATE" column="PRNT_DT" DIS="true" requirement="O" sourceColumn="V_DOCUMENT_PRINT_DATE"/>
+    <Field name="SourceSystem" type="STRING" length="3" column="SRC_SYS_CD" DIS="true" requirement="O" sourceColumn="V_DATA_ORIGIN" sourceCodeset="FSDF_SRC_SYS_CD"/>
+    <Field name="MantasLoanOriginationDocumentPrintLogIdentifier" type="INTEGER" column="LOAN_ORIG_PRNT_LOG_SEQ_ID" derivation="SEQUENCE_ID"/>
+    <Field name="ProcessingBatch" type="STRING" column="PRCSNG_BATCH_NM" derivation="PROCESSING_BATCH"/>
+    <Field name="SubmissionDate" type="DATE" column="DATA_DUMP_DT" derivation="PROCESSING_DATE"/>
+</DataMap>

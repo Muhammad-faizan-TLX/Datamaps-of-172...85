@@ -1,0 +1,58 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="RegisteredRepresentativeProfile" table="RGSTD_REP_SMRY_MNTH" businessKey="EmployeeIdentifier,SummaryStartDate" loadOperation="InsertOrUpdate">
+    <Query>
+      <![CDATA[
+      --MODE: UPDATE
+      --TAGET TABLE: RGSTD_REP_SMRY_MNTH
+      /*This sql updates the Registered Representative Summary Month table
+        with daily activity*/
+      
+      WITH IDQUERY AS (SELECT DISTINCT NTWK_LOGON_ID,
+                              F_TRUNC_DATE(TRADE_DT, 'MM') AS MNTH_SMRY_START_DT
+      FROM TRADE, NTWK_LOGON, KDD_PRCSNG_BATCH_CONTROL KPBC
+         WHERE LAST_DATA_DUMP_DT = KPBC.DATA_DUMP_DT
+          AND LAST_PRCSNG_BATCH_NM = KPBC.PRCSNG_BATCH_NM  
+         AND KPBC.EOD_PRCSNG_BATCH_FL = 'Y'
+         AND TRADE_ORIG_ID = NTWK_LOGON_ID
+         AND ((TRADE_ALLCN_RLSHP_CD = 'S' AND
+             (TRADE_PURP_CD = 'TRADE' OR TRADE_PURP_CD IS NULL)) OR
+             (TRADE_ALLCN_RLSHP_CD = 'B' AND TRADE_PURP_CD = 'IFADM')))
+      /* MAIN QUERY*/
+       SELECT IQ.NTWK_LOGON_ID AS USER_INTRL_ID,
+              IQ.MNTH_SMRY_START_DT,
+              SUM(LAST_CMSN_BASE_AM) AS TOT_CMSN_AM,
+              COUNT(*) AS TOT_TRD_CT,
+               SUM(CASE
+                    WHEN LAST_SOLCN_FL = 'Y' THEN
+                     1
+                    ELSE
+                     0
+                END) AS SOLCD_TRD_CT,
+              COUNT(DISTINCT TRADE_DT) AS SMRY_DY_CT,
+ 	      0 ACCT_NR_CRCTD_TRD_CT,
+ 	      0 ERR_ACCT_CRCTD_TRD_CT,
+ 	      0 TOT_CMSN_RDCTN_AM
+      FROM TRADE T, NTWK_LOGON NL,IDQUERY IQ
+      WHERE NL.NTWK_LOGON_ID = IQ.NTWK_LOGON_ID
+          AND TRADE_ORIG_ID = NL.NTWK_LOGON_ID
+          AND F_TRUNC_DATE(TRADE_DT, 'MM') = IQ.MNTH_SMRY_START_DT
+          AND ((TRADE_ALLCN_RLSHP_CD = 'S' AND
+              (TRADE_PURP_CD = 'TRADE' OR TRADE_PURP_CD IS NULL)) OR
+              (TRADE_ALLCN_RLSHP_CD = 'B' AND TRADE_PURP_CD = 'IFADM'))
+          GROUP BY IQ.NTWK_LOGON_ID,IQ.MNTH_SMRY_START_DT
+          
+      ]]>
+    </Query>
+    <Field name="EmployeeIdentifier" type="STRING" column="USER_INTRL_ID"/>
+    <Field name="SummaryStartDate" type="DATE" column="MNTH_SMRY_START_DT"/>
+    <Field name="LastProcessingBatch" type="STRING" column="PRCSNG_BATCH_NM" derivation="PROCESSING_BATCH"/>
+    <Field name="SummaryDayCount" type="INTEGER" column="SMRY_DY_CT" default="0"/>
+    <Field name="SolicitedTradeCount" type="INTEGER" column="SOLCD_TRD_CT" default="0"/>
+    <Field name="TotalTradeCount" type="INTEGER" column="TOT_TRD_CT" default="0"/>
+    <Field name="TotalCommissionAmount" type="REAL" column="TOT_CMSN_AM" default="0"/>
+    <Field name="MantasRegisteredRepProfileIdentifier" type="INTEGER" column="REP_SMRY_SEQ_ID" derivation="SEQUENCE_ID"/>
+    <Field name="TotalTradeswithAccountNumberCorrectionsCount" type="INTEGER" column="ACCT_NR_CRCTD_TRD_CT" default="0"/>
+    <Field name="LastUpdateDate" type="DATE" column="DATA_DUMP_DT" derivation="PROCESSING_DATE"/>
+    <Field name="TotalTradesCorrectedinErrorAccountcount" type="INTEGER" column="ERR_ACCT_CRCTD_TRD_CT" default="0"/>
+    <Field name="TotalCommissionReductionAmount" type="REAL" column="TOT_CMSN_RDCTN_AM" default="0"/>
+</DataMap>

@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="Trade_RemSeqID" table="TRADE" 
+		businessKey="TradeIdentifier,TradeDate" loadOperation="Update">
+  <Query>
+			<![CDATA[
+					WITH RPCLNG as         
+              (
+                SELECT 
+                      t.RPLCD_TRADE_INTRL_ID as TRADE_INTRL_ID,
+                      t.RPLCD_TRADE_DT as TRADE_DT,
+                      t.TRADE_SEQ_ID as RPLCNG_TRADE_SEQ_ID
+                FROM 
+                      trade t
+                WHERE
+                      t.RPLCD_TRADE_INTRL_ID is not null and RPLCNG_TRADE_SEQ_ID IS NOT NULL
+              ),
+              
+              ORIG as 
+              (
+                SELECT
+                      t.TRADE_INTRL_ID,
+                      t.TRADE_DT,
+                      t.TRADE_SEQ_ID as ORIG_TRADE_SEQ_ID,
+					  t.rplcd_trade_seq_id
+                FROM 
+                      TRADE t
+                WHERE
+                      t.rplcng_trade_intrl_id is null  and rplcd_trade_seq_id IS NOT NULL
+				-----------------------------------------------------
+				UNION
+				-----------------------------------------------------
+				SELECT 
+						tees.trd_ex_intrl_id as trade_intrl_id,
+						tees.trd_ex_dt as trade_dt,
+						t.trade_seq_id as ORIG_TRADE_SEQ_ID,
+						t.trade_seq_id as rplcd_trade_seq_id
+				
+				FROM 	trade_execution_event_stage tees inner join TRADE t on t.TRADE_INTRL_ID = tees.RPLCD_TRD_EX_INTRL_ID
+				WHERE 
+						tees.trd_ex_event_type_cd = '3' and rplcd_trade_seq_id IS NOT NULL AND tees.TRD_EX_EVENT_NB > -999
+
+              ),
+              parent as
+              (
+                SELECT
+                      tees.trd_ex_intrl_id as trade_intrl_id,
+                      tees.trd_ex_dt as trade_dt,
+                      t.trade_seq_id as PARNT_TRADE_SEQ_ID
+                FROM 
+                      TRADE t inner join trade_execution_event_stage tees 
+                      on t.trade_intrl_id = tees.TRD_EX_ALLCN_INTRL_ID
+                         and t.trade_dt = tees.trd_ex_dt and PARNT_TRADE_SEQ_ID IS NOT NULL
+				where tees.TRD_EX_EVENT_NB > -999		 
+              )
+          
+		  SELECT
+                RPCLNG.RPLCNG_TRADE_SEQ_ID,
+                ORIG.ORIG_TRADE_SEQ_ID,
+                parent.PARNT_TRADE_SEQ_ID,
+				orig.rplcd_trade_seq_id,
+                t.TRADE_INTRL_ID,
+                t.TRADE_DT 
+          FROM 
+                TRADE t
+                        LEFT OUTER JOIN RPCLNG on t.trade_intrl_id = RPCLNG.trade_intrl_id and t.trade_dt = RPCLNG.trade_dt  
+                        LEFT OUTER JOIN ORIG on t.trade_intrl_id = ORIG.trade_intrl_id  and t.trade_dt = ORIG.trade_dt 
+                        LEFT OUTER JOIN parent on t.trade_intrl_id = parent.trade_intrl_id and t.trade_dt = parent.trade_dt 
+						
+						
+			]]>
+  </Query>
+					<Field name="MantasReplacingTradeIdentifier" type="STRING" length="22" column="RPLCNG_TRADE_SEQ_ID" />
+					<Field name="MantasOriginalTradeIdentifier" type="INTEGER" length="22" column="ORIG_TRADE_SEQ_ID" />
+					<Field name="TradeIdentifier" type="STRING" length="50" column="TRADE_INTRL_ID"/>
+					<Field name="TradeDate" type="DATE" column="TRADE_DT"/>
+					<Field name="MantasParentTradeIdentifier" type="INTEGER" length="22" column="PARNT_TRADE_SEQ_ID" />
+					<Field name="MantasReplacedTradeIdentifier" type="STRING" length="22" column="RPLCD_TRADE_SEQ_ID" />
+</DataMap>

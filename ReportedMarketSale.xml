@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="ReportedMarketSale" table="REPORTED_SALE_STAGE" businessKey="MantasReportedSaleIdentifier" loadOperation="Stage" sourceTable="STG_REPORTED_MKT_SALE" sequenceName="SQ_REPORTED_SALE" counterName="REPORTED_SALE">
+  <Field name="MarketTime" type="TIME" column="PRNT_SALE_TS" DIS="true" requirement="M" sourceColumn="D_MKT_TIME"/>
+  <Field name="SecurityShortName" type="STRING" length="50" column="SCRTY_SHRT_NM" DIS="true" requirement="M" sourceColumn="V_INSTRUMENT_CODE"/>
+  <Field name="ReportedSaleUnitQuantity" type="REAL" length="20" column="PRNT_UNIT_QT" DIS="true" requirement="O" threshold="GREATER_THAN_ZERO" sourceColumn="N_REP_SALE_UNIT"/>
+  <Field name="ReportedSalePriceIssuing" type="REAL" length="20" column="PRNT_EXCTN_PR" DIS="true" requirement="M" threshold="GREATER_THAN_ZERO" sourceColumn="N_ISSUING_CCY_REP_SALE_PRICE"/>
+  <Field name="ReportedSaleExchangeIdentifier" type="STRING" length="50" column="PRNT_EXCH_MC_INTRL_ID" DIS="true" requirement="O" sourceColumn="V_REP_SALE_EXCHANGE_ID"/>
+  <Field name="Custom1Real" type="REAL" length="20" column="CSTM_1_RL" DIS="true" requirement="O"/>
+  <Field name="Custom2Real" type="REAL" length="20" column="CSTM_2_RL" DIS="true" requirement="O"/>
+  <Field name="Custom1Text" type="STRING" length="255" column="CSTM_1_TX" DIS="true" requirement="O"/>
+  <Field name="Custom2Text" type="STRING" length="255" column="CSTM_2_TX" DIS="true" requirement="O"/>
+  <Field name="YieldPercentage" type="REAL" length="8" column="PRNT_YIELD_PT" DIS="true" requirement="O"/>
+  <Field name="SourceSystem" type="STRING" length="3" column="SRC_SYS_CD" DIS="true" requirement="O" sourceColumn="V_DATA_ORIGIN"/>
+  <Field name="MantasReportedSaleIdentifier" type="INTEGER" column="RPTD_SALE_SEQ_ID" derivation="SEQUENCE_ID"/>
+</DataMap>

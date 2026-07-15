@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="KnowYourCustomerNameMatch" table="FCT_WLS_RESULT_STG" loadOperation="Stage">
+    <Query>
+      <![CDATA[     SELECT DISTINCT (FCT_TP_WLS_REQUESTS_PRCNG.V_FOCUS_CUST_NAME) as entity_name,
+                '' as entity_type
+  from FCT_TP_WLS_REQUESTS_PRCNG FCT_TP_WLS_REQUESTS_PRCNG
+where FCT_TP_WLS_REQUESTS_PRCNG.V_REQUEST_STATUS = 'R'
+   AND FCT_TP_WLS_REQUESTS_PRCNG.V_FOCUS_CUST_NAME IS NOT NULL
+      ]]>
+    </Query>
+    <Query>
+      <![CDATA[
+      SELECT DISTINCT wls.list_ntity_1_tx,
+                CASE wls.list_ntity_type_cd
+                  WHEN 'PN' THEN
+                   'P'
+                  WHEN 'PNA' THEN
+                   'P'
+                  WHEN 'NM' THEN
+                   ''
+                  WHEN 'NMA' THEN
+                   ''
+                  WHEN 'BN' THEN
+                   'B'
+                  WHEN 'BNA' THEN
+                   'B'
+                END
+  FROM watch_list_stage wls
+WHERE wls.list_ntity_type_cd IN ('PN', 'BN', 'NM', 'PNA', 'BNA', 'NMA')
+   AND wls.list_ntity_stat_tx NOT LIKE '%ERROR%'
+   AND wls.action_cd NOT IN ('P', 'R')
+   AND wls.list_src_type_cd != 'XMT'
+      ]]>
+    </Query>
+    <Field name="CustomerName" type="STRING" column="V_CUST_NAME"/>
+    <Field name="MatchName" type="STRING" column="V_MATCH_NAME"/>
+    <Field name="Score" type="INTEGER" column="N_MATCH_SCORE"/>
+</DataMap>

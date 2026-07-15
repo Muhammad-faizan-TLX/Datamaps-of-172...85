@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="Loan" table="LOAN" businessKey="LoanIdentifier" loadOperation="Overwrite">
+    <Field name="LoanIdentifier" type="STRING" length="50" column="LOAN_INTRL_ID" DIS="true" requirement="M"/>
+    <Field name="LoanType" type="STRING" length="20" column="LOAN_TYPE_CD" DIS="true" requirement="M" domain="PL|BL|CL|MF|MS|HE|LS|CC"/>
+    <Field name="LoanClassification" type="STRING" length="20" column="LOAN_CLASS_CD" DIS="true" requirement="O" domain="REV|NRV"/>
+    <Field name="LoanDescription" type="STRING" length="255" column="LOAN_DESC_TX" DIS="true" requirement="O"/>
+    <Field name="OriginationDate" type="DATE" column="LOAN_ORIG_DT" DIS="true" requirement="O"/>
+    <Field name="ExpectedDueDate" type="DATE" column="LOAN_EXPTD_DUE_DT" DIS="true" requirement="O"/>
+    <Field name="ActualPayoffDate" type="DATE" column="LOAN_ACTL_PAYOFF_DT" DIS="true" requirement="O"/>
+    <Field name="PaymentPeriod" type="STRING" length="20" column="LOAN_PAYMT_PERIOD_CD" DIS="true" requirement="O" domain="D|W|B|T|M|Q|A|S|N|Y|E|NA|U"/>
+    <Field name="CurrentInterestRate" type="REAL" length="20" column="LOAN_CURR_INT_RT" DIS="true" requirement="O"/>
+    <Field name="CurrentInterestRatePeriod" type="STRING" length="20" column="LOAN_CURR_INT_RT_PERIOD_CD" DIS="true" requirement="O"/>
+    <Field name="OriginalLoanAmount-Base" type="REAL" length="20" column="LOAN_ORIG_BASE_AM" DIS="true" requirement="O"/>
+    <Field name="FullPayoffAmount-Base" type="REAL" length="20" column="LOAN_FULL_PAYOFF_BASE_AM" DIS="true" requirement="O"/>
+    <Field name="MaximumLoanLimit-Base" type="REAL" length="20" column="MAX_LOAN_LIMIT_BASE_AM" DIS="true" requirement="O"/>
+    <Field name="BusinessDomains" type="STRING" length="65" column="BUS_DMN_LIST_TX" DIS="true" requirement="M"/>
+    <Field name="Jurisdiction" type="STRING" length="4" column="JRSDCN_CD" DIS="true" requirement="M"/>
+    <Field name="SourceSystem" type="STRING" length="3" column="SRC_SYS_CD" DIS="true" requirement="O" sourceColumn="V_DATA_ORIGIN" sourceCodeset="FSDF_SRC_SYS_CD"/>
+    <Field name="Custom1Date" type="DATE" column="CSTM_1_DT" DIS="true" requirement="O"/>
+    <Field name="Custom2Date" type="DATE" column="CSTM_2_DT" DIS="true" requirement="O"/>
+    <Field name="Custom3Date" type="DATE" column="CSTM_3_DT" DIS="true" requirement="O"/>
+    <Field name="Custom1Real" type="REAL" length="20" column="CSTM_1_RL" DIS="true" requirement="O"/>
+    <Field name="Custom2Real" type="REAL" length="20" column="CSTM_2_RL" DIS="true" requirement="O"/>
+    <Field name="Custom3Real" type="REAL" length="20" column="CSTM_3_RL" DIS="true" requirement="O"/>
+    <Field name="Custom1Text" type="STRING" length="255" column="CSTM_1_TX" DIS="true" requirement="O"/>
+    <Field name="Custom2Text" type="STRING" length="255" column="CSTM_2_TX" DIS="true" requirement="O"/>
+    <Field name="Custom3Text" type="STRING" length="255" column="CSTM_3_TX" DIS="true" requirement="O"/>
+    <Field name="Custom4Text" type="STRING" length="255" column="CSTM_4_TX" DIS="true" requirement="O"/>
+    <Field name="Custom5Text" type="STRING" length="255" column="CSTM_5_TX" DIS="true" requirement="O"/>
+    <Field name="LifeCap" type="REAL" length="5" column="LIFE_CAP_PT" DIS="true" requirement="O"/>
+    <Field name="ProductCode" type="STRING" length="6" column="PRDCT_CD" DIS="true" requirement="O"/>
+    <Field name="ModificationDate" type="DATE" column="LOAN_MOD_DT" DIS="true" requirement="O"/>
+	<Field name="OriginalLoanAmount-Reporting" type="REAL" length="20" column="LOAN_ORIG_RPTNG_AM" DIS="true" requirement="O"/>
+    <Field name="FullPayoffAmount-Reporting" type="REAL" length="20" column="LOAN_FULL_PAYOFF_RPTNG_AM" DIS="true" requirement="O"/>
+    <Field name="MaximumLoanLimit-Reporting" type="REAL" length="20" column="MAX_LOAN_LIMIT_RPTNG_AM" DIS="true" requirement="O"/>
+	<Field name="OriginalLoanAmount-Functional" type="REAL" length="20" column="LOAN_ORIG_FUNC_AM" DIS="true" requirement="O"/>
+    <Field name="FullPayoffAmount-Functional" type="REAL" length="20" column="LOAN_FULL_PAYOFF_FUNC_AM" DIS="true" requirement="O"/>
+    <Field name="MaximumLoanLimit-Functional" type="REAL" length="20" column="MAX_LOAN_LIMIT_FUNC_AM" DIS="true" requirement="O"/>
+	<Field name="ReportingCurrency" type="STRING" length="3" column="RPTNG_CRNCY_CD" DIS="true" requirement="O"/>
+	<Field name="FunctionalCurrency" type="STRING" length="3" column="FUNC_CRNCY_CD" DIS="true" requirement="O"/>
+    <Field name="MantasLoanIdentifier" type="INTEGER" column="LOAN_SEQ_ID" derivation="SEQUENCE_ID"/>
+    <Field name="ProcessingBatch" type="STRING" column="PRCSNG_BATCH_NM" derivation="PROCESSING_BATCH"/>
+    <Field name="SubmissionDate" type="DATE" column="DATA_DUMP_DT" derivation="PROCESSING_DATE"/>
+</DataMap>

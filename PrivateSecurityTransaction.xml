@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="PrivateSecurityTransaction" table="EMP_PVT_SCRTY_TRXN" loadOperation="Stage">
+    <Field name="EmployeeIdentifier" type="STRING" length="50" column="EMP_INTRL_ID" DIS="true" requirement="M"/>
+    <Field name="PrivateSecurityTransactionDescription" type="STRING" length="2000" column="PVT_SCRTY_TRXN_DESC_TX" DIS="true" requirement="M"/>
+    <Field name="EmployeeSubmissionDateandTime" type="DATE" column="PVT_SCRTY_TRXN_SUBMIT_DT" DIS="true" requirement="M"/>
+    <Field name="SourceSystem" type="STRING" length="3" column="SRC_SYS_CD" DIS="true" requirement="O"/>
+    <Field name="OraclePrivateSecurityTransactionIdentifier" type="INTEGER" column="PVT_SCRTY_TRXN_SEQ_ID" derivation="SEQUENCE_ID"/>
+    <Field name="ProcessingBatch" type="STRING" column="PRCSNG_BATCH_NM" derivation="PROCESSING_BATCH"/>
+    <Field name="SubmissionDate" type="DATE" column="DATA_DUMP_DT" derivation="PROCESSING_DATE"/>
+</DataMap>

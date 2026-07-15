@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="SecurityMarketDaily" table="SCRTY_MKT_DAILY" businessKey="SecurityIdentifier,MarketDate" loadOperation="InsertOrUpdate" sourceTable="STG_INSTRUMENT_MARKET_PRICES">
+    <Field name="SecurityIdentifier" type="STRING" length="50" column="SCRTY_INTRL_ID" DIS="true" requirement="M" sourceColumn="V_INSTRUMENT_CODE"/>
+    <Field name="MarketDate" type="DATE" column="MKT_DT" DIS="true" requirement="M" sourceColumn="D_MARKET_DATE"/>
+    <Field name="OpeningPrice-Issuing" type="REAL" length="20" column="MKT_OPEN_ISSNG_PR" DIS="true" requirement="O" threshold="GREATER_THAN_ZERO" sourceColumn="N_OPEN_PRICE"/>
+    <Field name="OpeningPrice-Base" type="REAL" length="20" column="MKT_OPEN_BASE_PR" DIS="true" requirement="O" threshold="GREATER_THAN_ZERO" sourceColumn="N_OPEN_PRICE_LCY"/>
+    <Field name="ClosingPrice-Issuing" type="REAL" length="20" column="MKT_CLS_ISSNG_PR" DIS="true" requirement="O" threshold="GREATER_THAN_ZERO" sourceColumn="N_CLOSE_PRICE"/>
+    <Field name="ClosingPrice-Base" type="REAL" length="20" column="MKT_CLS_BASE_PR" DIS="true" requirement="O" threshold="GREATER_THAN_ZERO" sourceColumn="N_CLOSE_PRICE_LCY"/>
+    <Field name="HighPrice-Issuing" type="REAL" length="20" column="SCRTY_HIGH_ISSNG_PR" DIS="true" requirement="O" threshold="GREATER_THAN_ZERO" sourceColumn="N_HIGH_PRICE"/>
+    <Field name="LowPrice-Issuing" type="REAL" length="20" column="SCRTY_LOW_ISSNG_PR" DIS="true" requirement="O" threshold="GREATER_THAN_ZERO" sourceColumn="N_LOW_PRICE"/>
+    <Field name="CurrentDayVolume" type="REAL" length="20" column="DAILY_SHARE_QT" DIS="true" requirement="O" threshold="GREATER_THAN_OR_EQUAL_ZERO" sourceColumn="N_CURRENT_DAY_VOLUME"/>
+    <Field name="VolatilityRating" type="REAL" length="10" column="VOLTY_RTNG_NB" DIS="true" requirement="O" sourceColumn="N_VOLATILITY_RATING"/>
+    <Field name="EndofDayVWAP-Issuing" type="REAL" length="20" column="END_OF_DAY_VWAP_ISSNG_PR" DIS="true" requirement="O" threshold="GREATER_THAN_OR_EQUAL_ZERO" sourceColumn="N_EOD_VWAP"/>
+    <Field name="EndofDayVWAP-Base" type="REAL" length="20" column="END_OF_DAY_VWAP_BASE_PR" DIS="true" requirement="O" threshold="GREATER_THAN_OR_EQUAL_ZERO"/>
+    <Field name="GeneralOvernightLendingRate" type="REAL" length="8" column="GENRL_OVRNT_LNDNG_RT" DIS="true" requirement="O" sourceColumn="N_GNRL_OVERNIGHT_LENDING_RATE"/>
+    <Field name="OptionStrikePrice-Base" type="REAL" length="20" column="OPTNS_STRK_BASE_PR" DIS="true" requirement="O" threshold="GREATER_THAN_ZERO" sourceColumn="N_OPTION_STRIKE_LCY"/>
+    <Field name="SourceSystem" type="STRING" length="3" column="SRC_SYS_CD" DIS="true" requirement="O" sourceColumn="V_DATA_ORIGIN" sourceCodeset="FSDF_SRC_SYS_CD"/>
+    <Field name="CurrentYieldPercentage" type="REAL" length="8" column="CURR_YIELD" DIS="true" requirement="O" sourceColumn="N_CURRENT_YIELD_PCT"/>
+    <Field name="YieldToCallPutPercentage" type="REAL" length="8" column="YIELD_TO_CALL_PUT" DIS="true" requirement="O" sourceColumn="N_YIELD_TO_CALL_PUT_PCT"/>
+    <Field name="YieldToMaturityPercentage" type="REAL" length="8" column="YIELD_TO_MTRTY" DIS="true" requirement="O" sourceColumn="N_YIELD_TO_MATURITY"/>
+    <Field name="OpenInterestUnitQuantity" type="REAL" length="20" column="OPEN_INT_UNIT_QT" DIS="true" requirement="O" sourceColumn="N_OPEN_INTEREST_QTY"/>
+    <Field name="NetChange-Issuing" type="REAL" length="20" column="NET_CHG_ISSNG_AM" DIS="true" requirement="O" sourceColumn="N_NET_CHANGE"/>
+	<Field name="BuyImbalanceStartTime" type="TIME" DIS="true" requirement="O"/>
+    <Field name="BuyImbalanceEndTime" type="TIME" DIS="true" requirement="O"/>
+    <Field name="SellImbalanceStartTime" type="TIME" DIS="true" requirement="O"/>
+    <Field name="SellImbalanceEndTime" type="TIME" DIS="true" requirement="O"/>
+	<Field name="BuyImbalanceStartTimeValue" type="STRING" column="BUY_IMBAL_START_TM" derivation="LOCAL_TIME" timeSource="BuyImbalanceStartTime"/>
+    <Field name="BuyImbalanceEndTimeValue" type="STRING" column="BUY_IMBAL_END_TM" derivation="LOCAL_TIME" timeSource="BuyImbalanceEndTime"/>
+    <Field name="SellImbalanceStartTimeValue" type="STRING" column="SELL_IMBAL_START_TM" derivation="LOCAL_TIME" timeSource="SellImbalanceStartTime"/>
+    <Field name="SellImbalanceEndTimeValue" type="STRING" column="SELL_IMBAL_END_TM" derivation="LOCAL_TIME" timeSource="SellImbalanceEndTime"/>
+	<Field name="Four-weekAverageDailyShareQuantity" type="REAL" column="AVG_4WK_SHARE_QT"/>
+    <Field name="Quarter-to-DateMarketShareQuantity" type="REAL" column="QTD_MKT_SHARE_QT"/>
+	<Field name="GeneralOvernightLendingRateDate" type="DATE" column="GENRL_OVRNT_LNDNG_RT_DT"/>
+    <Field name="AveragePrincipalAmount-Issuing" type="REAL" column="AVG_PRNPL_AM"/>
+    <Field name="DailyTradeCount" type="INTEGER" column="DLY_TRADE_CT"/>
+	<Field name="ImbalanceTimeOffset" type="STRING" column="IMBAL_TM_OFFST_TX"/>
+    <Field name="PreviousFour-weekAverageDailyShareQuantity" type="REAL" column="PREV_AVG_4WK_SHARE_QT"/>
+    <Field name="ProcessingBatch" type="STRING" column="PRCSNG_BATCH_NM" derivation="PROCESSING_BATCH"/>
+    <Field name="SubmissionDate" type="DATE" column="DATA_DUMP_DT" derivation="PROCESSING_DATE"/>
+    <Field name="MantasSecurityMarketDailyIdentifier" type="INTEGER" column="SCRTY_MKT_SEQ_ID" derivation="SEQUENCE_ID"/>
+</DataMap>

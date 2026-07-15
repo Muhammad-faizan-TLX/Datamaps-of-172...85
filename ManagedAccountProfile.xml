@@ -1,0 +1,60 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="ManagedAccountProfile" table="MANGD_ACCT_SMRY_MNTH" businessKey="AccountIdentifier,PeriodStartDate" loadOperation="InsertOrUpdate">
+    <Query>
+      <![CDATA[
+      
+      WITH
+        DATE_QUERY AS (
+          		SELECT 	F_TRUNC_DATE(DATA_DUMP_DT, 'MM') AS MNTH_SMRY_START_DT , ADD_MONTHS(F_TRUNC_DATE(DATA_DUMP_DT, 'MM'), 1) MNTH_SMRY_END_DT
+          		FROM 	KDD_PRCSNG_BATCH_CONTROL
+          		)
+        ,IAP_QUERY AS (
+         		SELECT DISTINCT ACCT_INTRL_ID
+          		FROM MANGD_ACCT_SMRY_DAILY MASD1, KDD_PRCSNG_BATCH_CONTROL KPBC
+          		WHERE 	MASD1.DATA_DUMP_DT   = KPBC.DATA_DUMP_DT
+          		AND 	MASD1.PRCSNG_BATCH_NM = KPBC.PRCSNG_BATCH_NM
+          		AND 	KPBC.EOD_PRCSNG_BATCH_FL = 'Y'
+         		)
+      SELECT  
+      MASD.ACCT_INTRL_ID AS ACCT_INTRL_ID,
+      DATE_QUERY.MNTH_SMRY_START_DT,
+      COUNT(MASD.MANGD_ACCT_DLY_SMRY_SEQ_ID) as	SMRY_DY_CT,	
+      SUM(COALESCE(MASD.BLK_ALLCN_TRD_WIN_AM,0)) AS BLK_ALLCN_TRD_WIN_AM,
+      SUM(COALESCE(MASD.BLK_ALLCN_TRD_WIN_CT,0)) AS BLK_ALLCN_TRD_WIN_CT,
+      SUM(COALESCE(MASD.BLK_ALLCN_TRD_LOSS_AM,0)) AS BLK_ALLCN_TRD_LOSS_AM,
+      SUM(COALESCE(MASD.BLK_ALLCN_TRD_LOSS_CT,0)) AS BLK_ALLCN_TRD_LOSS_CT,
+      SUM(COALESCE(MASD.BLK_ALLCN_DAY_TRD_WIN_AM,0)) AS BLK_ALLCN_DAY_TRD_WIN_AM,
+      SUM(COALESCE(MASD.BLK_ALLCN_DAY_TRD_WIN_CT,0)) AS BLK_ALLCN_DAY_TRD_WIN_CT,
+      SUM(COALESCE(MASD.BLK_ALLCN_DAY_TRD_LOSS_AM,0)) AS BLK_ALLCN_DAY_TRD_LOSS_AM,
+      SUM(COALESCE(MASD.BLK_ALLCN_DAY_TRD_LOSS_CT,0)) AS BLK_ALLCN_DAY_TRD_LOSS_CT,
+      SUM(MASD.INTER_HH_SBLG_ACCT_JRNL_OUT_CT) AS INTER_HH_SBLG_ACCT_JRNL_OUT_CT,
+      SUM(MASD.INTER_HH_SBLG_ACCT_JRNL_IN_CT) AS INTER_HH_SBLG_ACCT_JRNL_IN_CT,
+      SUM(MASD.INTER_HH_SBLG_ACCT_JRNL_OUT_AM) AS INTER_HH_SBLG_ACCT_JRNL_OUT_AM,
+      SUM(MASD.INTER_HH_SBLG_ACCT_JRNL_IN_AM) AS INTER_HH_SBLG_ACCT_JRNL_IN_AM
+      from MANGD_ACCT_SMRY_DAILY MASD, IAP_QUERY IAP_QUERY, DATE_QUERY DATE_QUERY 
+      WHERE MASD.ACCT_INTRL_ID = IAP_QUERY.ACCT_INTRL_ID
+      AND MASD.DATA_DUMP_DT >= DATE_QUERY.MNTH_SMRY_START_DT
+      AND MASD.DATA_DUMP_DT <  DATE_QUERY.MNTH_SMRY_END_DT
+      GROUP BY MASD.ACCT_INTRL_ID, DATE_QUERY.MNTH_SMRY_START_DT
+       
+      ]]>
+    </Query>
+	<Field name="AccountIdentifier" type="STRING" column="ACCT_INTRL_ID"/>
+	<Field name="PeriodStartDate" type="DATE" column="MNTH_SMRY_START_DT"/>
+    <Field name="LastProcessingBatch" type="STRING" column="LAST_PRCSNG_BATCH_NM" derivation="PROCESSING_BATCH"/>
+    <Field name="LastUpdateDate" type="DATE" column="LAST_UPDT_DT" derivation="PROCESSING_DATE"/>
+	<Field name="SummaryDayCount" type="INTEGER" column="SMRY_DY_CT"/>
+	<Field name="UnfavorableBlockSame-DayTradeAllocationAmount" type="REAL" column="BLK_ALLCN_DAY_TRD_LOSS_AM"/>
+	<Field name="UnfavorableBlockSame-DayTradeAllocationCount" type="INTEGER" column="BLK_ALLCN_DAY_TRD_LOSS_CT"/>
+	<Field name="UnfavorableBlockTradeAllocationAmount" type="REAL" column="BLK_ALLCN_TRD_LOSS_AM"/>
+	<Field name="UnfavorableBlockTradeAllocationCount" type="INTEGER" column="BLK_ALLCN_TRD_LOSS_CT"/>
+	<Field name="FavorableBlockSame-DayTradeAllocationAmount" type="REAL" column="BLK_ALLCN_DAY_TRD_WIN_AM"/>
+	<Field name="FavorableBlockSame-DayAllocationCount" type="INTEGER" column="BLK_ALLCN_DAY_TRD_WIN_CT"/>
+	<Field name="FavorableBlockTradeAllocationAmount" type="REAL" column="BLK_ALLCN_TRD_WIN_AM"/>
+	<Field name="FavorableBlockTradeAllocationCount" type="INTEGER" column="BLK_ALLCN_TRD_WIN_CT"/>
+	<Field name="IncomingJournalswUnrelatedSubaccounts-Amount" type="REAL" column="INTER_HH_SBLG_ACCT_JRNL_IN_AM"/>
+	<Field name="OutgoingJournalswUnrelatedSubaccounts-Amount" type="REAL" column="INTER_HH_SBLG_ACCT_JRNL_OUT_AM"/>
+	<Field name="IncomingJournalswUnrelatedSubaccounts-Count" type="INTEGER" column="INTER_HH_SBLG_ACCT_JRNL_IN_CT"/>
+	<Field name="OutgoingJournalswUnrelatedSubaccounts-Count" type="INTEGER" column="INTER_HH_SBLG_ACCT_JRNL_OUT_CT"/>
+    <Field name="MantasManagedAccountProfileIdentifier" type="INTEGER" column="MANGD_ACCT_SMRY_SEQ_ID" derivation="SEQUENCE_ID"/>
+</DataMap>

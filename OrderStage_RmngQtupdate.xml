@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="OrderStage" table="ORDR_STAGE" businessKey="OrderIdentifier,OrderEventNumber,OrderPlacementDate" loadOperation="Update">
+<Query>
+<![CDATA[
+WITH T12 AS(
+select OS1.ORDR_INTRL_ID AS ORDR,
+       OS1.ORDR_EVENT_NB AS EVENT_NUM,
+       OS1.ORDR_PLCMT_DT AS PLCMT_DT,
+       OS1.ORDR_UNIT_QT AS ORDR_QT,
+       OS1.ORDR_EVENT_TYPE_CD AS EVENT_TYPE,
+       OS1.ORDR_RMNG_UNIT_QT AS ORDR_RMNG_QT,
+       OS2.ORDR_INTRL_ID AS PREV_ORDR,
+       OS2.ORDR_EVENT_NB AS PREV_EVENT_NUM,
+       OS2.ORDR_EVENT_NB AS PREV_PLCMT_DT,
+       OS2.ORDR_UNIT_QT AS PREV_ORDR_QT,
+       OS2.ORDR_EVENT_TYPE_CD AS PREV_EVENT_TYPE,
+       OS2.ORDR_RMNG_UNIT_QT AS PREV_ORDR_RMNG_QT,
+       ROW_NUMBER() OVER (PARTITION BY OS1.ORDR_INTRL_ID,OS1.ORDR_EVENT_NB ORDER BY OS2.ORDR_EVENT_NB ) DUP
+  from ORDR_STAGE OS1 
+       left outer join ORDR_STAGE OS2 ON OS1.ORDR_INTRL_ID = OS2.ORDR_INTRL_ID AND 
+										 OS2.ORDR_EVENT_NB > -999 AND
+										 OS1.ORDR_EVENT_NB > -999 
+        AND OS1.ORDR_PLCMT_DT = OS2.ORDR_PLCMT_DT
+        AND OS1.ORDR_EVENT_NB < OS2.ORDR_EVENT_NB	   
+),
+temp1 AS(
+Select ORDR,
+       EVENT_NUM,
+       PLCMT_DT,
+       ORDR_QT,
+       EVENT_TYPE,
+       ORDR_RMNG_QT,
+       PREV_ORDR,
+       PREV_EVENT_NUM,
+       PREV_PLCMT_DT,
+       PREV_ORDR_QT,
+       PREV_EVENT_TYPE,
+       PREV_ORDR_RMNG_QT
+  from T12
+ where DUP=1
+),
+t1(ORDR,EVENT_NUM,PLCMT_DT,ORDR_QT,PREV_EVENT_NUM,PREV_PLCMT_DT,ORDR_RMNG_QT,UPD_RMNG_QT) AS (
+  SELECT ORDR,
+         EVENT_NUM,
+         PLCMT_DT,
+         ORDR_QT,
+         PREV_EVENT_NUM,
+         PREV_PLCMT_DT,
+         ORDR_RMNG_QT,
+         ORDR_RMNG_QT AS UPD_RMNG_QT
+  FROM   temp1 
+  WHERE  ORDR_RMNG_QT IS NOT NULL
+  UNION ALL
+  SELECT t2.ORDR,
+         t2.EVENT_NUM,
+		     t2.PLCMT_DT,
+         t2.ORDR_QT,
+         t2.PREV_EVENT_NUM,
+         t2.PREV_PLCMT_DT,
+         t2.ORDR_RMNG_QT,
+         CASE WHEN t2.ORDR_RMNG_QT IS NOT NULL THEN t2.ORDR_RMNG_QT
+              WHEN t2.EVENT_TYPE = 'RT' THEN t1.UPD_RMNG_QT
+              WHEN t2.Event_Type = 'MF' THEN t1.UPD_RMNG_QT - (t1.ORDR_QT - t2.ORDR_QT)
+              ELSE 1111
+         END AS UPD_RMNG_QT
+  FROM   temp1 t2, t1
+  WHERE  t2.EVENT_NUM = t1.PREV_EVENT_NUM
+         AND t2.ORDR = t1.ORDR
+         AND t2.PLCMT_DT = t1.PLCMT_DT
+)
+SELECT DISTINCT ORDR AS ORDR_INTRL_ID,
+       EVENT_NUM AS ORDR_EVENT_NB,
+       PLCMT_DT AS ORDR_PLCMT_DT,
+       UPD_RMNG_QT AS ORDR_RMNG_UNIT_QT
+  FROM t1   
+]]>
+</Query>
+    <Field name="OrderIdentifier" type="STRING" length="50" column="ORDR_INTRL_ID"/>
+    <Field name="OrderEventNumber" type="INTEGER"  length="10" column="ORDR_EVENT_NB"/>
+	<Field name="OrderPlacementDate" type="DATE" column="ORDR_PLCMT_DT"/>
+    <Field name="OrderRemainingUnitQuantity" type="REAL" column="ORDR_RMNG_UNIT_QT" />
+</DataMap>

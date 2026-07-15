@@ -1,0 +1,304 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="OrderStage" table="ORDR_STAGE" businessKey="OrderIdentifier,OrderEventNumber" loadOperation="Append">
+<Query>
+<![CDATA[
+WITH chld_prnt_ordrs AS(
+select distinct 
+	   ordr.LAST_ORDR_UNIT_QT, 
+	   ordr.ordr_intrl_id, 
+	   ordr.ordr_plcmt_dt,
+	   prnt_ordr_intrl_id,
+	   prnt_ordr_plcmt_dt
+ from  ordr
+       left outer join ordr_stage on ordr.ordr_intrl_id = ordr_stage.ordr_intrl_id and
+									 ordr.ordr_plcmt_dt = ordr_stage.ordr_plcmt_dt
+ where prnt_ordr_intrl_id is not null
+       and ordr_event_nb > -999 
+),
+chld_ordr_unit AS(
+select sum(LAST_ORDR_UNIT_QT) as chld_unit_sum, 
+	   prnt_ordr_intrl_id,
+	   prnt_ordr_plcmt_dt
+ from chld_prnt_ordrs
+group by prnt_ordr_intrl_id,
+		 prnt_ordr_plcmt_dt
+),
+max_event_tm AS (
+	select max(to_char(trd_ex_event_utc_dt,'YYYYMMDD')||trd_ex_event_utc_tm ) max_tm
+	  from trade_execution_event_stage
+),
+max_event_rec AS (
+	select max(trd_ex_event_dt) trd_ex_event_dt, 
+		   max(trd_ex_event_tm) trd_ex_event_tm,
+		   max(trd_ex_event_tm_offst_tx) trd_ex_event_tm_offst_tx,
+		   max(trd_ex_event_utc_dt) trd_ex_event_utc_dt,
+		   max(trd_ex_event_utc_tm) trd_ex_event_utc_tm
+     from trade_execution_event_stage 
+		  inner join max_event_tm on max_event_tm.max_tm = to_char(trd_ex_event_utc_dt,'YYYYMMDD')||trd_ex_event_utc_tm
+),
+MAIN_QRY AS(	 
+SELECT ORDR.ORDR_INTRL_ID AS ORDR_INTRL_ID,
+       -3   AS ORDR_EVENT_NB,
+       'MB' AS ORDR_EVENT_TYPE_CD,
+       ORDR.ORDR_PLCMT_DT AS ORDR_PLCMT_DT,
+	   max_event_rec.trd_ex_event_dt AS ORDR_EVENT_DT,
+       max_event_rec.trd_ex_event_tm AS ORDR_EVENT_TM,
+	   ORDR.ORDR_SEQ_ID,
+       OPEN_ORDR_STAGE.ORDR_UNIT_QT AS ORDR_ORIG_UNIT_QT,
+       NULL AS LAST_ORDR_LIMIT_ISSNG_PR,
+       NULL AS LAST_ORDR_STOP_ISSNG_PR,
+       'N' BNCHD_ORDR_FL,
+       NULL  LAST_RCVD_BY_DESK_ID,
+       OPEN_ORDR_STAGE.ORDR_RMNG_UNIT_QT LAST_ORDR_RMNG_UNIT_QT,
+       ORDR.LAST_ORDR_EXP_DT,
+       ORDR.LAST_ORDR_EXP_TM,
+       NULL LAST_ORDR_TYPE_CD,
+       NULL LAST_ORDR_TIF_CD,
+       'N' AS EVT_OUT_OF_SEQ_FL,
+       NULL LAST_BUYER_SELLR_ACCT_ID,
+       ORDR.LAST_ISSUR_REP_FL,
+       ORDR.LAST_PGRM_TRDNG_FL,
+       ORDR.LAST_ARBTG_FL,
+       ORDR.LAST_DEST_MC_INTRL_ID,
+       max_event_rec.trd_ex_event_tm_offst_tx AS LAST_UPDT_TM_OFFST_TX,
+       NULL AS LAST_ORDR_LIMIT_BASE_PR,
+       NULL AS LAST_ORDR_STOP_BASE_PR,
+	   max_event_rec.trd_ex_event_utc_dt AS LAST_UPDT_UTC_DT,
+       max_event_rec.trd_ex_event_utc_tm AS LAST_UPDT_UTC_TM,
+       ORDR.TP_LVL_ORDR_SEQ_ID,
+       'MTS' ORIG_SRC_SYS_CD
+  FROM ORDR 
+       INNER JOIN OPEN_ORDR_STAGE ON OPEN_ORDR_STAGE.ORDR_INTRL_ID = ORDR.ORDR_INTRL_ID
+                                    AND OPEN_ORDR_STAGE.ORDR_PLCMT_DT = ORDR.ORDR_PLCMT_DT
+       LEFT OUTER JOIN ORDR_STAGE ON ORDR_STAGE.ORDR_INTRL_ID = ORDR.ORDR_INTRL_ID
+				                    AND ORDR_STAGE.ORDR_PLCMT_DT = ORDR.ORDR_PLCMT_DT
+									AND ORDR_STAGE.ordr_event_nb > -999
+	   left outer join max_event_rec on 1 = 1
+  WHERE (NVL(ORDR.LAST_ORDR_RMNG_UNIT_QT,-1) != NVL(OPEN_ORDR_STAGE.ORDR_RMNG_UNIT_QT,-1)
+         AND ORDR.ORDR_CLOSED_DT IS NULL
+         AND ORDR_STAGE.ORDR_INTRL_ID IS NOT NULL)
+		  OR ORDR.CNCLD_ORDR_DT IS NOT NULL
+  UNION ALL
+  SELECT ORDR.ORDR_INTRL_ID AS ORDR_INTRL_ID,
+         -1   AS ORDR_EVENT_NB,
+         'NW' AS ORDR_EVENT_TYPE_CD,
+       ORDR.ORDR_PLCMT_DT AS ORDR_PLCMT_DT,
+	   OPEN_ORDR_STAGE.ORDR_PLCMT_DT AS ORDR_EVENT_DT,
+       OPEN_ORDR_STAGE.ORDR_EVENT_TM AS ORDR_EVENT_TM, 
+	   ORDR.ORDR_SEQ_ID,
+       ORDR.ORDR_ORIG_UNIT_QT,
+       OPEN_ORDR_STAGE.ORDR_LIMIT_ISSNG_PR AS LAST_ORDR_LIMIT_ISSNG_PR,
+       OPEN_ORDR_STAGE.ORDR_STOP_ISSNG_PR  AS LAST_ORDR_STOP_ISSNG_PR,
+       'N' BNCHD_ORDR_FL,
+       ORDR.LAST_RCVD_BY_DESK_ID,
+       OPEN_ORDR_STAGE.ORDR_RMNG_UNIT_QT,
+       ORDR.LAST_ORDR_EXP_DT,
+       ORDR.LAST_ORDR_EXP_TM,
+       ORDR.LAST_ORDR_TYPE_CD,
+       NVL(ORDR.LAST_ORDR_TIF_CD,OPEN_ORDR_STAGE.ORDR_TIF_CD) LAST_ORDR_TIF_CD,
+       ORDR.EVT_OUT_OF_SEQ_FL,
+       ORDR.LAST_BUYER_SELLR_ACCT_ID,
+       ORDR.LAST_ISSUR_REP_FL,
+       ORDR.LAST_PGRM_TRDNG_FL,
+       ORDR.LAST_ARBTG_FL,
+       ORDR.LAST_DEST_MC_INTRL_ID,
+       OPEN_ORDR_STAGE.ORDR_EVENT_TM_OFFST_TX AS LAST_UPDT_TM_OFFST_TX,
+       OPEN_ORDR_STAGE.ORDR_LIMIT_BASE_PR AS LAST_ORDR_LIMIT_BASE_PR,
+       OPEN_ORDR_STAGE.ORDR_STOP_BASE_PR AS LAST_ORDR_STOP_BASE_PR,
+	   OPEN_ORDR_STAGE.ORDR_EVENT_UTC_DT AS LAST_UPDT_UTC_DT,
+       OPEN_ORDR_STAGE.ORDR_EVENT_UTC_TM AS LAST_UPDT_UTC_TM,
+       ORDR.TP_LVL_ORDR_SEQ_ID,
+	   ORDR.ORIG_SRC_SYS_CD
+  FROM ORDR
+  LEFT OUTER JOIN ORDR_STAGE ON ORDR_STAGE.ORDR_INTRL_ID = ORDR.ORDR_INTRL_ID
+									          AND ORDR_STAGE.ordr_event_nb > -999
+				                    AND ORDR_STAGE.ORDR_PLCMT_DT = ORDR.ORDR_PLCMT_DT
+  LEFT OUTER JOIN OPEN_ORDR_STAGE ON OPEN_ORDR_STAGE.ORDR_INTRL_ID = ORDR.ORDR_INTRL_ID
+                            AND OPEN_ORDR_STAGE.ORDR_PLCMT_DT = ORDR.ORDR_PLCMT_DT
+  LEFT OUTER JOIN ORDR_EVENT ON ORDR.ORDR_SEQ_ID = ORDR_EVENT.ORDR_SEQ_ID
+                             AND ORDR_EVENT.Ordr_Event_Type_Cd = 'NW'
+  WHERE ORDR_STAGE.ORDR_INTRL_ID IS NULL
+        AND ORDR.ORDR_CLOSED_DT IS NULL
+        AND OPEN_ORDR_STAGE.ORDR_INTRL_ID IS NOT NULL
+		    AND ORDR_EVENT.ORDR_EVENT_SEQ_ID IS NULL
+  UNION ALL 
+  SELECT ORDR.ORDR_INTRL_ID AS ORDR_INTRL_ID,
+         -2   AS ORDR_EVENT_NB,
+         'RT' AS ORDR_EVENT_TYPE_CD,
+       ORDR.ORDR_PLCMT_DT AS ORDR_PLCMT_DT,
+	   OPEN_ORDR_STAGE.ORDR_PLCMT_DT AS ORDR_EVENT_DT,
+       OPEN_ORDR_STAGE.ORDR_EVENT_TM AS ORDR_EVENT_TM,
+	   ORDR.ORDR_SEQ_ID,
+       ORDR.ORDR_ORIG_UNIT_QT,
+       OPEN_ORDR_STAGE.ORDR_LIMIT_ISSNG_PR AS LAST_ORDR_LIMIT_ISSNG_PR,
+       OPEN_ORDR_STAGE.ORDR_STOP_ISSNG_PR  AS LAST_ORDR_STOP_ISSNG_PR,
+       'N' BNCHD_ORDR_FL,
+       ORDR.LAST_RCVD_BY_DESK_ID,
+       OPEN_ORDR_STAGE.ORDR_RMNG_UNIT_QT,
+       ORDR.LAST_ORDR_EXP_DT,
+       ORDR.LAST_ORDR_EXP_TM,
+       ORDR.LAST_ORDR_TYPE_CD,
+       NVL(ORDR.LAST_ORDR_TIF_CD,OPEN_ORDR_STAGE.ORDR_TIF_CD) LAST_ORDR_TIF_CD,
+       ORDR.EVT_OUT_OF_SEQ_FL,
+       ORDR.LAST_BUYER_SELLR_ACCT_ID,
+       ORDR.LAST_ISSUR_REP_FL,
+       ORDR.LAST_PGRM_TRDNG_FL,
+       ORDR.LAST_ARBTG_FL,
+       OPEN_ORDR_STAGE.DEST_MC_INTRL_ID,
+       ORDR.LAST_UPDT_TM_OFFST_TX,
+       OPEN_ORDR_STAGE.ORDR_LIMIT_BASE_PR AS LAST_ORDR_LIMIT_BASE_PR,
+       OPEN_ORDR_STAGE.ORDR_STOP_BASE_PR AS LAST_ORDR_STOP_BASE_PR,
+	   OPEN_ORDR_STAGE.ORDR_EVENT_UTC_DT AS LAST_UPDT_UTC_DT,
+       OPEN_ORDR_STAGE.ORDR_EVENT_UTC_TM AS LAST_UPDT_UTC_TM,
+       ORDR.TP_LVL_ORDR_SEQ_ID,
+	   ORDR.ORIG_SRC_SYS_CD
+  FROM ORDR
+  LEFT OUTER JOIN ORDR_STAGE ON ORDR_STAGE.ORDR_INTRL_ID = ORDR.ORDR_INTRL_ID
+				                    AND ORDR_STAGE.ORDR_PLCMT_DT = ORDR.ORDR_PLCMT_DT
+									AND ORDR_STAGE.ordr_event_nb > -999
+  LEFT OUTER JOIN OPEN_ORDR_STAGE ON OPEN_ORDR_STAGE.ORDR_INTRL_ID = ORDR.ORDR_INTRL_ID
+                            AND OPEN_ORDR_STAGE.ORDR_PLCMT_DT = ORDR.ORDR_PLCMT_DT
+  LEFT OUTER JOIN ORDR_EVENT ON ORDR.ORDR_SEQ_ID = ORDR_EVENT.ORDR_SEQ_ID
+                             AND ORDR_EVENT.Ordr_Event_Type_Cd = 'NW'
+  WHERE ORDR_STAGE.ORDR_INTRL_ID IS NULL
+        AND OPEN_ORDR_STAGE.ORDR_INTRL_ID IS NOT NULL
+        AND ORDR.ORDR_CLOSED_DT IS NULL
+        AND ORDR_EVENT.ORDR_EVENT_SEQ_ID IS NULL
+	--	AND NVL(OPEN_ORDR_STAGE.DEST_MC_INTRL_ID,'~') != NVL(ORDR.LAST_DEST_MC_INTRL_ID,'~')
+  UNION ALL
+  SELECT ORDR.ORDR_INTRL_ID AS ORDR_INTRL_ID,
+         -4   AS ORDR_EVENT_NB,
+         'TM' AS ORDR_EVENT_TYPE_CD,
+       ORDR.ORDR_PLCMT_DT AS ORDR_PLCMT_DT,
+	   max_event_rec.trd_ex_event_dt AS ORDR_EVENT_DT,
+       max_event_rec.trd_ex_event_tm AS ORDR_EVENT_TM,
+	   ORDR.ORDR_SEQ_ID,
+       DECODE(MF_ordr.ordr_intrl_id, NULL, ORDR.ORDR_ORIG_UNIT_QT, MF_ordr.ordr_unit_qt) AS ORDR_ORIG_UNIT_QT,
+       NULL AS LAST_ORDR_LIMIT_ISSNG_PR,
+       NULL AS LAST_ORDR_STOP_ISSNG_PR,
+       'N' BNCHD_ORDR_FL,
+       NULL AS LAST_RCVD_BY_DESK_ID,
+       0 LAST_ORDR_RMNG_UNIT_QT,
+       ORDR.LAST_ORDR_EXP_DT,
+       ORDR.LAST_ORDR_EXP_TM,
+       NULL LAST_ORDR_TYPE_CD,
+       NULL AS LAST_ORDR_TIF_CD,
+       'N' AS EVT_OUT_OF_SEQ_FL,
+       NULL LAST_BUYER_SELLR_ACCT_ID,
+       ORDR.LAST_ISSUR_REP_FL,
+       'N' AS LAST_PGRM_TRDNG_FL,
+       ORDR.LAST_ARBTG_FL,
+       ORDR.LAST_DEST_MC_INTRL_ID,
+       max_event_rec.trd_ex_event_tm_offst_tx AS LAST_UPDT_TM_OFFST_TX,
+       NULL AS LAST_ORDR_LIMIT_BASE_PR,
+       NULL AS LAST_ORDR_STOP_BASE_PR,
+	   max_event_rec.trd_ex_event_utc_dt AS LAST_UPDT_UTC_DT,
+       max_event_rec.trd_ex_event_utc_tm AS LAST_UPDT_UTC_TM,
+       ORDR.TP_LVL_ORDR_SEQ_ID,
+       'MTS' ORIG_SRC_SYS_CD
+  from   ordr 
+         left outer join ordr_stage on ordr.ordr_intrl_id = ordr_stage.ordr_intrl_id
+                            and ordr.ordr_plcmt_dt = ordr_stage.ordr_plcmt_dt
+                            and ordr_stage.ordr_event_nb > -999
+         left outer join open_ordr_stage on open_ordr_stage.ordr_intrl_id = ordr.ordr_intrl_id
+                                            and ordr.ordr_plcmt_dt = open_ordr_stage.ordr_plcmt_dt
+         left outer join trade_execution_event_stage on trade_execution_event_stage.ordr_intrl_id = ordr.ordr_intrl_id
+														and trade_execution_event_stage.trd_ex_event_nb > -999
+         left outer join ordr_stage chld on chld.prnt_ordr_intrl_id = ordr.ordr_intrl_id
+											and chld.prnt_ordr_plcmt_dt = ordr.ordr_plcmt_dt
+                                            and chld.ordr_event_nb > -999
+         left outer join trade_execution_event_stage chld_ex on chld_ex.ordr_intrl_id = chld.ordr_intrl_id
+																and chld_ex.trd_ex_event_nb > -999
+         left outer join ordr chld_ordr on chld_ordr.ordr_intrl_id = chld.ordr_intrl_id
+                                           and chld_ordr.ordr_plcmt_dt = chld.ordr_plcmt_dt
+         left outer join chld_ordr_unit on chld_ordr_unit.prnt_ordr_intrl_id = ordr.ordr_intrl_id
+										   and chld_ordr_unit.prnt_ordr_plcmt_dt = ordr.ordr_plcmt_dt 
+		 left outer join ordr_stage MF_ordr on ordr.ordr_intrl_id = MF_ordr.ordr_intrl_id
+											   and ordr.ordr_plcmt_dt = MF_ordr.ordr_plcmt_dt
+											   and MF_ordr.ordr_event_type_cd = 'MF'
+											   and MF_ordr.ordr_event_nb > -999
+		 left outer join max_event_rec on 1 = 1
+  where open_ordr_stage.ordr_intrl_id IS NULL 
+        and ordr.ordr_closed_dt IS NULL
+        and ordr.cncld_ordr_dt IS NULL
+		and ((trade_execution_event_stage.trd_ex_event_stage_seq_id IS NULL OR (ordr.last_ordr_rmng_unit_qt > 0 AND ordr.last_ordr_ovrfl_unit_qt = 0 ))
+              --OR (trade_execution_event_stage.trd_ex_event_stage_seq_id IS NOT NULL AND ordr.last_ordr_rmng_unit_qt = 0 AND ordr.last_ordr_ovrfl_unit_qt = 0 AND ordr.last_root_ordr_intrl_id IS NOT NULL ) 
+              )
+        AND (chld_ex.trd_ex_intrl_id IS NULL 
+            OR (chld_ex.trd_ex_intrl_id IS NOT NULL 
+                AND chld_ordr.last_ordr_rmng_unit_qt > 0 
+                AND chld_ordr.last_ordr_ovrfl_unit_qt = 0 
+                /*AND ordr.last_ordr_rmng_unit_qt > 0
+                AND ordr.last_ordr_ovrfl_unit_qt = 0*/
+                
+                )
+            OR (chld.ordr_intrl_id is not null and ordr.last_ordr_unit_qt > chld_ordr_unit.chld_unit_sum)
+            )   
+  )
+  SELECT ORDR_INTRL_ID,
+         ORDR_PLCMT_DT,
+		 ORDR_EVENT_NB,
+		 MAX(ORDR_EVENT_TYPE_CD) ORDR_EVENT_TYPE_CD,
+		 MAX(ORDR_EVENT_DT) AS ORDR_EVENT_DT,
+		 MAX(ORDR_EVENT_TM) AS ORDR_EVENT_TM,
+         MAX(ORDR_SEQ_ID) ORDR_SEQ_ID,
+		 MAX(ORDR_ORIG_UNIT_QT) ORDR_UNIT_QT,
+		 MAX(LAST_ORDR_LIMIT_ISSNG_PR) ORDR_LIMIT_ISSNG_PR,
+		 MAX(LAST_ORDR_STOP_ISSNG_PR) ORDR_STOP_ISSNG_PR,
+		 MAX(BNCHD_ORDR_FL) BNCHD_ORDR_FL,
+		 MAX(LAST_RCVD_BY_DESK_ID) RCVD_BY_DESK_ID,
+		 MAX(LAST_ORDR_RMNG_UNIT_QT) ORDR_RMNG_UNIT_QT,
+		 MAX(LAST_ORDR_EXP_DT) ORDR_EXP_DT,
+		 MAX(LAST_ORDR_EXP_TM) ORDR_EXP_TM,
+		 MAX(LAST_ORDR_TYPE_CD) ORDR_TYPE_CD,
+		 MAX(LAST_ORDR_TIF_CD) ORDR_TIF_CD,
+		 MAX(EVT_OUT_OF_SEQ_FL) EVT_OUT_OF_SEQ_FL,
+		 MAX(LAST_BUYER_SELLR_ACCT_ID) BUYER_SELLR_ACCT_ID,
+		 MAX(LAST_ISSUR_REP_FL) ISSUR_REP_FL,
+		 MAX(LAST_PGRM_TRDNG_FL) PGRM_TRDNG_FL,
+		 MAX(LAST_ARBTG_FL) ARBTG_FL,
+		 MAX(LAST_DEST_MC_INTRL_ID) DEST_MC_INTRL_ID,
+		 MAX(LAST_UPDT_TM_OFFST_TX) ORDR_EVENT_TM_OFFST_TX,
+		 MAX(LAST_ORDR_LIMIT_BASE_PR) ORDR_LIMIT_BASE_PR,
+		 MAX(LAST_ORDR_STOP_BASE_PR) ORDR_STOP_BASE_PR,
+		 MAX(LAST_UPDT_UTC_DT) AS ORDR_EVENT_UTC_DT,
+		 MAX(LAST_UPDT_UTC_TM) AS ORDR_EVENT_UTC_TM,
+		 MAX(TP_LVL_ORDR_SEQ_ID) TP_LVL_ORDR_SEQ_ID,
+		 MAX(ORIG_SRC_SYS_CD) SRC_SYS_CD
+    FROM MAIN_QRY
+	GROUP BY ORDR_INTRL_ID, ORDR_PLCMT_DT, ORDR_EVENT_NB
+  ]]>
+</Query>
+	<Field name="OrderIdentifier" type="STRING" length="50" column="ORDR_INTRL_ID"/>
+    <Field name="OrderEventNumber" type="INTEGER"  length="10" column="ORDR_EVENT_NB"/>
+	<Field name="OrderEventTypeCode" type="STRING" length="2" column="ORDR_EVENT_TYPE_CD"/>
+	<Field name="OrderPlacementDate" type="DATE" column="ORDR_PLCMT_DT"/>
+	<Field name="OrderEventTime" type="DATE" column="ORDR_EVENT_DT"/>
+	<Field name="OrderEventTime" type="TIME" column="ORDR_EVENT_TM"/>
+	<Field name="MantasOrderIdentifier" type="INTEGER" column="ORDR_SEQ_ID"/>
+	<Field name="UnitQuantity" type="REAL" length="20" column="ORDR_UNIT_QT"/>
+	<Field name="LimitPriceIssuing" type="REAL" length="20" column="ORDR_LIMIT_ISSNG_PR"/>
+	<Field name="StopPriceIssuing" type="REAL" length="20" column="ORDR_STOP_ISSNG_PR"/>
+	<Field name="BunchedOrderIndicator" type="STRING" length="1" column="BNCHD_ORDR_FL"/>
+	<Field name="ReceivingDeskIdentifier" type="STRING" length="50" column="RCVD_BY_DESK_ID"/>
+    <Field name="OrderRemainingUnitQuantity" type="REAL" column="ORDR_RMNG_UNIT_QT"/>
+	<Field name="ExpirationDate" type="DATE" column="ORDR_EXP_DT"/>
+	<Field name="ExpirationTime" type="STRING" column="ORDR_EXP_TM"/>
+	<Field name="OrderTypeCode" type="STRING" length="1" column="ORDR_TYPE_CD"/>
+	<Field name="TimeInForceCode" type="STRING" length="3" column="ORDR_TIF_CD"/>
+	<Field name="OutOfSequenceIndicator" type="STRING" column="EVT_OUT_OF_SEQ_FL"/>
+	<Field name="BuyerSellerAccountIdentifier" type="STRING" length="50" column="BUYER_SELLR_ACCT_ID"/>
+	<Field name="IssuerRepurchaseIndicator" type="STRING" length="1" column="ISSUR_REP_FL"/>
+	<Field name="ProgramTradingIndicator" type="STRING" length="1" column="PGRM_TRDNG_FL"/>
+    <Field name="ArbitrageIndicator" type="STRING" length="1" column="ARBTG_FL"/>
+	<Field name="DestinationMarketCenterIdentifier" type="STRING" length="50" column="DEST_MC_INTRL_ID"/>
+	<Field name="OrderEventTimeOffset" type="STRING" column="ORDR_EVENT_TM_OFFST_TX"/>
+	<Field name="LimitPriceBase" type="REAL" length="20" column="ORDR_LIMIT_BASE_PR"/>
+    <Field name="StopPriceBase" type="REAL" length="20" column="ORDR_STOP_BASE_PR"/>
+    <Field name="OrderEventUTCDate" type="DATE" column="ORDR_EVENT_UTC_DT"/>
+	<Field name="OrderEventUTCTime" type="STRING" column="ORDR_EVENT_UTC_TM"/>
+	<Field name="MantasTopLevelOrderIdentifier" type="INTEGER" column="TP_LVL_ORDR_SEQ_ID" />
+	<Field name="SourceSystem" type="STRING" column="SRC_SYS_CD" />
+	<Field name="MantasOrderEventIdentifier" type="INTEGER" column="ORDR_STAGE_SEQ_ID" derivation="SEQUENCE_ID"/>
+	<Field name="SubmissionDate" type="DATE" column="DATA_DUMP_DT" derivation="PROCESSING_DATE"/>
+</DataMap> 

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="Port" table="PORT" businessKey="PortIdentifier" loadOperation="Overwrite">
+    <Field name="PortIdentifier" type="STRING" length="50" column="PORT_INTRL_ID" DIS="true" requirement="M"/>
+    <Field name="PortName" type="STRING" length="100" column="PORT_NM" DIS="true" requirement="M"/>
+    <Field name="PortCode" type="STRING" length="10" column="PORT_CD" DIS="true" requirement="M"/>
+    <Field name="PortStandardName" type="STRING" length="255" column="PORT_STD_NM" DIS="true" requirement="M"/>
+    <Field name="PortCountry" type="STRING" length="3" column="PORT_CNTRY_CD" DIS="true" requirement="M"/>
+    <Field name="SourceSystem" type="STRING" length="3" column="SRC_SYS_CD" DIS="true" requirement="O"/>
+    <Field name="OraclePortReferenceIdentifier" type="INTEGER" column="PORT_REF_SEQ_ID" derivation="SEQUENCE_ID"/>
+    <Field name="SubmissionDate" type="DATE" column="DATA_DUMP_DT" derivation="PROCESSING_DATE"/>
+</DataMap>

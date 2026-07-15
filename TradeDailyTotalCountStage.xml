@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="TradeDailyTotalCountStage" table="TRADE_DAILY_TOT_CT_STAGE" businessKey="CustomerIdentifier,AccountIdentifier,ProfileDate" loadOperation="Append">
+    <Query>
+      <![CDATA[
+      SELECT
+      	DAS.CUST_INTRL_ID AS CUST_INTRL_ID,
+      	DAS.ACCT_INTRL_ID AS ACCT_INTRL_ID,
+      	SUM(DAS.TRADE_CT) AS DLY_TOT_TRADE_CT
+      	--DAS.DATA_DUMP_DT
+      FROM
+      	DAILY_AGG_STAGE DAS,
+      	KDD_PRCSNG_BATCH_CONTROL KPBC
+      WHERE
+      	DAS.DATA_DUMP_DT =KPBC.DATA_DUMP_DT
+      GROUP BY
+      	DAS.CUST_INTRL_ID,
+      	DAS.ACCT_INTRL_ID,
+      	DAS.DATA_DUMP_DT
+      ]]>
+    </Query>
+    <Field name="CustomerIdentifier" type="STRING" column="CUST_INTRL_ID"/>
+    <Field name="AccountIdentifier" type="STRING" column="ACCT_INTRL_ID"/>
+    <Field name="NumberofTrades" type="INTEGER" column="DLY_TOT_TRADE_CT"/>
+    <Field name="ProfileDate" type="DATE" column="DATA_DUMP_DT" derivation="PROCESSING_DATE"/>
+</DataMap>

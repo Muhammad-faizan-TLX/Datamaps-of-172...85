@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="SettlementInstruction" table="INSTRUCTION" businessKey="InstructionIdentifier,AccountIdentifier,SubmissionDate,MantasInstructionIdentifier" loadOperation="Append">
+    <Field name="InstructionIdentifier" type="STRING" length="50" column="INSTR_INTRL_ID" DIS="true" requirement="M"/>
+    <Field name="AccountIdentifier" type="STRING" length="50" column="ACCT_INTRL_ID" DIS="true" requirement="M"/>
+    <Field name="ProductCategory" type="STRING" length="4" column="PRDCT_CTGRY_CD" DIS="true" requirement="O" domain="EQT|FI|CFI|OPT|FUT|FX|MF|COM|ETF|MM|PRE|CONV|SWAP|OTH|INF"/>
+    <Field name="ProductType" type="STRING" length="20" column="PRDCT_TYPE_CD" DIS="true" requirement="O"/>
+    <Field name="ProductSubtype" type="STRING" length="20" column="PRDCT_SUB_TYPE_CD" DIS="true" requirement="O"/>
+    <Field name="InstructionType" type="STRING" length="1" column="INSTR_TYPE_CD" DIS="true" requirement="M" domain="S|T" default="S"/>
+    <Field name="OriginatorIdentifier" type="STRING" length="50" column="INSTR_ENTRY_USER_INTRL_ID" DIS="true" requirement="O"/>
+    <Field name="OriginatorSystemLogonIdentifier" type="STRING" length="50" column="INSTR_ENTRY_NTWK_LOGON_ID" DIS="true" requirement="O"/>
+    <Field name="EffectiveDate" type="DATE" column="INSTR_EFF_DT" DIS="true" requirement="M"/>
+    <Field name="ExpirationDate" type="DATE" column="INSTR_INACTV_DT" DIS="true" requirement="O"/>
+    <Field name="SettlementDirection" type="STRING" length="1" column="STLMT_DIRCTN_CD" DIS="true" requirement="M" domain="D|R|B"/>
+    <Field name="PaymentMethod" type="STRING" length="1" column="PMT_MTHD_CD" DIS="true" requirement="O" domain="A|S|N|V|F"/>
+    <Field name="DeliveryType" type="STRING" length="1" column="DLVRY_TYPE_CD" DIS="true" requirement="O" domain="B|P|L"/>
+    <Field name="SplitSettlementIndicator" type="STRING" length="1" column="SPLIT_IND_FL" DIS="true" requirement="O" domain="Y|N"/>
+    <Field name="ClearinghouseIdentifier" type="STRING" length="4" column="CLRNG_HOUSE_CD" DIS="true" requirement="O"/>
+    <Field name="DestinationCustomerAccountIdentifier" type="STRING" length="50" column="DEST_CUST_ACCT_ID" DIS="true" requirement="O"/>
+    <Field name="DestinationCustomerName" type="STRING" length="350" column="DEST_CSTMR_NM" DIS="true" requirement="O" uppercase="true"/>
+    <Field name="DestinationAgentParticipantEntityIdentifier" type="STRING" length="15" column="DEST_AGNT_PTCPT_NTITY_ID" DIS="true" requirement="O"/>
+    <Field name="DestinationFinancialInstitutionIdentifier" type="STRING" length="50" column="DEST_FNCL_INSTN_ID" DIS="true" requirement="O"/>
+    <Field name="DestinationFinancialInstitutionIdentifierType" type="STRING" length="20" column="DEST_FNCL_INSTN_TYPE_CD" DIS="true" requirement="O" domain="FED|BIC|CHU|CHP|CDL|EPN|DTC|KID|BLZ|IBAN|ABLZ|BCHH|BSB|CPAP|HEBIC|IDIC|IFSC|NSC|OTF|PNCC|RCBIC|SDIC|Swiss BC|Swiss SIC|UKDSC"/>
+    <Field name="DestinationFinancialInstitutionName" type="STRING" length="350" column="DEST_FNCL_INSTN_NM" DIS="true" requirement="O" uppercase="true"/>
+    <Field name="DestinationClearinghouseAgentNumber" type="STRING" length="15" column="DEST_CLRNG_HOUSE_AGNT_NB" DIS="true" requirement="O"/>
+    <Field name="DestinationSettlementCountry" type="STRING" length="3" column="FRGN_STLMT_CNTRY_CD" DIS="true" requirement="O"/>
+    <Field name="PhysicalDeliveryAccountIdentifier" type="STRING" length="50" column="PHYS_DLVR_ACCT_ID" DIS="true" requirement="O"/>
+    <Field name="PhysicalDeliveryFinancialInstitutionIdentifier" type="STRING" length="50" column="PHYS_DLVR_FNCL_INSTN_ID" DIS="true" requirement="O"/>
+    <Field name="PhysicalDeliveryInstitutionIdentifierType" type="STRING" length="20" column="PHYS_DLVR_FNCL_INSTN_TYPE_CD" DIS="true" requirement="O" domain="FED|BIC|CHU|CHP|CDL|EPN|DTC|KID|BLZ|IBAN|ABLZ|BCHH|BSB|CPAP|HEBIC|IDIC|IFSC|NSC|OTF|PNCC|RCBIC|SDIC|Swiss BC|Swiss SIC|UKDSC"/>
+    <Field name="PhysicalDeliveryFloorAddress" type="STRING" length="45" column="PHYS_DLVR_ADDR_FLOOR" DIS="true" requirement="O" uppercase="true"/>
+    <Field name="PhysicalDeliveryStreetAddressLine1" type="STRING" length="45" column="PHYS_DLVR_ADDR_LINE1_TX" DIS="true" requirement="O" uppercase="true"/>
+    <Field name="PhysicalDeliveryStreetAddressLine2" type="STRING" length="45" column="PHYS_DLVR_ADDR_LINE2_TX" DIS="true" requirement="O" uppercase="true"/>
+    <Field name="PhysicalDeliveryCity" type="STRING" length="50" column="PHYS_DLVR_ADDR_CITY_NM" DIS="true" requirement="O" uppercase="true"/>
+    <Field name="PhysicalDeliveryState" type="STRING" length="20" column="PHYS_DLVR_ADDR_STATE_CD" DIS="true" requirement="O" uppercase="true"/>
+    <Field name="PhysicalDeliveryPostalCode" type="STRING" length="20" column="PHYS_DLVR_ADDR_POSTL_CD" DIS="true" requirement="O"/>
+    <Field name="PhysicalDeliveryCountry" type="STRING" length="3" column="PHYS_DLVR_ADDR_CNTRY_CD" DIS="true" requirement="O"/>
+    <Field name="PhysicalDeliveryPhoneNumber" type="STRING" length="20" column="PHYS_DLVR_PHON_NB" DIS="true" requirement="O"/>
+    <Field name="PhysicalDeliveryAlternatePhoneNumber" type="STRING" length="20" column="PHYS_DLVR_ALT_PHON_NB" DIS="true" requirement="O"/>
+    <Field name="ForeignSettlementIndicator" type="STRING" length="1" column="FRGN_STLMT_FL" DIS="true" requirement="O" domain="Y|N"/>
+    <Field name="ChannelRisk" type="INTEGER" length="3" column="CHANL_RISK_NB" DIS="true" requirement="O" domain="0|1|2|3|4|5|6|7|8|9|10" default="0"/>
+    <Field name="ProductRisk" type="INTEGER" length="3" column="PRDCT_RISK_NB" DIS="true" requirement="O" domain="0|1|2|3|4|5|6|7|8|9|10" default="0"/>
+    <Field name="SourceSystem" type="STRING" length="3" column="SRC_SYS_CD" DIS="true" requirement="O"/>
+    <Field name="ProcessingBatch" type="STRING" column="PRCSNG_BATCH_NM" derivation="PROCESSING_BATCH"/>
+	<Field name="SubmissionDate" type="DATE" column="DATA_DUMP_DT" derivation="PROCESSING_DATE"/>
+	<Field name="ActivityRisk" type="INTEGER" column="INSTR_ACTVY_RISK_NB" default="0" derivation="CONSTANT"/>
+    <Field name="EntityRisk" type="INTEGER" column="INSTR_NTITY_RISK_NB" default="0" derivation="CONSTANT"/>  
+	<Field name="MantasInstructionIdentifier" type="INTEGER" column="INSTR_SEQ_ID" derivation="SEQUENCE_ID"/>
+  </DataMap>

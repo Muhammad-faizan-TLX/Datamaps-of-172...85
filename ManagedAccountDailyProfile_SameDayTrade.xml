@@ -1,0 +1,172 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="ManagedAccountDailyProfile" table="MANGD_ACCT_SMRY_DAILY" businessKey="AccountIdentifier,ProfileDate" loadOperation="InsertOrUpdate">
+    <Query>
+      <![CDATA[
+      /*
+      Mapping Name: m_p1202_TRADE_SAMEDayTrades_to_MASM_File
+      Source(s): TRADE,KDD_PRCSNG_BATCH_CONTROL,MANGD_ACCT,KDD_PRCSNG_BATCH
+      Target: MANGD_ACCT_SMRY_DAILY
+      Mode: INSERT 
+      Load Operation Type: APPEND
+      Description:  This mapping aggregates daily block-allocation trades in managed accounts. It does not include day trade activity.
+                  
+      */
+      
+      WITH BUY AS (
+      -- ********************** BUY **************************************
+      -- CALCULATE TOTAL BUY UNIT AND AVERAGE BUY PRICE FOR BUY BLOCK ALLOCATION TRADES
+      -- FOR THE SAME SECURITY, SAME CUSTOMER ACCOUNT, AND IN THE SAME TRADE DATE
+      SELECT
+       TRD.LAST_CUST_ACCT_INTRL_ID,
+       TRD.SCRTY_INTRL_ID,
+       TRD.TRADE_DT,
+      --------------------------------------------------------------------------
+      --       ALWAYS TAKE THE EXECUTION SIDE OF THE RECORD IF EXISTS
+      --       THE CASE IS NEEDED TO DETERMINE IF WE ARE ADDING OR SUBSTRACTING
+      --------------------------------------------------------------------------
+      ---------CALCULATE THE AVERAGE BUY PRICE (TOT AM / TOT QT) --------------
+      SUM (CASE WHEN NVL(EXE.EXCTN_CNCL_DT, TRD.CNCL_DT) IS NULL
+                THEN NVL(EXE.LAST_EXCTN_PRNPL_BASE_AM, TRD.LAST_TRADE_PRNPL_BASE_AM)
+                WHEN NVL(EXE.ORIG_DATA_DUMP_DT, TRD.ORIG_DATA_DUMP_DT) != KPBC.DATA_DUMP_DT
+                THEN -1 * NVL(EXE.LAST_EXCTN_PRNPL_BASE_AM, TRD.LAST_TRADE_PRNPL_BASE_AM)
+                END)/
+      SUM (CASE WHEN NVL(EXE.EXCTN_CNCL_DT, TRD.CNCL_DT) IS NULL
+                THEN NVL(EXE.LAST_EXCTN_UNIT_QT, TRD.LAST_TRADE_UNIT_QT)
+                WHEN NVL(EXE.ORIG_DATA_DUMP_DT, TRD.ORIG_DATA_DUMP_DT) != KPBC.DATA_DUMP_DT
+                THEN -1 * NVL(EXE.LAST_EXCTN_UNIT_QT, TRD.LAST_TRADE_UNIT_QT)
+                END)
+      AS AVG_BUY_PRICE,
+      --------------
+      SUM (CASE WHEN NVL(EXE.EXCTN_CNCL_DT, TRD.CNCL_DT) IS NULL
+                THEN NVL(EXE.LAST_EXCTN_UNIT_QT, TRD.LAST_TRADE_UNIT_QT)
+                WHEN NVL(EXE.ORIG_DATA_DUMP_DT, TRD.ORIG_DATA_DUMP_DT) != KPBC.DATA_DUMP_DT
+                THEN -1 * NVL(EXE.LAST_EXCTN_UNIT_QT, TRD.LAST_TRADE_UNIT_QT)
+                END)
+      AS TOT_BUY_UNIT_QT 
+      ------------                 
+      FROM
+      TRADE TRD
+      INNER JOIN KDD_PRCSNG_BATCH_CONTROL KPBC ON
+           TRD.LAST_DATA_DUMP_DT = KPBC.DATA_DUMP_DT
+           AND KPBC.EOD_PRCSNG_BATCH_FL = 'Y'
+      INNER JOIN KDD_PRCSNG_BATCH KPB ON
+           KPB.PRCSNG_BATCH_NM = TRD.LAST_PRCSNG_BATCH_NM
+           AND KPB.EOD_BATCH_NM=KPBC.PRCSNG_BATCH_NM
+      INNER JOIN MANGD_ACCT MA ON
+           MA.ACCT_INTRL_ID = TRD.LAST_CUST_ACCT_INTRL_ID
+           AND MA.DATA_DUMP_DT = TRD.LAST_DATA_DUMP_DT
+      LEFT OUTER JOIN EXECUTION EXE ON
+           EXE.TRADE_SEQ_ID = TRD.TRADE_SEQ_ID
+           AND EXE.LAST_DATA_DUMP_DT = KPBC.DATA_DUMP_DT
+      WHERE
+           TRD.TRADE_ALLCN_RLSHP_CD = 'B' -- BLOCK TRADES
+           AND TRD.CUST_BUY_SELL_CD = '1' -- BUY TRADES
+           AND TRD.LAST_TRADE_UNIT_QT != 0
+           AND (TRD.TRADE_PURP_CD NOT IN ('OFEA', 'CONB') OR TRD.TRADE_PURP_CD IS NULL)
+      GROUP BY
+       TRD.LAST_CUST_ACCT_INTRL_ID,
+       TRD.SCRTY_INTRL_ID,
+       TRD.TRADE_DT)
+      ,
+      
+      SELL AS (
+       -- ********************** SELL **************************************
+      -- CALCULATE TOTAL SELL UNIT AND AVERAGE SELL PRICE FOR SELL BLOCK ALLOCATION TRADES
+      -- FOR THE SAME SECURITY, SAME CUSTOMER ACCOUNT, AND IN THE SAME TRADE DATE
+      SELECT
+       TRD.LAST_CUST_ACCT_INTRL_ID,
+       TRD.SCRTY_INTRL_ID,
+       TRD.TRADE_DT,
+      --------------------------------------------------------------------------
+      --       ALWAYS TAKE THE EXECUTION SIDE OF THE RECORD IF EXISTS
+      --       THE CASE IS NEEDED TO DETERMINE IF WE ARE ADDING OR SUBSTRACTING
+      --------------------------------------------------------------------------
+      ---------CALCULATE THE AVERAGE SELL PRICE (TOT AM / TOT QT) --------------
+      SUM (CASE WHEN NVL(EXE.EXCTN_CNCL_DT, TRD.CNCL_DT) IS NULL
+                THEN NVL(EXE.LAST_EXCTN_PRNPL_BASE_AM, TRD.LAST_TRADE_PRNPL_BASE_AM)
+                WHEN NVL(EXE.ORIG_DATA_DUMP_DT, TRD.ORIG_DATA_DUMP_DT) != KPBC.DATA_DUMP_DT
+                THEN -1 * NVL(EXE.LAST_EXCTN_PRNPL_BASE_AM, TRD.LAST_TRADE_PRNPL_BASE_AM)
+                END)/
+      SUM (CASE WHEN NVL(EXE.EXCTN_CNCL_DT, TRD.CNCL_DT) IS NULL
+                THEN NVL(EXE.LAST_EXCTN_UNIT_QT, TRD.LAST_TRADE_UNIT_QT)
+                WHEN NVL(EXE.ORIG_DATA_DUMP_DT, TRD.ORIG_DATA_DUMP_DT) != KPBC.DATA_DUMP_DT
+                THEN -1 * NVL(EXE.LAST_EXCTN_UNIT_QT, TRD.LAST_TRADE_UNIT_QT)
+                END) AS AVG_SELL_PRICE,
+      --------------
+      SUM (CASE WHEN NVL(EXE.EXCTN_CNCL_DT, TRD.CNCL_DT) IS NULL
+                THEN NVL(EXE.LAST_EXCTN_UNIT_QT, TRD.LAST_TRADE_UNIT_QT)
+                WHEN NVL(EXE.ORIG_DATA_DUMP_DT, TRD.ORIG_DATA_DUMP_DT) != KPBC.DATA_DUMP_DT
+                THEN -1 * NVL(EXE.LAST_EXCTN_UNIT_QT, TRD.LAST_TRADE_UNIT_QT)
+                END)
+      AS TOT_SELL_UNIT_QT 
+      ------------                 
+      FROM
+      TRADE TRD
+      INNER JOIN KDD_PRCSNG_BATCH_CONTROL KPBC ON
+           TRD.LAST_DATA_DUMP_DT = KPBC.DATA_DUMP_DT
+           AND KPBC.EOD_PRCSNG_BATCH_FL = 'Y' 
+      INNER JOIN KDD_PRCSNG_BATCH KPB ON
+           KPB.PRCSNG_BATCH_NM = TRD.LAST_PRCSNG_BATCH_NM
+           AND KPB.EOD_BATCH_NM=KPBC.PRCSNG_BATCH_NM
+      INNER JOIN MANGD_ACCT MA ON
+           MA.ACCT_INTRL_ID = TRD.LAST_CUST_ACCT_INTRL_ID
+           AND MA.DATA_DUMP_DT = TRD.LAST_DATA_DUMP_DT
+      LEFT OUTER JOIN EXECUTION EXE ON
+           EXE.TRADE_SEQ_ID = TRD.TRADE_SEQ_ID
+           AND EXE.LAST_DATA_DUMP_DT = KPBC.DATA_DUMP_DT
+      WHERE
+           TRD.TRADE_ALLCN_RLSHP_CD = 'B' -- BLOCK TRADES
+           AND TRD.CUST_BUY_SELL_CD = '2' -- SELL TRADES
+           AND TRD.LAST_TRADE_UNIT_QT != 0
+           AND (TRD.TRADE_PURP_CD NOT IN ('OFEA', 'CONB') OR TRD.TRADE_PURP_CD IS NULL)
+      GROUP BY
+       TRD.LAST_CUST_ACCT_INTRL_ID,
+       TRD.SCRTY_INTRL_ID,
+       TRD.TRADE_DT),
+      
+      BUY_SELL_AGG AS (
+      SELECT BUY.LAST_CUST_ACCT_INTRL_ID AS ACCT_INTRL_ID,
+             BUY.TRADE_DT AS DATA_DUMP_DT,
+             SUM(CASE WHEN SELL.AVG_SELL_PRICE - BUY.AVG_BUY_PRICE > 0 THEN
+                      (SELL.AVG_SELL_PRICE - BUY.AVG_BUY_PRICE) * 
+                      LEAST(BUY.TOT_BUY_UNIT_QT, SELL.TOT_SELL_UNIT_QT) ELSE 0 END ) AS BLK_ALLCN_DAY_TRD_WIN_AM,
+             SUM(CASE WHEN SELL.AVG_SELL_PRICE - BUY.AVG_BUY_PRICE > 0 THEN 1 ELSE 0 END) AS BLK_ALLCN_DAY_TRD_WIN_CT,
+             SUM(CASE WHEN SELL.AVG_SELL_PRICE - BUY.AVG_BUY_PRICE < 0 THEN
+                      (BUY.AVG_BUY_PRICE - SELL.AVG_SELL_PRICE) * 
+                      LEAST(BUY.TOT_BUY_UNIT_QT, SELL.TOT_SELL_UNIT_QT) ELSE 0 END ) AS BLK_ALLCN_DAY_TRD_LOSS_AM,
+             SUM(CASE WHEN SELL.AVG_SELL_PRICE - BUY.AVG_BUY_PRICE < 0 THEN 1 ELSE 0 END) AS BLK_ALLCN_DAY_TRD_LOSS_CT
+            
+      FROM
+       BUY, SELL
+      ----******MAIN*********
+      WHERE -- MATCH BUY AND SELL BLOCK ALLOCATION TRADES FOR THE SAME CUSTOMER ACCOUNT, SAME SECURITY
+            -- IN THE SAME DAY
+            BUY.LAST_CUST_ACCT_INTRL_ID = SELL.LAST_CUST_ACCT_INTRL_ID AND 
+            BUY.SCRTY_INTRL_ID = SELL.SCRTY_INTRL_ID AND
+            BUY.TRADE_DT = SELL.TRADE_DT
+      GROUP BY BUY.LAST_CUST_ACCT_INTRL_ID,
+               BUY.TRADE_DT)
+      		 
+      		 
+      SELECT 
+      	BYSEL.BLK_ALLCN_DAY_TRD_WIN_AM  AS BLK_ALLCN_DAY_TRD_WIN_AM,
+      	BYSEL.BLK_ALLCN_DAY_TRD_WIN_CT  AS BLK_ALLCN_DAY_TRD_WIN_CT,
+      	BYSEL.BLK_ALLCN_DAY_TRD_LOSS_AM AS BLK_ALLCN_DAY_TRD_LOSS_AM,
+      	BYSEL.BLK_ALLCN_DAY_TRD_LOSS_CT AS BLK_ALLCN_DAY_TRD_LOSS_CT,
+      	BYSEL.ACCT_INTRL_ID AS ACCT_INTRL_ID,
+      	BYSEL.DATA_DUMP_DT AS DATA_DUMP_DT
+      	
+      FROM BUY_SELL_AGG BYSEL
+      
+      ]]>
+    </Query>
+	<Field name="AccountIdentifier" type="STRING" column="ACCT_INTRL_ID"/>
+	<Field name="ProfileDate" type="DATE" column="DATA_DUMP_DT" />
+	<Field name="ProcessingBatch" type="STRING" column="PRCSNG_BATCH_NM" derivation="PROCESSING_BATCH"/>
+	<Field name="MantasManagedAccountDailyProfileIdentifier" type="INTEGER" column="MANGD_ACCT_DLY_SMRY_SEQ_ID" derivation="SEQUENCE_ID"/>
+    <Field name="FavorableBlockSame-DayTradeAllocationAmount" type="REAL" column="BLK_ALLCN_DAY_TRD_WIN_AM"/>
+	<Field name="FavorableBlockSame-DayTradeAllocationCount" type="INTEGER" column="BLK_ALLCN_DAY_TRD_WIN_CT"/>
+	<Field name="UnfavorableBlockSame-DayTradeAllocationAmount" type="REAL" column="BLK_ALLCN_DAY_TRD_LOSS_AM"/>
+	<Field name="UnfavorableBlockSame-DayTradeAllocationCount" type="INTEGER" column="BLK_ALLCN_DAY_TRD_LOSS_CT"/>
+	
+</DataMap>

@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="Security" table="SCRTY" businessKey="SecurityIdentifier" loadOperation="Overwrite" sourceTable="STG_INSTRUMENT_CONTRACT_MASTER">
+    <Field name="SecurityIdentifier" type="STRING" length="50" column="SCRTY_INTRL_ID" DIS="true" requirement="M" sourceColumn="V_INSTRUMENT_CODE"/>
+    <Field name="AlternateSecurityIdentifier" type="STRING" length="50" column="ALT_SCRTY_INTRL_ID" DIS="true" requirement="O" sourceColumn="V_ALTERNATE_INSTRUMENT_CD"/>
+    <Field name="CUSIPIdentifier" type="STRING" length="50" column="SCRTY_CUSIP_ID" DIS="true" requirement="O" sourceColumn="V_CUSIP_ID"/>
+    <Field name="ISINIdentifier" type="STRING" length="20" column="SCRTY_ISIN_ID" DIS="true" requirement="O" sourceColumn="V_ISIN_ID"/>
+    <Field name="SEDOLCode" type="STRING" length="7" column="SCRTY_SEDOL_ID" DIS="true" requirement="O" sourceColumn="V_SEDOL_CODE"/>
+    <Field name="SecurityShortName" type="STRING" length="50" column="SCRTY_SHRT_NM" DIS="true" requirement="M" sourceColumn="V_INSTRUMENT_SHORT_NAME"/>
+    <Field name="SecurityDescription" type="STRING" length="100" column="SCRTY_DESC_TX" DIS="true" requirement="O" sourceColumn="V_INSTRUMENT_DESC"/>
+    <Field name="ProductCategory" type="STRING" length="4" column="PROD_CTGRY_CD" DIS="true" requirement="M" domain="EQT|FI|CFI|OPT|FUT|FX|MF|COM|ETF|MM|PRE|CONV|SWAP|OTH|INF" sourceColumn="V_MKT_INST_CLASS"/>
+    <Field name="ProductType" type="STRING" length="20" column="PROD_TYPE_CD" DIS="true" requirement="O" sourceColumn="V_MKT_INSTRUMENT_CATEGORY_CD"/>
+    <Field name="ProductSubtype" type="STRING" length="20" column="PROD_SUB_TYPE_CD" DIS="true" requirement="O" sourceColumn="V_MKT_INSTRUMENT_SUB_CATEGORY"/>
+    <Field name="SICCode" type="STRING" length="10" column="SCRTY_SIC_CD" DIS="true" requirement="O" sourceColumn="V_SIC_CD"/>
+    <Field name="BaseSecurityIdentifier" type="STRING" length="50" column="BASE_SCRTY_INTRL_ID" DIS="true" requirement="O" sourceColumn="V_UNDERLYING_SEC_CODE"/>
+    <Field name="BaseSecuritySymbol" type="STRING" length="20" column="BASE_SCRTY_SYMBL_CD" DIS="true" requirement="O" sourceColumn="V_UNDERLYING_SEC_CODE"/>
+    <Field name="BaseMarketIndexIdentifier" type="STRING" length="50" column="BASE_MKT_IDX_INTRL_ID" DIS="true" requirement="O" sourceColumn="V_STOCK_INDEX_CODE"/>
+    <Field name="PrimaryExchange" type="STRING" length="50" column="PRMRY_EXCH_MC_INTRL_ID" DIS="true" requirement="O"/>
+    <Field name="PrimaryTradingMode" type="STRING" length="3" column="PRMRY_TRDG_MODE_CD" DIS="true" requirement="O" domain="LST|OTC" default="NA" sourceColumn="F_OTC_IND"/>
+    <Field name="IssuerNumber" type="STRING" length="20" column="SCRTY_FAMLY_ID" DIS="true" requirement="O" sourceColumn="V_ISSUER_NUMBER"/>
+    <Field name="IssuerName" type="STRING" length="50" column="SCRTY_ISSUR_NM" DIS="true" requirement="O" sourceColumn="V_ISSUER_NAME" uppercase="true"/>
+    <Field name="CountryofIssue" type="STRING" length="3" column="ISSUE_CNTRY_CD" DIS="true" requirement="O" sourceColumn="V_COUNTRY_CODE"/>
+    <Field name="PublicFloat" type="INTEGER" length="15" column="PUBLC_FLOAT_SHARE_QT" DIS="true" requirement="O" threshold="GREATER_THAN_ZERO" sourceColumn="N_PUBLIC_FLOAT"/>
+    <Field name="IssueDate" type="DATE" column="SCRTY_ISSUE_DT" DIS="true" requirement="O" sourceColumn="D_ISSUE_DATE"/>
+    <Field name="IssuingCurrency" type="STRING" length="3" column="ISSUE_CRNCY_CD" DIS="true" requirement="O" sourceColumn="V_CCY_CODE"/>
+    <Field name="DepositoryReceiptSecurityIndicator" type="STRING" length="1" column="DEP_RCPT_FL" DIS="true" requirement="O" domain="Y|N" sourceColumn="F_DEPOSITORY_RECEIPT_IND"/>
+    <Field name="PutCallCode" type="STRING" length="1" column="OPTNS_CALL_PUT_CD" DIS="true" requirement="O" domain="P|C" sourceColumn="V_OPTION_TYPE"/>
+    <Field name="StrikePrice-Issuing" type="REAL" length="20" column="OPTNS_STRK_ISSNG_PR" DIS="true" requirement="O" threshold="GREATER_THAN_ZERO" sourceColumn="N_STRIKE_RATE_PRICE"/>
+    <Field name="ContractSize" type="REAL" length="20" column="OPTNS_CNTRT_SHARE_QT" DIS="true" requirement="O" threshold="GREATER_THAN_ZERO" sourceColumn="N_NO_OF_UNDERLYINGS"/>
+    <Field name="MaturityorExpirationDate" type="DATE" column="DRVTV_MTRTY_XPRTN_DT" DIS="true" requirement="O" sourceColumn="D_MATURITY_DATE"/>
+    <Field name="DeltaonOption" type="INTEGER" length="3" column="DELTA_ON_OPTN_RT" DIS="true" requirement="O" sourceColumn="N_OPTION_DELTA"/>
+    <Field name="CouponRate" type="REAL" length="20" column="BOND_INT_RT" DIS="true" requirement="O" threshold="GREATER_THAN_OR_EQUAL_ZERO" sourceColumn="N_COUPON_RATE"/>
+    <Field name="CouponInterval" type="STRING" length="1" column="CPN_NTRVL_CD" DIS="true" requirement="O" domain="D|W|B|M|T|I|Q|S|A|Z|O|R|N" sourceColumn="N_COUPON_FREQUENCY"/>
+    <Field name="ConvertibleIndicator" type="STRING" length="1" column="BOND_CNVRB_FL" DIS="true" requirement="O" domain="Y|N" sourceColumn="F_CONVERTIBLE_IND"/>
+    <Field name="ConversionPrice" type="REAL" length="20" column="CNVSN_PR" DIS="true" requirement="O" threshold="GREATER_THAN_ZERO" sourceColumn="N_CONVERSION_PRICE"/>
+    <Field name="ConversionRate" type="REAL" length="20" column="CNVSN_RT" DIS="true" requirement="O" threshold="GREATER_THAN_OR_EQUAL_ZERO" sourceColumn="N_CONVERTION_RATIO"/>
+    <Field name="IssuerCallDate" type="DATE" column="ISSUR_CALL_DT" DIS="true" requirement="O" sourceColumn="D_ISSUER_CALL_DATE"/>
+    <Field name="MinimumBidPricePerShare-Issuing" type="REAL" length="20" column="MIN_BID_PER_SHR_ISSNG_PR" DIS="true" requirement="O" threshold="GREATER_THAN_ZERO" sourceColumn="N_MINIMUM_BID"/>
+    <Field name="MutualFundFamilyIdentifier" type="STRING" length="10" column="MFUND_FAMLY_ID" DIS="true" requirement="O" sourceColumn="V_MUTUALFUND_FAMILY_ID"/>
+    <Field name="MutualFundLoadType" type="STRING" length="8" column="LOAD_TYPE_CD" DIS="true" requirement="O" domain="FL|BL|LL|NL" sourceColumn="V_MF_LOAD_TYPE"/>
+    <Field name="StandardSettlementDuration" type="INTEGER" length="3" column="STD_STLMT_DURTN_DAY_CT" DIS="true" requirement="O" sourceColumn="N_SETTLEMENT_DAYS"/>
+    <Field name="BusinessDomains" type="STRING" length="65" column="BUS_DMN_LIST_TX" DIS="true" requirement="M" sourceColumn="V_BUSINESS_DOMAIN"/>
+    <Field name="Jurisdiction" type="STRING" length="4" column="JRSDCN_CD" DIS="true" requirement="M" sourceColumn="V_DATA_JURISDICTION"/>
+    <Field name="SourceSystem" type="STRING" length="3" column="SRC_SYS_CD" DIS="true" requirement="O" sourceColumn="V_DATA_ORIGIN" sourceCodeset="FSDF_SRC_SYS_CD"/>
+    <Field name="Custom1Date" type="DATE" column="CSTM_1_DT" DIS="true" requirement="O"/>
+    <Field name="Custom2Date" type="DATE" column="CSTM_2_DT" DIS="true" requirement="O"/>
+    <Field name="Custom3Date" type="DATE" column="CSTM_3_DT" DIS="true" requirement="O"/>
+    <Field name="Custom1Real" type="REAL" length="20" column="CSTM_1_RL" DIS="true" requirement="O"/>
+    <Field name="Custom2Real" type="REAL" length="20" column="CSTM_2_RL" DIS="true" requirement="O"/>
+    <Field name="Custom3Real" type="REAL" length="20" column="CSTM_3_RL" DIS="true" requirement="O"/>
+    <Field name="Custom1Text" type="STRING" length="255" column="CSTM_1_TX" DIS="true" requirement="O"/>
+    <Field name="Custom2Text" type="STRING" length="255" column="CSTM_2_TX" DIS="true" requirement="O"/>
+    <Field name="Custom3Text" type="STRING" length="255" column="CSTM_3_TX" DIS="true" requirement="O"/>
+    <Field name="Custom4Text" type="STRING" length="255" column="CSTM_4_TX" DIS="true" requirement="O"/>
+    <Field name="Custom5Text" type="STRING" length="255" column="CSTM_5_TX" DIS="true" requirement="O"/>
+    <Field name="Custom4Date" type="DATE" column="CSTM_4_DT" DIS="true" requirement="O"/>
+    <Field name="Custom5Date" type="DATE" column="CSTM_5_DT" DIS="true" requirement="O"/>
+    <Field name="Custom4Real" type="REAL" length="20" column="CSTM_4_RL" DIS="true" requirement="O"/>
+    <Field name="Custom5Real" type="REAL" length="20" column="CSTM_5_RL" DIS="true" requirement="O"/>
+    <Field name="Custom6Text" type="STRING" length="255" column="CSTM_6_TX" DIS="true" requirement="O"/>
+    <Field name="Custom7Text" type="STRING" length="255" column="CSTM_7_TX" DIS="true" requirement="O"/>
+    <Field name="Custom8Text" type="STRING" length="255" column="CSTM_8_TX" DIS="true" requirement="O"/>
+    <Field name="Custom9Text" type="STRING" length="255" column="CSTM_9_TX" DIS="true" requirement="O"/>
+    <Field name="Custom10Text" type="STRING" length="255" column="CSTM_10_TX" DIS="true" requirement="O"/>
+    <Field name="IssuerIdentifier" type="STRING" length="50" column="ISSUR_INTRL_ID" DIS="true" requirement="O" sourceColumn="V_ISSUER_ID"/>
+    <Field name="AlternateSecurityShortName" type="STRING" length="50" column="ALT_SCRTY_SHRT_NM" DIS="true" requirement="O" sourceColumn="V_ALTERNATE_INSTRUMENT_SHORT_N"/>
+    <Field name="RegistrationCode" type="STRING" length="20" column="RGSTN_CD" DIS="true" requirement="O"/>
+    <Field name="BearerBondIndicator" type="STRING" length="1" column="BEARER_BOND_FL" DIS="true" requirement="O" domain="Y|N"/>
+    <Field name="OptionTypeCode" type="STRING" length="4" column="OPTN_TYPE_CD" DIS="true" requirement="O" sourceColumn="V_OPTION_STYLE"/>
+    <Field name="MinimumDenominationAmount-Issuing" type="REAL" length="20" column="MIN_DENOM_ISSNG_AM" DIS="true" requirement="O" threshold="GREATER_THAN_ZERO" sourceColumn="N_MINIMUM_DENOMINATION_AMT"/>
+    <Field name="MinimumIncrementAmount-Issuing" type="REAL" length="20" column="MIN_INCMT_ISSNG_AM" DIS="true" requirement="O" threshold="GREATER_THAN_ZERO" sourceColumn="N_MINIMUM_INCREMENT_AMT"/>
+    <Field name="MutualFundLoadDescription" type="STRING" length="20" column="LOAD_TYPE_DESC_TX" DIS="true" requirement="O" sourceColumn="V_MUTUAL_FUND_LOAD_DESC"/>
+    <Field name="BaseCurrency" type="STRING" length="3" column="BASE_CRNCY_CD" DIS="true" requirement="O" sourceColumn="V_BASE_CCY"/>
+    <Field name="CounterCurrency" type="STRING" length="3" column="CNTR_CRNCY_CD" DIS="true" requirement="O" sourceColumn="V_COUNTER_CCY"/>
+    <Field name="TreasuryCurrency" type="STRING" length="3" column="TRSRY_CRNCY_CD" DIS="true" requirement="O" sourceColumn="V_TREASURY_CCY"/>
+    <Field name="StockAllocationPercent" type="INTEGER" length="3" column="STOCK_ALLCN_PT" DIS="true" requirement="O" sourceColumn="N_STOCK_ALLOCATION_PCT"/>
+    <Field name="BondAllocationPercent" type="INTEGER" length="3" column="BOND_ALLCN_PT" DIS="true" requirement="O" sourceColumn="N_BOND_ALLOCATION_PCT"/>
+    <Field name="CashAllocationPercent" type="INTEGER" length="3" column="CASH_ALLCN_PT" DIS="true" requirement="O" sourceColumn="N_CASH_ALLOCATION_PCT"/>
+    <Field name="SecurityVenueMarketCenterIdentifier" type="STRING" length="50" column="SCRTY_VENUE_MC_INTRL_ID" DIS="true" requirement="O" sourceColumn="V_MKT_CENTER_ID"/>
+    <Field name="ProductRiskRating" type="INTEGER" length="2" column="PRDCT_RISK_NB" DIS="true" requirement="O" sourceColumn="N_PRODUCT_RISK_RATING"/>
+    <Field name="ReportCategory" type="STRING" length="50" column="RPT_CAT_CD" DIS="true" requirement="O" sourceColumn="V_REPORT_CATEGORY"/>
+    <Field name="IndustryClassificationCode" type="STRING" length="5" column="INDUS_CLASS_CD" DIS="true" requirement="O" sourceColumn="V_INDUSTRY_CLASS_CODE"/>
+    <Field name="IssuerTypeCode" type="STRING" length="10" column="ISSUR_TYPE_CD" DIS="true" requirement="O" sourceColumn="V_ISSUER_TYPE"/>
+    <Field name="StructuredProductIndicator" type="STRING" length="1" column="STRCTRD_PRDCT_FL" DIS="true" requirement="O" domain="Y|N" default="N"/>
+    <Field name="ConsolidatedProductCode" type="INTEGER" length="4" column="CNSLDTD_PRDCT_CD" DIS="true" requirement="O"/>
+    <Field name="SecurityStatus" type="STRING" length="2" column="SCRTY_STATUS_CD" DIS="true" requirement="O" sourceColumn="V_INSTR_STATUS_CD"/>
+    <Field name="MutualFundClass" type="STRING" length="10" column="MFUND_CLASS_CD" DIS="true" requirement="O" sourceColumn="V_MUTUALFND_CLASS"/>
+    <Field name="LipperClass" type="STRING" length="10" column="LIPPR_CLASS_CD" DIS="true" requirement="O" sourceColumn="V_LIPPER_CLS_CD"/>
+    <Field name="CommissionAmountperContract" type="REAL" length="20" column="CNTRT_CMSN_AM" DIS="true" requirement="O" sourceColumn="N_COMMISSION_AMT"/>
+    <Field name="ContractSizeUnit" type="STRING" length="255" column="CNTRT_SZ_UNIT" DIS="true" requirement="O" sourceColumn="V_INSTR_UNDERLYING_UNIT"/>
+    <Field name="ParValue" type="REAL" length="20" column="PAR_VAL_AM" DIS="true" requirement="O" sourceColumn="N_FACE_VALUE"/>
+    <Field name="ProcessingBatch" type="STRING" column="PRCSNG_BATCH_NM" derivation="PROCESSING_BATCH"/>
+    <Field name="MantasSecurityIdentifier" type="INTEGER" column="SCRTY_SEQ_ID" derivation="SEQUENCE_ID"/>
+    <Field name="SubmissionDate" type="DATE" column="DATA_DUMP_DT" derivation="PROCESSING_DATE"/>
+    <Field name="CIRRating" type="STRING" column="CIR_RTNG"/>
+</DataMap>

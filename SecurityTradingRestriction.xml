@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="SecurityTradingRestriction" table="SCRTY_RSTRN_LIST" businessKey="SecurityIdentifier,RestrictionListIdentifier,RestrictionType" loadOperation="Stage" sourceTable="STG_INST_TRADE_RESTRICTION">
+    <Field name="SecurityIdentifier" type="STRING" length="50" column="SCRTY_INTRL_ID" DIS="true" requirement="M" sourceColumn="V_INSTRUMENT_CODE"/>
+    <Field name="RestrictionListIdentifier" type="STRING" length="50" column="RSTRN_LIST_INTRL_ID" DIS="true" requirement="O" sourceColumn="V_RESTRICTION_LIST_ID"/>
+    <Field name="RestrictionType" type="STRING" length="2" column="RSTRN_TYPE_CD" DIS="true" requirement="M" sourceColumn="V_RESTRICTION_TYPE"/>
+    <Field name="EffectiveDate" type="DATE" column="LIST_EFCTV_DT" DIS="true" requirement="M" sourceColumn="D_RESTRICTION_EFF_DATE"/>
+	 <Field name="EffectiveTime" type="TIME" DIS="true" dateSource="EffectiveDate"/>
+    <Field name="ExpirationDate" type="DATE" column="LIST_XPRTN_DT" DIS="true" requirement="O" sourceColumn="D_RESTRICTION_EXP_DATE"/>
+	<Field name="ExpirationTime" type="TIME" DIS="true" dateSource="ExpirationDate"/>
+    <Field name="RestrictedList" type="STRING" length="2" column="RSTRN_LIST_CD" DIS="true" requirement="M" sourceColumn="V_RESTRICTED_LIST"/>
+    <Field name="RestrictionUnitQuantity" type="REAL" length="20" column="RSTRN_UNIT_QT" DIS="true" requirement="O" sourceColumn="N_RESTRICTION_UNIT_QTY"/>
+    <Field name="BuySellCombinedType" type="STRING" length="1" column="BUY_SELL_CMBND_CD" DIS="true" requirement="O" sourceColumn="F_BUY_SELL_IND"/>
+    <Field name="SourceSystem" type="STRING" length="3" column="SRC_SYS_CD" DIS="true" requirement="O" sourceColumn="V_DATA_ORIGIN" sourceCodeset="FSDF_SRC_SYS_CD"/>
+    <Field name="RestrictionReasonCode" type="STRING" length="1" column="RSTRN_REASN_CD" DIS="true" requirement="O" sourceColumn="V_RESTRICTION_REASON_CD"/>
+    <Field name="RestrictionComment" type="STRING" length="255" column="RSTRN_CMMNT_TX" DIS="true" requirement="O" sourceColumn="V_RESTRICTION_COMMENT"/>
+    <Field name="StateCode" type="STRING" length="20" column="STATE_CD" DIS="true" requirement="O"/>
+	 <Field name="RestrictionEffectiveTimeOffset" type="STRING" column="LIST_EFCTV_TM_OFFST_TX" derivation="UTC_OFFSET" timeSource="EffectiveTime"/>
+    <Field name="RestrictionExpirationTimeOffset" type="STRING" column="LIST_XPRTN_TM_OFFST_TX" derivation="UTC_OFFSET" timeSource="ExpirationTime"/>
+    <Field name="ProcessingBatch" type="STRING" column="PRCSNG_BATCH_NM" derivation="PROCESSING_BATCH"/>
+    <Field name="MantasSecurityRestrictionIdentifier" type="INTEGER" column="SCRTY_RSTRN_SEQ_ID" derivation="SEQUENCE_ID"/>
+    <Field name="SubmissionDate" type="DATE" column="DATA_DUMP_DT" derivation="PROCESSING_DATE"/>
+	<Field name="EffectiveTimeValue" type="STRING" column="LIST_EFCTV_TM" derivation="LOCAL_TIME" timeSource="EffectiveTime"/>
+	<Field name="ExpirationTimeValue" type="STRING" column="LIST_XPRTN_TM" derivation="LOCAL_TIME" timeSource="ExpirationTime"/>
+    <Field name="RestrictionExpirationTime-UTC" type="STRING" column="LIST_XPRTN_UTC_TM"  derivation="UTC_TIME"  timeSource="ExpirationTime"/>
+    <Field name="RestrictionExpirationDate-UTC" type="DATE" column="LIST_XPRTN_UTC_DT"  derivation="UTC_DATE" timeSource="ExpirationTime"/>
+    <Field name="RestrictionEffectiveTime-UTC" type="STRING" column="LIST_EFCTV_UTC_TM" derivation="UTC_TIME"  timeSource="EffectiveTime"/>
+    <Field name="RestrictionEffectiveDate-UTC" type="DATE" column="LIST_EFCTV_UTC_DT"  derivation="UTC_DATE" timeSource="EffectiveTime"/>
+</DataMap>

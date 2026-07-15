@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="MarketCenterQuote" table="QUOTE_STAGE" businessKey="MantasMarketCenterQuoteIdentifier" loadOperation="Stage" sourceTable="STG_MKT_CENTER_QUOTE" sequenceName="SQ_QUOTE" counterName="QUOTE">
+  <Field name="MarketTime" type="TIME" column="QTE_TS" DIS="true" requirement="M" sourceColumn="D_MKT_TIME"/>
+  <Field name="SecurityShortName" type="STRING" length="50" column="SCRTY_SHRT_NM" DIS="true" requirement="M" sourceColumn="V_INSTRUMENT_CODE"/>
+  <Field name="MarketCenterOrParticipantIdentifier" type="STRING" length="50" column="MC_INTRL_ID" DIS="true" requirement="M" sourceColumn="V_MKT_CENTER_ID"/>
+  <Field name="MarketQuoteBidPriceIssuing" type="REAL" length="20" column="QTE_BID_PR" DIS="true" requirement="M" threshold="GREATER_THAN_OR_EQUAL_ZERO" sourceColumn="N_ISSUING_CCY_BID_PRICE"/>
+  <Field name="MarketQuoteAskPriceIssuing" type="REAL" length="20" column="QTE_ASK_PR" DIS="true" requirement="M" threshold="GREATER_THAN_OR_EQUAL_ZERO" sourceColumn="N_ISSUING_CCY_ASK_PRICE"/>
+  <Field name="MarketQuoteBidSize" type="REAL" length="20" column="QTE_BID_SIZE_QT" DIS="true" requirement="M" threshold="GREATER_THAN_OR_EQUAL_ZERO" sourceColumn="N_BID_SIZE"/>
+  <Field name="MarketQuoteAskSize" type="REAL" length="20" column="QTE_ASK_SIZE_QT" DIS="true" requirement="M" threshold="GREATER_THAN_OR_EQUAL_ZERO" sourceColumn="N_ASK_SIZE"/>
+  <Field name="MarketQuoteFeedSequenceNumber" type="STRING" length="20" column="QTE_FEED_MSG_ID" DIS="true" requirement="O" sourceColumn="V_MKT_QUOTE_FEED_SEQ_NUMBER"/>
+  <Field name="Custom1Real" type="REAL" length="20" column="CSTM_1_RL" DIS="true" requirement="O"/>
+  <Field name="Custom2Real" type="REAL" length="20" column="CSTM_2_RL" DIS="true" requirement="O"/>
+  <Field name="Custom1Text" type="STRING" length="255" column="CSTM_1_TX" DIS="true" requirement="O"/>
+  <Field name="Custom2Text" type="STRING" length="255" column="CSTM_2_TX" DIS="true" requirement="O"/>
+  <Field name="BidYieldPercentage" type="REAL" length="8" column="QTE_BID_YIELD_PT" DIS="true" requirement="O"/>
+  <Field name="AskYieldPercentage" type="REAL" length="8" column="QTE_ASK_YIELD_PT" DIS="true" requirement="O"/>
+  <Field name="SourceSystem" type="STRING" length="3" column="SRC_SYS_CD" DIS="true" requirement="O" sourceColumn="V_DATA_ORIGIN" sourceCodeset="FSDF_SRC_SYS_CD"/>
+  <Field name="MantasMarketCenterQuoteIdentifier" type="INTEGER" column="QTE_SEQ_ID" derivation="SEQUENCE_ID"/>
+</DataMap>

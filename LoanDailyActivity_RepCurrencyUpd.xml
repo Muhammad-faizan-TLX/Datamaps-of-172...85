@@ -1,0 +1,17 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="LoanDailyActivity" table="LOAN_SMRY_MNTH_STAGE" businessKey="LoanIdentifier" loadOperation="Update">
+	<Query>
+	 <![CDATA[
+	SELECT L.LOAN_INTRL_ID, 
+	       A.ACCT_RPTNG_CRNCY_CD AS RPTNG_CRNCY_CD,
+		   A.FUNC_CRNCY_CD AS FUNC_CRNCY_CD
+	  FROM LOAN_SMRY_MNTH_STAGE L
+	INNER JOIN ACCT A ON L.LOAN_INTRL_ID = A.ACCT_INTRL_ID
+
+ ]]>
+    </Query>
+ 
+  <Field name="LoanIdentifier" type="STRING" column="LOAN_INTRL_ID"/>
+  <Field name="ReportingCurrency" type="STRING" column="RPTNG_CRNCY_CD"/>
+  <Field name="FunctionalCurrency" type="STRING" column="FUNC_CRNCY_CD"/>
+ </DataMap>

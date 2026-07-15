@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="MarketNewsEvent" table="DOW_JONES_NEWS" businessKey="MantasMarketNewsIdentifier" loadOperation="Append">
+    <Field name="SecurityIdentifier" type="STRING" length="50" column="SCRTY_INTRL_ID" DIS="true" requirement="M"/>
+    <Field name="NewsEventDate" type="DATE" column="NEWS_DT" DIS="true" requirement="M"/>
+	<Field name="NewsEventTime" type="TIME" DIS="true" dateSource="NewsEventDate"/>
+    <Field name="HeadlineText" type="STRING" length="300" column="NEWS_TX" DIS="true" requirement="O"/>
+    <Field name="SourceSystem" type="STRING" length="3" column="SRC_SYS_CD" DIS="true" requirement="O" sourceColumn="V_DATA_ORIGIN" sourceCodeset="FSDF_SRC_SYS_CD"/>
+   	<Field name="ProcessingBatch" type="STRING" column="PRCSNG_BATCH_NM" derivation="PROCESSING_BATCH"/>
+    <Field name="NewsEventTimeOffset" type="STRING" column="NEWS_TM_OFFST_TX" derivation="UTC_OFFSET" timeSource="NewsEventTime"/>
+    <Field name="MantasMarketNewsIdentifier" type="INTEGER" column="NEWS_SEQ_ID" derivation="SEQUENCE_ID"/>
+    <Field name="SubmissionDate" type="DATE" column="DATA_DUMP_DT" derivation="PROCESSING_DATE"/>
+	<Field name="NewsEventTimeValue" type="STRING" column="NEWS_TM" derivation="LOCAL_TIME" timeSource="NewsEventTime"/>
+    <Field name="NewsEventTime-UTC" type="STRING" column="NEWS_UTC_TM" derivation="UTC_TIME" timeSource="NewsEventTime"/>
+    <Field name="NewsEventDate-UTC" type="DATE" column="NEWS_UTC_DT" derivation="UTC_DATE" timeSource="NewsEventTime"/>
+</DataMap>

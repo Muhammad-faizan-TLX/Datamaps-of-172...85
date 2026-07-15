@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="Trade_CancelEvents" table="TRADE" 
+		 businessKey="TradeIdentifier,TradeDate" loadOperation="Update" sequenceName="SQ_TRADE">
+  <Query>
+    <![CDATA[
+SELECT DISTINCT
+  tees.trd_ex_intrl_id      		as  TRADE_INTRL_ID,
+  tees.trd_ex_dt        			as  TRADE_DT,
+  tees.CRCTN_REASN_CD       		as  CNCL_REASN_CD,
+  (CASE WHEN tees.CRCTN_REASN_CD IN ('Pertinent for Bust') THEN 'Y' ELSE 'N' END) as  EXPLN_CNCL_FL, 
+  tees.TRD_EX_EVENT_DT      		as  CNCL_DT,
+  tees.TRD_EX_EVENT_TM  			as  CNCL_TM,
+  tees.TRD_EX_EVENT_TM_OFFST_TX 	as  CNCL_TM_OFFST_TX,
+  tees.TRD_EX_EVENT_UTC_DT    		as  CNCL_UTC_DT,
+  tees.TRD_EX_EVENT_UTC_TM    		as  CNCL_UTC_TM,
+  tees.DATA_DUMP_DT       			as  CNCL_DATA_DUMP_DT,
+  tees.TRD_EX_EVENT_DT      		as  LAST_UPDT_DT,
+  tees.TRD_EX_EVENT_TM    			as 	LAST_UPDT_TM,
+  tees.TRD_EX_EVENT_TM_OFFST_TX   	as 	LAST_UPDT_TM_OFFST_TX,
+  tees.TRD_EX_EVENT_UTC_DT      	as 	LAST_UPDT_UTC_DT,
+  tees.TRD_EX_EVENT_UTC_TM      	as 	LAST_UPDT_UTC_TM,
+  0									as 	LAST_TRADE_UNIT_QT,
+  tees.trd_ex_event_type_cd			as 	last_event_type_cd
+  
+FROM trade_execution_event_stage tees
+  INNER JOIN TRADE t ON tees.trd_ex_intrl_id = t.trade_intrl_id
+ 
+
+WHERE   tees.trd_ex_event_type_cd = '1'
+    AND tees.TRD_EX_EVENT_NB > -999
+    AND tees.ordr_intrl_id IS NULL
+ 
+ -- Remove out of sequence events
+ AND
+   to_timestamp(to_char(tees.TRD_EX_EVENT_DT, 'YYYYMMDD') || tees.trd_ex_event_tm, 'YYYYMMDDHH24MISSFF3TZH') > =
+   to_timestamp(to_char(t.LAST_UPDT_DT, 'YYYYMMDD') || t.LAST_UPDT_TM, 'YYYYMMDDHH24MISSFF3TZH')
+ 
+--------------------------------------------------------------------------------------
+UNION ALL
+---------------------------------------------------------------------------------------
+
+ SELECT DISTINCT
+  tees.RPLCD_TRD_EX_INTRL_ID      	as  TRADE_INTRL_ID,
+  tees.RPLCD_TRD_EX_DT        		as  TRADE_DT,
+  tees.CRCTN_REASN_CD       		as  CNCL_REASN_CD,
+  (CASE WHEN tees.CRCTN_REASN_CD IN ('Cancel/Replace') THEN 'Y' ELSE 'N' END) as  EXPLN_CNCL_FL,
+  tees.TRD_EX_EVENT_DT      		as  CNCL_DT,
+  tees.TRD_EX_EVENT_TM  			as  CNCL_TM,
+  tees.TRD_EX_EVENT_TM_OFFST_TX 	as  CNCL_TM_OFFST_TX,
+  tees.TRD_EX_EVENT_UTC_DT    		as  CNCL_UTC_DT,
+  tees.TRD_EX_EVENT_UTC_TM    		as  CNCL_UTC_TM,
+  tees.DATA_DUMP_DT       			as  CNCL_DATA_DUMP_DT,
+  tees.TRD_EX_EVENT_DT      		as  LAST_UPDT_DT,
+  tees.TRD_EX_EVENT_TM    			as 	LAST_UPDT_TM,
+  tees.TRD_EX_EVENT_TM_OFFST_TX   	as 	LAST_UPDT_TM_OFFST_TX,
+  tees.TRD_EX_EVENT_UTC_DT      	as 	LAST_UPDT_UTC_DT,
+  tees.TRD_EX_EVENT_UTC_TM      	as 	LAST_UPDT_UTC_TM,
+  0									as 	LAST_TRADE_UNIT_QT ,
+  '3'								as 	last_event_type_cd
+  
+FROM trade_execution_event_stage tees
+  INNER JOIN TRADE t ON tees.RPLCD_TRD_EX_INTRL_ID = t.trade_intrl_id
+--  AND tees.RPLCD_TRD_EX_DT = t.trade_dt
+
+WHERE   tees.trd_ex_event_type_cd = '3'
+	AND tees.TRD_EX_EVENT_NB > -999
+    AND tees.ordr_intrl_id IS NULL
+ 
+ -- Remove out of sequence events
+ AND
+   to_timestamp(to_char(tees.TRD_EX_EVENT_DT, 'YYYYMMDD') || tees.trd_ex_event_tm, 'YYYYMMDDHH24MISSFF3TZH') > =
+   to_timestamp(to_char(t.LAST_UPDT_DT, 'YYYYMMDD') || t.LAST_UPDT_TM, 'YYYYMMDDHH24MISSFF3TZH')
+ 
+	 ]]>
+  </Query>
+  <Field name="TradeIdentifier" type="STRING" length="50" column="TRADE_INTRL_ID"/>
+  <Field name="TradeDate" type="DATE" column="TRADE_DT"/>
+  <Field name="CancellationReasonCode" type="STRING" length="25" column="CNCL_REASN_CD" />
+ <Field name="ExplainableCancellationIndicator" type="STRING" column="EXPLN_CNCL_FL"/> 
+  <Field name="CancellationDate" type="DATE" column="CNCL_DT" />
+  <Field name="CancellationTimeValue" type="STRING" length="9" column="CNCL_TM" />
+  <Field name="CancellationTimeOffset" type="STRING" length="6" column="CNCL_TM_OFFST_TX" />
+  <Field name="CancellationUTCDate" type="DATE" column="CNCL_UTC_DT" />
+  <Field name="CancellationUTCTime" type="STRING" length="9" column="CNCL_UTC_TM" />
+  <Field name="CancellationSubmissionDate" type="DATE" column="CNCL_DATA_DUMP_DT" /> 
+  <Field name="LastUpdateDate" type="DATE" column="LAST_UPDT_DT"/>
+  <Field name="LastUpdateTime" type="STRING" length="9" column="LAST_UPDT_TM"/>
+  <Field name="LastUpdateTimeOffset" type="STRING" length="6" column="LAST_UPDT_TM_OFFST_TX"/>
+  <Field name="LastUpdateDateUTC" type="DATE" column="LAST_UPDT_UTC_DT"/>
+  <Field name="LastUpdateTimeUTC" type="STRING" length="9" column="LAST_UPDT_UTC_TM"/>
+  <Field name="UnitQuantity" type="REAL" length="28" column="LAST_TRADE_UNIT_QT"/>
+  <Field name="EventTypeCode" type="STRING" length="2" column="LAST_EVENT_TYPE_CD" />
+</DataMap>

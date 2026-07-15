@@ -1,0 +1,121 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="MarketCenterQuote_Derived" table="QUOTE" businessKey="MantasMarketCenterQuoteIdentifier" loadOperation="Append" partition="DAILY">
+  <Query>
+    <![CDATA[
+WITH QUOTES AS (
+SELECT
+  qte_ts,
+  scrty_shrt_nm,
+  mc_intrl_id,
+  qte_bid_pr,
+  qte_ask_pr,
+  qte_bid_size_qt,
+  qte_ask_size_qt,
+  qte_feed_msg_id,
+  cstm_1_rl,
+  cstm_2_rl,
+  cstm_1_tx,
+  cstm_2_tx,
+  qte_bid_yield_pt,
+  qte_ask_yield_pt,
+  src_sys_cd,
+  qte_seq_id,
+  CASE WHEN qte_bid_pr > LAG(qte_bid_pr)
+         OVER (PARTITION BY scrty_shrt_nm ORDER BY qte_ts, qte_seq_id) THEN '0'
+       WHEN qte_bid_pr < LAG(qte_bid_pr)
+         OVER (PARTITION BY scrty_shrt_nm ORDER BY qte_ts, qte_seq_id) THEN '2'
+       END AS qte_bid_tick_cd,
+  CASE WHEN qte_ask_pr > LAG(qte_ask_pr)
+         OVER (PARTITION BY scrty_shrt_nm ORDER BY qte_ts, qte_seq_id) THEN '0'
+       WHEN qte_ask_pr < LAG(qte_ask_pr)
+         OVER (PARTITION BY scrty_shrt_nm ORDER BY qte_ts, qte_seq_id) THEN '2'
+       END AS qte_ask_tick_cd
+FROM
+  quote_stage
+),
+SecurityLookup AS (
+SELECT
+  scrty_shrt_nm,
+  scrty_intrl_id
+FROM scrty
+WHERE scrty_intrl_id IN
+  (SELECT FIRST_VALUE(scrty_intrl_id)
+            OVER (PARTITION BY scrty_shrt_nm
+            ORDER BY data_dump_dt DESC, scrty_seq_id DESC) FROM scrty)
+)
+SELECT
+  qte_ts AS MarketTimestamp,
+  mc_intrl_id,
+  qte_bid_pr,
+  qte_ask_pr,
+  qte_bid_size_qt,
+  qte_ask_size_qt,
+  qte_feed_msg_id,
+  cstm_1_rl,
+  cstm_2_rl,
+  cstm_1_tx,
+  cstm_2_tx,
+  qte_bid_yield_pt,
+  qte_ask_yield_pt,
+  src_sys_cd,
+  qte_seq_id,
+  qte_ask_pr - qte_bid_pr AS qte_sprd_am,
+  scrty_intrl_id,
+  CASE WHEN LAG(qte_bid_pr)
+         OVER (PARTITION BY q.scrty_shrt_nm ORDER BY qte_ts, qte_seq_id)
+         IS NULL THEN NULL
+       WHEN qte_bid_tick_cd IS NOT NULL THEN qte_bid_tick_cd
+       WHEN LAST_VALUE(qte_bid_tick_cd) IGNORE NULLS
+         OVER (PARTITION BY q.scrty_shrt_nm
+               ORDER BY qte_ts, qte_seq_id
+               ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING) = '0' THEN '1'
+       ELSE '3' END AS qte_bid_tick_cd,
+  CASE WHEN LAG(qte_ask_pr)
+         OVER (PARTITION BY q.scrty_shrt_nm ORDER BY qte_ts, qte_seq_id)
+         IS NULL THEN NULL
+       WHEN qte_ask_tick_cd IS NOT NULL THEN qte_ask_tick_cd
+       WHEN LAST_VALUE(qte_ask_tick_cd) IGNORE NULLS
+         OVER (PARTITION BY q.scrty_shrt_nm
+               ORDER BY qte_ts, qte_seq_id
+               ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING) = '0' THEN '1'
+       ELSE '3' END AS qte_ask_tick_cd,
+  LAG(qte_seq_id) OVER (PARTITION BY q.scrty_shrt_nm
+                        ORDER BY qte_ts, qte_seq_id) AS prev_qte_seq_id,
+  LEAD(qte_seq_id) OVER (PARTITION BY q.scrty_shrt_nm
+                         ORDER BY qte_ts, qte_seq_id) AS next_qte_seq_id
+FROM QUOTES q
+INNER JOIN SecurityLookup sl ON q.scrty_shrt_nm = sl.scrty_shrt_nm
+     ]]>
+  </Query>
+
+  <Field name="MarketCenterOrParticipantIdentifier" type="STRING" column="MC_INTRL_ID"/>
+  <Field name="MarketQuoteBidPriceIssuing" type="REAL" column="QTE_BID_PR"/>
+  <Field name="MarketQuoteAskPriceIssuing" type="REAL" column="QTE_ASK_PR"/>
+  <Field name="MarketQuoteBidSize" type="REAL" column="QTE_BID_SIZE_QT"/>
+  <Field name="MarketQuoteAskSize" type="REAL" column="QTE_ASK_SIZE_QT"/>
+  <Field name="MarketQuoteFeedSequenceNumber" type="STRING" column="QTE_FEED_MSG_ID"/>
+  <Field name="Custom1Real" type="REAL" column="CSTM_1_RL"/>
+  <Field name="Custom2Real" type="REAL" column="CSTM_2_RL"/>
+  <Field name="Custom1Text" type="STRING" column="CSTM_1_TX"/>
+  <Field name="Custom2Text" type="STRING" column="CSTM_2_TX"/>
+  <Field name="BidYieldPercentage" type="REAL" column="QTE_BID_YIELD_PT"/>
+  <Field name="AskYieldPercentage" type="REAL" column="QTE_ASK_YIELD_PT"/>
+  <Field name="SourceSystem" type="STRING" column="SRC_SYS_CD"/>
+  <Field name="MantasMarketCenterQuoteIdentifier" type="INTEGER" column="QTE_SEQ_ID"/>
+  <Field name="MarketTimestamp" type="TIME"/>
+  <Field name="MarketTime" type="STRING" column="QTE_TM" derivation="LOCAL_TIME" timeSource="MarketTimestamp"/>
+  <Field name="MarketTimeOffset" type="STRING" column="QTE_TM_OFFST_TX" derivation="UTC_OFFSET" timeSource="MarketTimestamp"/>
+  <Field name="MarketDateUTC" type="DATE" column="QTE_UTC_DT" derivation="UTC_DATE" timeSource="MarketTimestamp"/>
+  <Field name="MarketTimeUTC" type="STRING" column="QTE_UTC_TM" derivation="UTC_TIME" timeSource="MarketTimestamp"/>
+  <Field name="QuoteSpreadAmountIssuing" type="REAL" column="QTE_SPRD_AM"/>
+  <Field name="SecurityIdentifier" type="STRING" column="SCRTY_INTRL_ID"/>
+  <Field name="MarketDate" type="DATE" column="QTE_DT" derivation="PROCESSING_DATE"/>
+  <Field name="QuoteBidTickCode" type="STRING" column="QTE_BID_TICK_CD"/>
+  <Field name="QuoteAskTickCode" type="STRING" column="QTE_ASK_TICK_CD"/>
+  <Field name="MantasPreviousQuoteIdentifier" type="INTEGER" column="PREV_QTE_SEQ_ID"/>
+  <Field name="MantasNextQuoteIdentifier" type="INTEGER" column="NEXT_QTE_SEQ_ID"/>
+  <Field name="RelativeQuoteTime" type="STRING" column="QTE_RLTV_TM" derivation="LOCAL_TIME" timeSource="MarketTimestamp"/>
+  <Field name="RelativeQuoteTimeUTC" type="STRING" column="QTE_RLTV_UTC_TM" derivation="UTC_TIME" timeSource="MarketTimestamp"/>
+  <Field name="ProcessingBatch" type="STRING" column="PRCSNG_BATCH_NM" derivation="PROCESSING_BATCH"/>
+  <Field name="SubmissionDate" type="DATE" column="DATA_DUMP_DT" derivation="PROCESSING_DATE"/>
+</DataMap>

@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="ServiceTeam" table="ACCT_SRVC_TEAM" businessKey="ServiceTeamIdentifier" loadOperation="Update">
+    <Query>
+      <![CDATA[
+      /*
+      */
+    SELECT ASTM.SRVC_TEAM_INTRL_ID,
+               TO_CHAR(MAX(EMP.SPRVSN_CD)) SRVC_TEAM_MAX_SPRVSN_CD
+
+         FROM ACCT_SRVC_TEAM_MEMBER ASTM
+         INNER JOIN ACCT_SRVC_TEAM AST ON ASTM.SRVC_TEAM_INTRL_ID =
+                                          AST.SRVC_TEAM_INTRL_ID
+         INNER JOIN EMP ON EMP.EMP_INTRL_ID = ASTM.EMP_INTRL_ID
+         INNER JOIN KDD_PRCSNG_BATCH_CONTROL KPBC ON KPBC.PRCSNG_BATCH_NM =
+                                                     ASTM.PRCSNG_BATCH_NM
+                                                 AND ASTM.DATA_DUMP_DT =
+                                                     KPBC.DATA_DUMP_DT
+          GROUP BY ASTM.SRVC_TEAM_INTRL_ID
+      ]]>
+    </Query>
+			<Field name="ServiceTeamIdentifier" type="STRING" length="50" column="SRVC_TEAM_INTRL_ID"/>
+			<Field name="ServiceTeamMaximumSupervisionCode" type="STRING" column="SRVC_TEAM_MAX_SPRVSN_CD"/>
+</DataMap>

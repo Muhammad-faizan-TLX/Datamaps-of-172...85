@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="SettlementInstruction_PhysicalDlvryAddrUpd" table="INSTRUCTION" businessKey="MantasInstructionIdentifier"  loadOperation="Update">
+    <Query>
+      <![CDATA[
+      /*
+      Mapping Name: 
+      m_p3403a_INST_to_DA_UI
+      
+      Source(s): INSTRUCTION, DERIVED_ADDRESS
+      Mode: UPDATE
+      Target: INSTRUCTION
+      
+      Description:
+      This mapping updates Mantas Physical Delivery Address Identifier in INSTRUCTION table*/
+      
+      SELECT DISTINCT
+             INST.INSTR_SEQ_ID,
+             DA.DERVD_ADDR_SEQ_ID AS PHYS_DLVR_ADDR_MSTR_SEQ_ID
+      FROM
+          /*Settlement Instruction*/
+          INSTRUCTION INST
+          /*Derived Address*/ 
+          LEFT OUTER JOIN DERIVED_ADDRESS DA 
+                ON COALESCE(INST.PHYS_DLVR_ADDR_LINE1_TX, '*') = COALESCE(DA.ADDR_STRT_LINE1_TX, '*')
+                AND COALESCE(INST.PHYS_DLVR_ADDR_LINE2_TX, '*') = COALESCE(DA.ADDR_STRT_LINE2_TX, '*')
+                AND COALESCE(INST.PHYS_DLVR_ADDR_CITY_NM , '*') = COALESCE(DA.ADDR_CITY_NM, '*')
+                AND COALESCE(INST.PHYS_DLVR_ADDR_STATE_CD, '*') = COALESCE(DA.ADDR_STATE_CD, '*')
+                AND INST.PHYS_DLVR_ADDR_CNTRY_CD = DA.ADDR_CNTRY_CD
+          /*Processing Batch Control*/
+          INNER JOIN KDD_PRCSNG_BATCH_CONTROL KPBC ON INST.PRCSNG_BATCH_NM = KPBC.PRCSNG_BATCH_NM
+          /*Entity Type*/
+          LEFT OUTER JOIN KDD_CENTRICITY KC ON KC.CNTRY_ID = 113000012
+      WHERE
+           /*Processing Date*/
+           INST.DATA_DUMP_DT = KPBC.DATA_DUMP_DT   
+           AND INST.PHYS_DLVR_ADDR_CNTRY_CD IS NOT NULL
+           AND DA.DERVD_ADDR_SEQ_ID IS NOT NULL
+      ]]>
+    </Query>
+    <Field name="MantasPhysicalDeliveryAddressIdentifier" type="INTEGER" column="PHYS_DLVR_ADDR_MSTR_SEQ_ID"/>
+    <Field name="MantasInstructionIdentifier" type="INTEGER" column="INSTR_SEQ_ID"/>
+</DataMap>

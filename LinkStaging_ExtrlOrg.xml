@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="LinkStaging_FrontOfficeTransactionParty" table="LINK_STAGE" businessKey="ParentExternalEntitySequenceIdentifier,ChildExternalEntitySequenceIdentifier,LinkType,AddressMasterSequenceIdentifier,AccountIdentifier" loadOperation="Append">
+    <Query>
+      <![CDATA[
+      /*
+      Source(s): EXTRL_ORG, EXTERNAL_ENTITY
+      Mode: INSERT
+      Target: LINK_STAGE
+      
+      Description: 
+      Select the distinct sets of information from today's External Org table and insert matching records in Link Stage table
+      */
+
+       /*EXTRL_ORG*/
+       SELECT DISTINCT
+             EE1.EXTRL_NTITY_SEQ_ID AS PARNT_EXTRL_NTITY_SEQ_ID,
+             NULL AS CHILD_EXTRL_NTITY_SEQ_ID,
+             NULL AS ACCT_INTRL_ID,
+             EO.EXTRL_ORG_DERVD_ADDR_SEQ_ID AS ADDR_MSTR_SEQ_ID,
+             'EP_ID_NAME_ADDR' AS LINK_TYPE_CD
+       FROM
+          /*External Organization*/
+           EXTRL_ORG EO
+           /*Derived Entity*/
+           INNER JOIN EXTERNAL_ENTITY EE1 
+                     ON EO.EXTRL_ORG_INTRL_ID = EE1.EXTRL_NTITY_ID
+                     AND EO.ORG_NM = EE1.EXTRL_NTITY_NM
+           /*Processing Batch Control*/
+           INNER JOIN KDD_PRCSNG_BATCH_CONTROL KPBC 
+                     ON EO.PRCSNG_BATCH_NM = KPBC.PRCSNG_BATCH_NM
+       WHERE
+           /*Processing Date*/
+           EO.DATA_DUMP_DT = KPBC.DATA_DUMP_DT
+           AND EO.EXTRL_ORG_INTRL_ID IS NOT NULL
+           AND EO.ORG_NM IS NOT NULL
+           AND EO.EXTRL_ORG_DERVD_ADDR_SEQ_ID IS NOT NULL
+           AND EE1.EXTRL_NTITY_TYPE_CD = 'EP'
+      ]]>
+    </Query>
+    <Field name="ProcessingBatch" type="STRING" column="PRCSNG_BATCH_NM" derivation="PROCESSING_BATCH"/>
+    <Field name="SubmissionDate" type="DATE" column="DATA_DUMP_DT" derivation="PROCESSING_DATE"/>
+    <Field name="AddressMasterSequenceIdentifier" type="INTEGER" column="ADDR_MSTR_SEQ_ID"/>
+    <Field name="AccountIdentifier" type="STRING" column="ACCT_INTRL_ID"/>
+    <Field name="ChildExternalEntitySequenceIdentifier" type="INTEGER" column="CHILD_EXTRL_NTITY_SEQ_ID"/>
+    <Field name="ParentExternalEntitySequenceIdentifier" type="INTEGER" column="PARNT_EXTRL_NTITY_SEQ_ID"/>
+    <Field name="LinkType" type="STRING" column="LINK_TYPE_CD"/>
+</DataMap>

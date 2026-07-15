@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="MarketIndexMemberSecurity" table="MKT_IDX_MBR_SCRTY" businessKey="MantasIndexMemberIdentifier" loadOperation="Append" sourceTable="STG_INDEX_COMPOSITION">
+    <Field name="MarketIndexIdentifier" type="STRING" length="50" column="MKT_IDX_INTRL_ID" DIS="true" requirement="M" sourceColumn="V_INDEX_CODE"/>
+    <Field name="SecurityIdentifier" type="STRING" length="50" column="MBR_SCRTY_INTRL_ID" DIS="true" requirement="M" sourceColumn="V_STOCK_CODE"/>
+    <Field name="MembershipEffectiveDate" type="DATE" column="MKT_IDX_ADD_DT" DIS="true" requirement="M" sourceColumn="D_MEMBERSHIP_EFFECTIVE_DATE"/>
+    <Field name="MembershipExpirationDate" type="DATE" column="MKT_IDX_RMVL_DT" DIS="true" requirement="O" sourceColumn="D_MEMBERSHIP_EXPIRATION_DATE"/>
+    <Field name="SourceSystem" type="STRING" length="3" column="SRC_SYS_CD" DIS="true" requirement="O" sourceColumn="V_DATA_ORIGIN" sourceCodeset="FSDF_SRC_SYS_CD"/>
+    <Field name="ProcessingBatch" type="STRING" column="PRCSNG_BATCH_NM" derivation="PROCESSING_BATCH"/>
+    <Field name="SubmissionDate" type="DATE" column="DATA_DUMP_DT" derivation="PROCESSING_DATE"/>
+    <Field name="MantasIndexMemberIdentifier" type="INTEGER" column="IDX_SCRTY_SEQ_ID" derivation="SEQUENCE_ID"/>
+</DataMap>

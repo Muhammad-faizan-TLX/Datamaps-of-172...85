@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="OrderStage" table="ORDR_STAGE" businessKey="MantasOrderEventIdentifier" loadOperation="Update">
+<Query>
+<![CDATA[
+WITH new_ordr AS(
+                SELECT ordr_intrl_id, 
+                       ordr_event_type_cd,  
+                       ordr_event_dt,
+                       ordr_event_tm
+                  FROM ordr_stage 
+				 WHERE ordr_event_type_cd = 'NW'
+),
+      OutOfSeq_ordr AS (
+                SELECT ordr_stage.ordr_stage_seq_id
+                  FROM ordr_stage 
+                       LEFT OUTER JOIN new_ordr on new_ordr.ordr_intrl_id = ordr_stage.ordr_intrl_id 
+                 WHERE to_char(ordr_stage.ordr_event_dt,'YYYYMMDD')||ordr_stage.ordr_event_tm < to_char(new_ordr.ordr_event_dt,'YYYYMMDD')||new_ordr.ordr_event_tm
+                       OR new_ordr.ordr_intrl_id IS NULL
+),
+InvalidParent_ordr AS (
+                  SELECT c.ordr_stage_seq_id
+                    FROM ordr_stage c
+                         LEFT OUTER JOIN ordr on ordr.ordr_intrl_id = c.prnt_ordr_intrl_id AND 
+						                         ordr.scrty_intrl_id = c.scrty_intrl_id
+                         LEFT OUTER JOIN ordr_stage p on p.ordr_intrl_id = c.prnt_ordr_intrl_id AND 
+						                                 p.scrty_intrl_id = c.scrty_intrl_id
+                   WHERE c.prnt_ordr_intrl_id IS NOT NULL AND 
+				         ordr.ordr_intrl_id IS NULL AND 
+						 p.ordr_intrl_id IS null
+),
+OutseqChild AS (
+                  SELECT c.ordr_stage_seq_id
+                    FROM ordr_stage c
+                         LEFT OUTER JOIN ordr_stage p on p.ordr_intrl_id = c.prnt_ordr_intrl_id 
+                                         and p.ordr_event_type_cd = 'NW'
+                   WHERE c.prnt_ordr_intrl_id IS NOT NULL AND 
+                   to_char(c.ordr_event_dt,'YYYYMMDD')||c.ordr_event_tm < to_char(p.ordr_event_dt,'YYYYMMDD')||p.ordr_event_tm 
+
+)
+SELECT ordr_stage_seq_id, -999 AS ORDR_EVENT_NB
+  FROM ordr_stage  
+ WHERE (ordr_limit_issng_pr IS NULL AND (ordr_type_cd IN (2,4) AND ordr_event_type_cd IN ('NW','MF','CR'))) OR
+      (ordr_stop_issng_pr IS NULL AND (ordr_type_cd IN (3,4)AND ordr_event_type_cd IN ('NW','MF','CR'))) OR
+      (ordr_unit_qt IS NULL AND ordr_event_type_cd IN ('NW','CR')) OR
+      (routed_unit_qt IS NULL AND ordr_event_type_cd = 'RT')
+UNION
+SELECT ordr_stage_seq_id, -999 AS ORDR_EVENT_NB
+  FROM InvalidParent_ordr
+UNION 
+SELECT ordr_stage_seq_id, -999 AS ORDR_EVENT_NB
+ FROM OutOfSeq_ordr
+UNION
+SELECT ordr_stage_seq_id, -999 AS ORDR_EVENT_NB
+  FROM OutseqChild
+
+]]>
+</Query>
+    <Field name="MantasOrderEventIdentifier" type="INTEGER" column="ORDR_STAGE_SEQ_ID"/>
+    <Field name="OrderEventNumber" type="INTEGER"  length="10" column="ORDR_EVENT_NB"/>
+</DataMap>

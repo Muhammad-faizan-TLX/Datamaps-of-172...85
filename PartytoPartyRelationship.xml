@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="PartytoPartyRelationship" table="PARTY_PARTY_RLSHP" businessKey="ParentPartyIdentifier,RelatedPartyIdentifier,IntermediaryPartyIdentifier" loadOperation="InsertOrUpdate">
+    <Field name="ParentPartyIdentifier" type="STRING" length="50" DIS="true"  column="PARENT_PARTY_ID"  requirement="M"/>
+    <Field name="RelatedPartyIdentifier" type="STRING" length="50" DIS="true"  column="RLTD_PARTY_ID"  requirement="M"/>
+	<Field name="BeneficialOwnerControllingFlag" type="STRING" length="100" DIS="true" column="CONTROLLING_AUTH_FLAG"  requirement="M"/>
+	<Field name="IntermediaryPartyCustomerIndicator" type="STRING" length="1" DIS="true"  column="INTERMEDIARY_CUST_FL"  requirement="M"/>
+    <Field name="IntermediaryPartyIdentifier" type="STRING" length="50" DIS="true"  column="INTERMEDIARY_PARTY_ID"  requirement="O"/>
+    <Field name="ParentpartyCustomerIndicator" type="STRING" length="1" DIS="true"  column="PARENT_PARTY_CUST_FL"  requirement="M"/>
+    <Field name="PercentageofOwnership" type="REAL" length="7" DIS="true"  column="PCT_OWNRSHP"  requirement="O"/>
+	<Field name="RelatedPartyCustomerIndicator" type="STRING" length="1" DIS="true"  column="RLTD_PARTY_CUST_FL"  requirement="M"/>
+	<Field name="RelationshipDescription" type="STRING" length="255" DIS="true"  column="RLSHP_DESC"  requirement="O"/>
+    <Field name="RelationshipEffectiveDate" type="DATE" DIS="true"  column="RLSHP_EFCTV_DT"  requirement="O"/>
+    <Field name="RelationshipExpirationDate" type="DATE" DIS="true"  column="RLSHP_EXPRN_DT"  requirement="O"/>
+    <Field name="SourceSystem" type="STRING" length="3" DIS="true"  column="SRC_SYS_CD"  requirement="O"/>
+    <Field name="DataDumpDate" type="DATE" column="DATA_DUMP_DT" derivation="PROCESSING_DATE"/>
+	<Field name="ProcessingBatch" type="STRING" column="PRCSNG_BATCH_NM" derivation="PROCESSING_BATCH"/>
+</DataMap>

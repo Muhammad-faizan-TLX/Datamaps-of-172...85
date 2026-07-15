@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="SettlementInstruction_AccountToClientBank" table="INSTRUCTION" businessKey="MantasInstructionIdentifier"  loadOperation="Update">
+    <Query>
+      <![CDATA[
+      /*
+      Mapping Name: 
+      m_p3423_INST_InstnSeqId
+      
+      Source(s): INSTRUCTION, ACCT_ID_INSTN_ID_MAP
+      Mode: UPDATE
+      Target: INSTRUCTION
+      
+      Description:
+      This mapping updates Destination Institution and Physical Delivery Institution in INSTRUCTION table
+      using the values from ACCT_ID_INSTN_ID_MAP table.
+      As per informatica this datamap should be executed before AccountToClientBank_SettlementInstruction
+      and FinancialInstitution_SettlementInstruction datamaps.*/
+      
+	  WITH SETTLETRXN AS 
+      (SELECT 
+             INST.INSTR_SEQ_ID,
+             INST.ACCT_INTRL_ID,
+             COALESCE(AIIIM1.INSTN_SEQ_ID,2) AS DEST_INSTN_SEQ_ID,
+             COALESCE(AIIIM2.INSTN_SEQ_ID,2) AS PHYS_DLVR_INSTN_SEQ_ID,
+             ROW_NUMBER() OVER (PARTITION BY INST.INSTR_SEQ_ID, INST.ACCT_INTRL_ID ORDER BY INST.INSTR_SEQ_ID ) AS DUP
+      FROM 
+           /*Settlement Instruction*/
+           INSTRUCTION INST
+           /*Processing Batch Control*/
+           INNER JOIN KDD_PRCSNG_BATCH_CONTROL KPBC 
+                      ON KPBC.PRCSNG_BATCH_NM = INST.PRCSNG_BATCH_NM
+                        /*Processing Date*/
+                        AND INST.DATA_DUMP_DT = KPBC.DATA_DUMP_DT     
+           /*Account To Client Bank*/
+           LEFT OUTER JOIN ACCT_ID_INSTN_ID_MAP AIIIM1
+                           ON (CASE WHEN INST.DEST_FNCL_INSTN_TYPE_CD = 'BIC' 
+                                    THEN SUBSTR(INST.DEST_FNCL_INSTN_ID,1,6) 
+                                    ELSE INST.DEST_FNCL_INSTN_ID END) = AIIIM1.INSTN_ID
+                           AND INST.DEST_FNCL_INSTN_TYPE_CD = AIIIM1.INSTN_ID_TYPE_CD
+           /*Account To Client Bank*/
+           LEFT OUTER JOIN ACCT_ID_INSTN_ID_MAP AIIIM2
+                           ON (CASE WHEN INST.PHYS_DLVR_FNCL_INSTN_TYPE_CD = 'BIC' 
+                                    THEN SUBSTR(INST.PHYS_DLVR_FNCL_INSTN_ID,1,6) 
+                                    ELSE INST.PHYS_DLVR_FNCL_INSTN_ID END) = AIIIM2.INSTN_ID
+                           AND INST.PHYS_DLVR_FNCL_INSTN_TYPE_CD = AIIIM2.INSTN_ID_TYPE_CD
+      )
+       SELECT INSTR_SEQ_ID,
+              ACCT_INTRL_ID,
+              DEST_INSTN_SEQ_ID,
+              PHYS_DLVR_INSTN_SEQ_ID
+         FROM SETTLETRXN S
+        WHERE S.DUP = 1
+	  
+      ]]>
+    </Query>
+    <Field name="AccountIdentifier" type="STRING" length="50" column="ACCT_INTRL_ID"/>
+    <Field name="MantasPhysicalDeliveryInstitutionIdentifier" type="INTEGER" column="PHYS_DLVR_INSTN_SEQ_ID"/>
+    <Field name="MantasDestinationInstitutionIdentifier" type="INTEGER" column="DEST_INSTN_SEQ_ID"/>
+    <Field name="SubmissionDate" type="DATE" column="DATA_DUMP_DT" derivation="PROCESSING_DATE"/>
+    <Field name="MantasInstructionIdentifier" type="INTEGER" column="INSTR_SEQ_ID"/>
+</DataMap>

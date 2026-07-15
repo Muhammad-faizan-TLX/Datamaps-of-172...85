@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="Security" table="SCRTY" businessKey="SecurityIdentifier" loadOperation="Update">
+<Query>
+<![CDATA[
+
+		with scrty_rtng_src as (
+				SELECT 
+					s.scrty_intrl_id,
+					snr.nvsmt_rtng, 		
+					case 
+						when snr.nvsmt_rtng_src = @FirstPriorityRating then 3 
+						when snr.nvsmt_rtng_src = @SecondPriorityRating then 2 
+						when snr.nvsmt_rtng_src = @ThirdPriorityRating then 1			
+					end as flag_rtng
+				FROM 
+					scrty_nvsmt_rtng snr,
+					scrty s
+				WHERE 
+					snr.scrty_intrl_id = s.scrty_intrl_id
+				)
+
+			select
+				srs.scrty_intrl_id as SCRTY_INTRL_ID,
+				srs.nvsmt_rtng as CIR_RTNG
+			from
+				scrty_rtng_src srs,
+				(
+					Select
+						a.scrty_intrl_id,
+						max(a.flag_rtng) as flag_src
+					From
+						scrty_rtng_src a
+					Group by a.scrty_intrl_id
+				) b
+			where
+				srs.scrty_intrl_id = b.scrty_intrl_id
+			and srs.flag_rtng = b.flag_src
+]]>
+</Query>
+	<Field name="SecurityIdentifier" type="STRING" column="SCRTY_INTRL_ID"/>
+	<Field name="CIRRating" type="STRING" column="CIR_RTNG"/>	  
+</DataMap>

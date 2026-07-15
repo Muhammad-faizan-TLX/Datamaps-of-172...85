@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="OpenOrderStage" table="OPEN_ORDR_STAGE" businessKey="OrderIdentifier" loadOperation="Stage">
+    <Field name="OrderIdentifier" type="STRING" length="50" column="ORDR_INTRL_ID" DIS="true" requirement="M"/>
+    <Field name="OrderPlacementDate" type="DATE" column="ORDR_PLCMT_DT" DIS="true" requirement="M" />
+    <Field name="OrderEventTime" type="TIME" DIS="true" requirement="M" dateSource="OrderPlacementDate"/>
+    <Field name="ParentOrderIdentifier" type="STRING" length="50" column="PRNT_ORDR_INTRL_ID" DIS="true" requirement="O"/>
+    <Field name="ParentOrderPlacementDate" type="DATE" column="PRNT_ORDR_PLCMT_DT" DIS="true" requirement="O"/>
+    <Field name="RootOrderIdentifier" type="STRING" length="50" column="ROOT_ORDR_INTRL_ID" DIS="true" requirement="O"/>
+    <Field name="RootOrderPlacementDate" type="DATE" column="ROOT_ORDR_PLCMT_DT" DIS="true" requirement="O"/>
+    <Field name="OrderAllocationRelationshipCode" type="STRING" length="1" column="ORDR_ALLCN_RLSHP_CD" DIS="true" requirement="O" domain="S|M|B" default="S" />
+    <Field name="AllocatedOrderIdentifier" type="STRING" length="50" column="ALLCT_ORDR_INTRL_ID" DIS="true"  requirement="O"/>
+    <Field name="AllocatedOrderPlacementDate" type="DATE" length="4" column="ALLCT_ORDR_PLCMT_DT" DIS="true" requirement="O"/>
+    <Field name="FirmIdentifier" type="STRING" length="50" column="FIRM_ID" DIS="true" requirement="M"/>
+    <Field name="SourceMarketParticipantIdentifier" type="STRING" length="50" column="SRC_MKT_PRTCPNT_INTRL_ID" DIS="true"  requirement="O"/>
+    <Field name="BuyerSellerIdentifier" type="STRING" length="50" column="BUYER_SELLR_INTRL_ID" DIS="true" requirement="M"/>
+    <Field name="BuyerSellerAccountIdentifier" type="STRING" length="50" column="BUYER_SELLR_ACCT_ID" DIS="true" requirement="O"/>
+    <Field name="BuyerSellerType" type="STRING" length="2" column="BUY_SELL_TYPE_CD" DIS="true" requirement="M" domain="CR|CI|IA|EE|EC|FP|FO|FA|FE" /> 
+    <Field name="BuyerSellerOrganizationIdentifier" type="STRING" length="50" column="BUYER_SELLR_ORG_ID" requirement="O" DIS="true"/>
+    <Field name="BuySellCode" type="STRING" length="2" column="BUY_SELL_CD" DIS="true" requirement="M" domain="1|2" />
+    <Field name="SellerPositionCode" type="STRING" length="1" column="SELLR_POSN_CD" DIS="true" requirement="O" domain="L|S|X"/>
+    <Field name="SecurityIdentifier" type="STRING" length="50" column="SCRTY_INTRL_ID" DIS="true" requirement="M"/>
+    <Field name="SecurityShortName" type="STRING" length="50" column="SCRTY_SHRT_NM" DIS="true" requirement="M"/>
+    <Field name="ISINIdentifier" type="STRING" length="20" column="SCRTY_ISIN_ID" DIS="true" requirement="O"/>
+    <Field name="ProductCategory" type="STRING" length="4" column="PROD_CTGRY_CD" DIS="true" requirement="M" domain="EQT|FI|CFI|OPT|FUT|FX|MF|COM|ETF|MM|PRE|CONV|SWAP|OTH|INF" />
+    <Field name="ProductType" type="STRING" length="20" column="PROD_TYPE_CD" DIS="true" requirement="O"/>
+    <Field name="ProductSubtype" type="STRING" length="20" column="PROD_SUB_TYPE_CD" DIS="true" requirement="O"/>
+    <Field name="StructuredDealIdentifier" type="STRING" length="50" column="DEAL_INTRL_ID" DIS="true" requirement="O"/>
+    <Field name="OrderTypeCode" type="STRING" length="1" column="ORDR_TYPE_CD" DIS="true" requirement="M" domain="1|2|3|4" />
+    <Field name="LimitPriceIssuing" type="REAL" length="20" column="ORDR_LIMIT_ISSNG_PR" DIS="true" requirement="O"/>
+    <Field name="LimitPriceBase" type="REAL" length="20" column="ORDR_LIMIT_BASE_PR" DIS="true" requirement="O"/>
+    <Field name="StopPriceIssuing" type="REAL" length="20" column="ORDR_STOP_ISSNG_PR" DIS="true"  requirement="O"/>
+    <Field name="StopPriceBase" type="REAL" length="20" column="ORDR_STOP_BASE_PR" DIS="true"  requirement="O"/>
+    <Field name="UnitQuantity" type="REAL" length="20" column="ORDR_UNIT_QT" DIS="true"  requirement="M"/>
+    <Field name="OrderRemainingUnitQuantity" type="REAL" length="20" column="ORDR_RMNG_UNIT_QT" DIS="true" requirement="M"/>
+    <Field name="HeldIndicator" type="STRING" length="1" column="HELD_FL" DIS="true" requirement="O" domain="Y|N" default="N"/>
+    <Field name="DoNotDisplayIndicator" type="STRING" length="1" column="DSPLY_FL" DIS="true" requirement="O" domain="Y|N" default="N"/>
+    <Field name="DetailedInstructions" type="STRING" length="255" column="SP_INSTR_TX" DIS="true" requirement="O"/>
+    <Field name="DestinationMarketCenterIdentifier" type="STRING" length="50" column="DEST_MC_INTRL_ID" DIS="true" requirement="O"/>
+    <Field name="BusinessDomain" type="STRING" length="65" column="BUS_DMN_LIST_TX" DIS="true" requirement="M"/>
+    <Field name="Jurisdiction" type="STRING" length="4" column="JRSDCN_CD" DIS="true" requirement="M"/>
+    <Field name="SourceSystem" type="STRING" length="3" column="SRC_SYS_CD" DIS="true" requirement="O"/>
+    <Field name="TimeInForceCode" type="STRING" length="3" column="ORDR_TIF_CD" DIS="true" requirement="O" domain="DAY|GTC|OPG|CLS|IOC|FOK|GTX|GTD|GTT|OIO|CIO|DAX|IOX"/>
+	<Field name="OrderEventTimeXDP" type="STRING" column="ORDR_EVENT_TM" derivation="LOCAL_TIME" timeSource="OrderEventTime"/>
+	<Field name="OrderEventTimeOffset" type="STRING" column="ORDR_EVENT_TM_OFFST_TX" derivation="UTC_OFFSET" timeSource="OrderEventTime" />
+    <Field name="OrderEventUTCDate" type="DATE" column="ORDR_EVENT_UTC_DT" derivation="UTC_DATE" timeSource="OrderEventTime" />
+    <Field name="OrderEventUTCTime" type="STRING" column="ORDR_EVENT_UTC_TM" derivation="UTC_TIME" timeSource="OrderEventTime" />
+	<Field name="MantasOpenOrderStageIdentifier" type="INTEGER" column="OPEN_ORDR_STAGE_SEQ_ID" derivation="SEQUENCE_ID"/>
+</DataMap>

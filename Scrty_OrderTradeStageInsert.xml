@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="Security" table="SCRTY" businessKey="SecurityIdentifier" loadOperation="Append">
+<Query>
+<![CDATA[
+   SELECT  ORD.SCRTY_INTRL_ID,
+		  ORD.SCRTY_ISIN_ID,
+		  ORD.SCRTY_SHRT_NM,
+		  ORD.PROD_CTGRY_CD,
+		  ORD.PROD_TYPE_CD,
+		  ORD.PROD_SUB_TYPE_CD,
+		  'NA' PRMRY_TRDG_MODE_CD,
+		  'USD' AS ISSUE_CRNCY_CD,
+		  ORD.BUS_DMN_LIST_TX,
+		  ORD.JRSDCN_CD,
+		  ORD.SRC_SYS_CD,
+          NVL(ORD.DEAL_INTRL_ID,'N') STRCTRD_PRDCT_FL
+     FROM ORDR_STAGE ORD
+	      LEFT OUTER JOIN SCRTY ON SCRTY.SCRTY_INTRL_ID = ORD.SCRTY_INTRL_ID
+    WHERE SCRTY.SCRTY_INTRL_ID IS NULL
+		  AND ORD.SCRTY_INTRL_ID IS NOT NULL
+    UNION
+	  SELECT  ORD.SCRTY_INTRL_ID,
+		  ORD.SCRTY_ISIN_ID,
+		  ORD.SCRTY_SHRT_NM,
+		  ORD.PROD_CTGRY_CD,
+		  ORD.PROD_TYPE_CD,
+		  ORD.PROD_SUB_TYPE_CD,
+		  'NA' PRMRY_TRDG_MODE_CD,
+		  'USD' AS ISSUE_CRNCY_CD,
+		  ORD.BUS_DMN_LIST_TX,
+		  ORD.JRSDCN_CD,
+		  ORD.SRC_SYS_CD,
+          NVL(ORD.DEAL_INTRL_ID,'N') STRCTRD_PRDCT_FL
+     FROM TRADE_EXECUTION_EVENT_STAGE ORD
+	      LEFT OUTER JOIN SCRTY ON SCRTY.SCRTY_INTRL_ID = ORD.SCRTY_INTRL_ID
+    WHERE SCRTY.SCRTY_INTRL_ID IS NULL
+		  AND ORD.SCRTY_INTRL_ID IS NOT NULL
+]]>
+</Query>
+    <Field name="SecurityIdentifier" type="STRING" length="50" column="SCRTY_INTRL_ID"/>
+    <Field name="ISINIdentifier" type="STRING" length="20" column="SCRTY_ISIN_ID"/>
+    <Field name="SecurityShortName" type="STRING" length="50" column="SCRTY_SHRT_NM"/>
+    <Field name="ProductCategory" type="STRING" length="4" column="PROD_CTGRY_CD"/>
+    <Field name="ProductType" type="STRING" length="20" column="PROD_TYPE_CD"/>
+    <Field name="ProductSubtype" type="STRING" length="20" column="PROD_SUB_TYPE_CD"/>
+    <Field name="PrimaryTradingMode" type="STRING" length="3" column="PRMRY_TRDG_MODE_CD"/>
+    <Field name="IssuingCurrency" type="STRING" length="3" column="ISSUE_CRNCY_CD"/>
+    <Field name="BusinessDomains" type="STRING" length="65" column="BUS_DMN_LIST_TX"/>
+    <Field name="Jurisdiction" type="STRING" length="4" column="JRSDCN_CD"/>
+    <Field name="SourceSystem" type="STRING" length="3" column="SRC_SYS_CD"/>
+    <Field name="StructuredProductIndicator" type="STRING" length="1" column="STRCTRD_PRDCT_FL"/>
+    <Field name="ProcessingBatch" type="STRING" column="PRCSNG_BATCH_NM" derivation="PROCESSING_BATCH"/>
+    <Field name="MantasSecurityIdentifier" type="INTEGER" column="SCRTY_SEQ_ID" derivation="SEQUENCE_ID"/>
+    <Field name="SubmissionDate" type="DATE" column="DATA_DUMP_DT" derivation="PROCESSING_DATE"/>
+</DataMap>

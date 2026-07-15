@@ -1,0 +1,187 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="OrderStage" table="ORDR_STAGE" businessKey="OrderIdentifier,OrderEventNumber,OrderPlacementDate" loadOperation="Update">
+<Query>
+<![CDATA[
+WITH OUT_OF_SEQ_REC AS(
+     SELECT MAX(DECODE(ORDR_EVENT.ORDR_EVENT_SEQ_ID,NULL,'N','Y')) AS OUT_OF_SEQ,
+            ORDR_STAGE.ORDR_INTRL_ID,
+            ORDR_STAGE.ORDR_PLCMT_DT
+       FROM ORDR_STAGE 
+            LEFT OUTER JOIN ORDR ON ORDR_STAGE.ORDR_INTRL_ID = ORDR.ORDR_INTRL_ID
+                                    AND ORDR_STAGE.ORDR_PLCMT_DT = ORDR.ORDR_PLCMT_DT
+            LEFT OUTER JOIN ORDR_EVENT ON ORDR.ORDR_SEQ_ID = ORDR_EVENT.ORDR_SEQ_ID
+      WHERE ORDR_STAGE.ORDR_EVENT_NB > -999 AND
+			ORDR_EVENT.ORDR_EVENT_DT > ORDR_STAGE.ORDR_EVENT_DT OR
+            (ORDR_EVENT.ORDR_EVENT_DT = ORDR_STAGE.ORDR_EVENT_DT
+            AND ORDR_EVENT.ORDR_EVENT_TM > ORDR_STAGE.ORDR_EVENT_TM)
+            AND ORDR_EVENT.ORDR_EVENT_SEQ_ID IS NOT NULL 
+    GROUP BY ORDR_STAGE.ORDR_INTRL_ID,ORDR_STAGE.ORDR_PLCMT_DT
+),
+     execution_ordr AS( 
+	    select ordr_intrl_id,
+			   ordr_plcmt_dt,
+			   trd_ex_event_type_cd,
+               trd_ex_unit_qt
+          from trade_execution_event_stage 
+         where trd_ex_event_nb > -999
+               and ordr_intrl_id is not null
+        UNION ALL
+        select prnt_ordr_intrl_id AS ordr_intrl_id,
+               prnt_ordr_plcmt_dt AS ordr_plcmt_dt,
+			   trd_ex_event_type_cd,
+               trd_ex_unit_qt
+          from trade_execution_event_stage
+               LEFT OUTER JOIN ordr_stage on trade_execution_event_stage.ordr_intrl_id = ordr_stage.ordr_intrl_id 
+                                       and trade_execution_event_stage.ordr_plcmt_dt = ordr_stage.ordr_plcmt_dt 
+         where trd_ex_event_nb > -999
+               and ordr_stage.ordr_event_nb > -999
+               and ordr_stage.ordr_event_type_cd = 'NW'
+               and ordr_stage.prnt_ordr_intrl_id IS NOT NULL
+               and trade_execution_event_stage.ordr_intrl_id IS NOT NULL
+         ),
+      EXECUTED_ORDRS AS (
+        SELECT ORDR_INTRL_ID, 
+			   ORDR_PLCMT_DT,
+			   SUM (CASE WHEN trd_ex_event_type_cd  =  1 THEN -1 * (TRD_EX_UNIT_QT) 
+                   ELSE TRD_EX_UNIT_QT
+              END) AS TRD_EX_UNIT_QT
+		  FROM execution_ordr
+		  GROUP BY ORDR_INTRL_ID, ORDR_PLCMT_DT
+),
+     QUOTE_PRICE_REC AS(
+     SELECT ORDR_STAGE.ORDR_INTRL_ID, 
+            ORDR_STAGE.ORDR_EVENT_NB, 
+            ORDR_STAGE.SCRTY_INTRL_ID,
+            BBO.BBO_DT,
+            BBO.BBO_TM,
+            BBO.INSD_BID_PR,
+            BBO.INSD_ASK_PR,
+            ORDR_STAGE.ORDR_PLCMT_DT,
+            ROW_NUMBER() OVER (PARTITION BY ORDR_STAGE.ORDR_INTRL_ID,ORDR_STAGE.ORDR_EVENT_NB,ORDR_STAGE.SCRTY_INTRL_ID ORDER BY BBO_DT DESC,BBO_TM DESC) DUP
+       FROM BBO
+            INNER JOIN ORDR_STAGE ON ORDR_STAGE.SCRTY_INTRL_ID = BBO.SCRTY_INTRL_ID AND
+									 ORDR_STAGE.ORDR_EVENT_NB > -999  AND
+                                     (ORDR_STAGE.ORDR_EVENT_DT < BBO.BBO_DT OR
+                                     (ORDR_STAGE.ORDR_EVENT_DT = BBO.BBO_DT AND
+                                      ORDR_STAGE.ORDR_EVENT_TM >= BBO.BBO_TM ))
+     WHERE  ORDR_STAGE.ORDR_INTRL_ID IS NOT NULL
+			
+			
+),
+     AUTO_QUOTE_MAX_REC AS(
+     SELECT ORDR_STAGE.ORDR_INTRL_ID, 
+            ORDR_STAGE.ORDR_EVENT_NB, 
+            ORDR_STAGE.AUTO_QTE_GRP_INTRL_ID,
+            AUTO_QUOTE.MC_INTRL_ID,
+            AUTO_QUOTE.AUTO_QTE_BID_ISSNG_PR,
+            ORDR_STAGE.ORDR_PLCMT_DT,
+            ROW_NUMBER() OVER (PARTITION BY ORDR_STAGE.ORDR_INTRL_ID,ORDR_STAGE.ORDR_EVENT_NB,ORDR_STAGE.AUTO_QTE_GRP_INTRL_ID ORDER BY AUTO_QTE_BID_ISSNG_PR DESC) DUP
+       FROM AUTO_QUOTE
+            INNER JOIN ORDR_STAGE ON ORDR_STAGE.AUTO_QTE_GRP_INTRL_ID = AUTO_QUOTE.AUTO_QTE_GRP_INTRL_ID AND 
+			                         ORDR_STAGE.ORDR_EVENT_NB > -999  AND
+                                          (ORDR_STAGE.ORDR_EVENT_DT < AUTO_QUOTE.AUTO_QTE_DT OR
+                                          (ORDR_STAGE.ORDR_EVENT_DT = AUTO_QUOTE.AUTO_QTE_DT AND
+                                           ORDR_STAGE.ORDR_EVENT_TM <= AUTO_QUOTE.AUTO_QTE_TM ))
+      WHERE ORDR_STAGE.ORDR_INTRL_ID IS NOT NULL 
+			
+),
+AUTO_QUOTE_MIN_REC AS(
+     SELECT ORDR_STAGE.ORDR_INTRL_ID, 
+            ORDR_STAGE.ORDR_EVENT_NB, 
+            ORDR_STAGE.ORDR_PLCMT_DT,
+            ORDR_STAGE.AUTO_QTE_GRP_INTRL_ID,
+            AUTO_QUOTE.MC_INTRL_ID,
+            AUTO_QUOTE.AUTO_QTE_ASK_ISSNG_PR,
+            ROW_NUMBER() OVER (PARTITION BY ORDR_STAGE.ORDR_INTRL_ID,ORDR_STAGE.ORDR_EVENT_NB,ORDR_STAGE.AUTO_QTE_GRP_INTRL_ID ORDER BY AUTO_QTE_ASK_ISSNG_PR) DUP
+       FROM AUTO_QUOTE
+            INNER JOIN ORDR_STAGE ON ORDR_STAGE.AUTO_QTE_GRP_INTRL_ID = AUTO_QUOTE.AUTO_QTE_GRP_INTRL_ID AND
+									 ORDR_STAGE.ORDR_EVENT_NB > -999 AND
+                                          (ORDR_STAGE.ORDR_EVENT_DT < AUTO_QUOTE.AUTO_QTE_DT OR
+                                          (ORDR_STAGE.ORDR_EVENT_DT = AUTO_QUOTE.AUTO_QTE_DT AND
+                                           ORDR_STAGE.ORDR_EVENT_TM <= AUTO_QUOTE.AUTO_QTE_TM ))
+      WHERE ORDR_STAGE.ORDR_INTRL_ID IS NOT NULL 
+	        
+),
+ORDR_TOB_FL_REC AS(
+     SELECT ORDR_STAGE.ORDR_INTRL_ID, 
+            ORDR_STAGE.ORDR_EVENT_NB,
+            ORDR_STAGE.ORDR_PLCMT_DT,
+            MAX(CASE WHEN ORDR_STAGE.DEST_MC_INTRL_ID = NVL(AUTO_QUOTE_MIN_REC.MC_INTRL_ID,'99999') THEN 'Y'
+                 WHEN ORDR_STAGE.DEST_MC_INTRL_ID = NVL(AUTO_QUOTE_MAX_REC.MC_INTRL_ID,'9999') THEN 'Y'
+                 ELSE 'N'
+            END) AS ORDR_TOB_FL     
+       FROM AUTO_QUOTE     
+            INNER JOIN ORDR_STAGE ON ORDR_STAGE.AUTO_QTE_GRP_INTRL_ID = AUTO_QUOTE.AUTO_QTE_GRP_INTRL_ID AND
+									 ORDR_STAGE.ORDR_EVENT_NB > -999 AND
+                                          (ORDR_STAGE.ORDR_EVENT_DT < AUTO_QUOTE.AUTO_QTE_DT OR
+                                          (ORDR_STAGE.ORDR_EVENT_DT = AUTO_QUOTE.AUTO_QTE_DT AND
+                                           ORDR_STAGE.ORDR_EVENT_TM <= AUTO_QUOTE.AUTO_QTE_TM ))
+            LEFT OUTER JOIN AUTO_QUOTE_MIN_REC ON AUTO_QUOTE_MIN_REC.ORDR_INTRL_ID = ORDR_STAGE.ORDR_INTRL_ID AND
+                                             AUTO_QUOTE_MIN_REC.ORDR_EVENT_NB = ORDR_STAGE.ORDR_EVENT_NB AND
+                                             AUTO_QUOTE_MIN_REC.ORDR_PLCMT_DT = ORDR_STAGE.ORDR_PLCMT_DT AND
+                                             AUTO_QUOTE_MIN_REC.AUTO_QTE_ASK_ISSNG_PR = AUTO_QUOTE.AUTO_QTE_ASK_ISSNG_PR AND
+                                             AUTO_QUOTE_MIN_REC.DUP = 1
+            LEFT OUTER JOIN AUTO_QUOTE_MAX_REC ON AUTO_QUOTE_MAX_REC.ORDR_INTRL_ID = ORDR_STAGE.ORDR_INTRL_ID AND
+                                             AUTO_QUOTE_MAX_REC.ORDR_EVENT_NB = ORDR_STAGE.ORDR_EVENT_NB AND
+                                             AUTO_QUOTE_MAX_REC.ORDR_PLCMT_DT = ORDR_STAGE.ORDR_PLCMT_DT AND
+                                             AUTO_QUOTE_MAX_REC.AUTO_QTE_BID_ISSNG_PR = AUTO_QUOTE.AUTO_QTE_BID_ISSNG_PR AND
+                                             AUTO_QUOTE_MAX_REC.DUP = 1                                             
+      GROUP BY ORDR_STAGE.ORDR_INTRL_ID, ORDR_STAGE.ORDR_EVENT_NB, ORDR_STAGE.ORDR_PLCMT_DT
+)
+SELECT CASE WHEN NVL(OSR.OUT_OF_SEQ,'N') = 'Y' THEN NULL
+            WHEN OS.ORDR_EVENT_TYPE_CD = 'NW' OR OS.ORDR_EVENT_TYPE_CD = 'CR' OR OS.ORDR_EVENT_TYPE_CD = 'MF' THEN OS.ORDR_UNIT_QT
+            WHEN OS.ORDR_EVENT_TYPE_CD = 'CL' THEN 0
+            ELSE NULL 
+       END AS ORDR_RMNG_UNIT_QT,
+       'N' AS EVT_OUT_OF_SEQ_FL,
+       QPR.INSD_BID_PR AS ORDR_EVENT_INSD_BID_PR,
+       QPR.INSD_ASK_PR AS ORDR_EVENT_INSD_ASK_PR,
+       CASE WHEN NVL(OSR.OUT_OF_SEQ,'N') = 'Y' THEN NULL
+            WHEN OS.ORDR_EVENT_TYPE_CD = 'CL' THEN NOS.ORDR_UNIT_QT - NVL(EXECUTED_ORDRS.TRD_EX_UNIT_QT,0)
+            ELSE NULL 
+       END AS CNCLD_ORDR_UNIT_QT,
+       AQR.AUTO_QTE_BID_ISSNG_PR AS MAX_AUTO_QTE_BID_ISSNG_PR,
+       AQMR.AUTO_QTE_ASK_ISSNG_PR AS MIN_AUTO_QTE_ASK_ISSNG_PR,
+       CASE WHEN OS.ordr_event_type_cd = 'RT' THEN ORDR_TOB_FL_REC.ORDR_TOB_FL 
+	           ELSE NULL
+       END AS ORDR_TOB_FL,
+       OS.ORDR_INTRL_ID,
+       OS.ORDR_EVENT_NB,
+       OS.ORDR_PLCMT_DT
+  FROM ORDR_STAGE OS
+       LEFT OUTER JOIN OUT_OF_SEQ_REC OSR ON OSR.ORDR_INTRL_ID = OS.ORDR_INTRL_ID
+       LEFT OUTER JOIN QUOTE_PRICE_REC QPR ON QPR.ORDR_INTRL_ID = OS.ORDR_INTRL_ID AND
+                                           QPR.ORDR_EVENT_NB = OS.ORDR_EVENT_NB AND
+                                           QPR.ORDR_PLCMT_DT = OS.ORDR_PLCMT_DT AND
+                                           QPR.DUP=1
+       LEFT OUTER JOIN AUTO_QUOTE_MAX_REC AQR ON AQR.ORDR_INTRL_ID = OS.ORDR_INTRL_ID AND
+                                           AQR.ORDR_EVENT_NB = OS.ORDR_EVENT_NB AND
+                                           AQR.ORDR_PLCMT_DT = OS.ORDR_PLCMT_DT AND
+                                           AQR.DUP = 1
+       LEFT OUTER JOIN AUTO_QUOTE_MIN_REC AQMR ON AQMR.ORDR_INTRL_ID = OS.ORDR_INTRL_ID AND
+                                           AQMR.ORDR_EVENT_NB = OS.ORDR_EVENT_NB AND
+                                           AQMR.ORDR_PLCMT_DT = OS.ORDR_PLCMT_DT AND
+                                           AQMR.DUP =1
+       LEFT OUTER JOIN ORDR_TOB_FL_REC ON ORDR_TOB_FL_REC.ORDR_INTRL_ID = OS.ORDR_INTRL_ID AND
+                                          ORDR_TOB_FL_REC.ORDR_EVENT_NB = OS.ORDR_EVENT_NB AND
+                                          ORDR_TOB_FL_REC.ORDR_PLCMT_DT = OS.ORDR_PLCMT_DT
+	   LEFT OUTER JOIN EXECUTED_ORDRS ON EXECUTED_ORDRS.ORDR_INTRL_ID = OS.ORDR_INTRL_ID AND
+										 EXECUTED_ORDRS.ORDR_PLCMT_DT = OS.ORDR_PLCMT_DT
+	   LEFT OUTER JOIN ORDR_STAGE NOS ON NOS.ORDR_INTRL_ID = OS.ORDR_INTRL_ID AND
+										 NOS.ORDR_PLCMT_DT = OS.ORDR_PLCMT_DT AND
+										 NOS.ORDR_EVENT_TYPE_CD = 'NW'
+WHERE OS.ORDR_EVENT_NB > -999
+]]>
+</Query>
+    <Field name="OrderIdentifier" type="STRING" length="50" column="ORDR_INTRL_ID"/>
+    <Field name="OrderEventNumber" type="INTEGER"  length="10" column="ORDR_EVENT_NB"/>
+	<Field name="OrderPlacementDate" type="DATE" column="ORDR_PLCMT_DT"/>
+    <Field name="OrderRemainingUnitQuantity" type="REAL" column="ORDR_RMNG_UNIT_QT" />
+    <Field name="InsideAskAtEventTime" type="REAL" column="ORDR_EVENT_INSD_ASK_PR" />
+    <Field name="InsideBidAtEventTime" type="REAL" column="ORDR_EVENT_INSD_BID_PR" />
+    <Field name="OutOfSequenceIndicator" type="STRING" column="EVT_OUT_OF_SEQ_FL" />
+    <Field name="CancelledOrderUnitQuantity" type="REAL" column="CNCLD_ORDR_UNIT_QT" />
+    <Field name="OrderRoutedToTopOfBookIndicator" type="STRING" column="ORDR_TOB_FL" />
+    <Field name="AutomatedQuoteHighestBidPriceIssuing" type="REAL" column="MAX_AUTO_QTE_BID_ISSNG_PR" />
+    <Field name="AutomatedQuoteLowestAskPriceIssuing" type="REAL" column="MIN_AUTO_QTE_ASK_ISSNG_PR" />
+</DataMap>

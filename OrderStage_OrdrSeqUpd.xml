@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="OrderStage" table="ORDR_STAGE" businessKey="OrderIdentifier,OrderEventNumber,OrderPlacementDate" loadOperation="Update">
+<Query>
+<![CDATA[
+   SELECT ordr_stage.ordr_intrl_id,
+		  ordr_stage.ordr_event_nb,
+		  ordr_stage.ordr_plcmt_dt,
+		  ordr.ordr_seq_id,
+		  root.ordr_seq_id AS ROOT_ORDR_SEQ_ID,
+		  NVL(prnt.ordr_seq_id,ordr.ordr_seq_id)  AS TP_LVL_ORDR_SEQ_ID
+     FROM ordr_stage 
+		  INNER JOIN ordr ON ordr_stage.ordr_intrl_id = ordr.ordr_intrl_id AND
+							 ordr_stage.ordr_plcmt_dt = ordr.ordr_plcmt_dt
+							 AND ordr_stage.ordr_event_nb > -999
+		  LEFT OUTER JOIN ORDR prnt ON ordr_stage.prnt_ordr_intrl_id = prnt.ordr_intrl_id
+									AND ordr_stage.ordr_event_nb > -999
+		  LEFT OUTER JOIN ORDR root ON ordr_stage.prnt_ordr_intrl_id = root.ordr_intrl_id 
+									AND ordr_stage.ordr_event_nb > -999
+    WHERE ordr_stage.ordr_rmng_unit_qt IS NOT NULL
+		  AND ordr_stage.ordr_event_nb > -999
+		  
+]]>
+</Query>
+    <Field name="OrderIdentifier" type="STRING" length="50" column="ORDR_INTRL_ID"/>
+    <Field name="OrderEventNumber" type="INTEGER"  length="10" column="ORDR_EVENT_NB"/>
+	<Field name="OrderPlacementDate" type="DATE"  column="ORDR_PLCMT_DT"/>
+	<Field name="MantasOrderIdentifier" type="INTEGER" column="ORDR_SEQ_ID"/>
+	<Field name="MantasTopLevelOrderIdentifier" type="INTEGER" column="TP_LVL_ORDR_SEQ_ID"/>
+	<Field name="MantasRootOrderIdentifier" type="STRING" column="ROOT_ORDR_SEQ_ID" />
+</DataMap>

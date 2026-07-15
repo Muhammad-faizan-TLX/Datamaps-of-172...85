@@ -1,0 +1,78 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="ManagedAccountDailyProfile" table="MANGD_ACCT_SMRY_DAILY" businessKey="AccountIdentifier,ProfileDate" loadOperation="InsertOrUpdate">
+    <Query>
+      <![CDATA[
+      WITH BOT AS
+      (
+      SELECT DISTINCT
+            BOT.ACCT_INTRL_ID,
+            BOT.DBT_CDT_CD,
+            BOT.TRXN_BASE_AM AS TRXN_AM,
+            BOT.CXL_FL,
+            BOT.MANTAS_TRXN_ADJST_CD,
+            KPBC.DATA_DUMP_DT ,
+            (CASE WHEN DBT_CDT_CD='C' THEN 'Y' ELSE 'N' END) V_IS_CREDIT,
+            (CASE WHEN MANTAS_TRXN_ADJST_CD = 'ADJ-CORR' THEN 'Y' ELSE 'N' END) V_ADJ_FL,
+            (CASE WHEN MANTAS_TRXN_ADJST_CD = 'REV' THEN 'Y' ELSE 'N' END) V_REV_FL,
+            (CASE WHEN MANTAS_TRXN_ADJST_CD = 'REV' THEN -1 ELSE 1 END) V_CT_FACTOR      
+      FROM
+          BACK_OFFICE_TRXN BOT,
+          KDD_PRCSNG_BATCH KPB,
+          KDD_PRCSNG_BATCH_CONTROL KPBC,
+      -- JOIN RESTRICTS ACCOUNTS TO MANAGED ACCOUNTS
+         MANGD_ACCT MA
+      WHERE
+      BOT.MANTAS_TRXN_PRDCT_CD = 'JOURNAL'
+      AND BOT.DATA_DUMP_DT = KPBC.DATA_DUMP_DT
+      ----- PR 24070-------
+      AND KPB.PRCSNG_BATCH_NM = BOT.PRCSNG_BATCH_NM
+      AND KPB.EOD_BATCH_NM=KPBC.PRCSNG_BATCH_NM
+      AND KPBC.EOD_PRCSNG_BATCH_FL = 'Y'
+      -- PROCESS ONLY JOURNAL TRANSACTIONS BETWEEN UNRELATED PARTIES
+      -- BUT HAVING THE SAME INVESTMENT MANAGER.
+      AND BOT.UNRLTD_PARTY_CD = 'JS'
+      AND MA.ACCT_INTRL_ID = BOT.ACCT_INTRL_ID
+      AND MA.DATA_DUMP_DT = BOT.DATA_DUMP_DT
+      ),
+      
+      AGG_BOT AS
+      
+      (SELECT
+            B.ACCT_INTRL_ID,
+            B.DATA_DUMP_DT,
+            SUM(CASE WHEN V_IS_CREDIT = 'Y' THEN TRXN_AM ELSE 0 END) O_SUM_JRNL_IN_AM,
+            SUM(CASE WHEN V_IS_CREDIT = 'Y' THEN V_CT_FACTOR ELSE 0 END) O_SUM_JRNL_IN_CT,
+            SUM(CASE WHEN V_IS_CREDIT = 'N' THEN TRXN_AM ELSE 0 END) O_SUM_JRNL_OUT_AM,
+            SUM(CASE WHEN V_IS_CREDIT = 'N' THEN V_CT_FACTOR ELSE 0 END) O_SUM_JRNL_OUT_CT
+      FROM BOT B
+      GROUP BY B.ACCT_INTRL_ID,B.DATA_DUMP_DT)
+      
+      
+      SELECT
+            A.ACCT_INTRL_ID ACCT_INTRL_ID,
+	    A.DATA_DUMP_DT,	
+            A.O_SUM_JRNL_IN_AM AS INTER_HH_SBLG_ACCT_JRNL_IN_AM,
+            A.O_SUM_JRNL_IN_CT AS INTER_HH_SBLG_ACCT_JRNL_IN_CT,
+            A.O_SUM_JRNL_OUT_AM AS INTER_HH_SBLG_ACCT_JRNL_OUT_AM,
+            A.O_SUM_JRNL_OUT_CT AS INTER_HH_SBLG_ACCT_JRNL_OUT_CT
+      FROM AGG_BOT A
+      
+      WHERE
+           (o_sum_JRNL_IN_CT !=0 or o_sum_JRNL_OUT_CT !=0)
+      
+      
+      
+      
+      
+      
+      ]]>
+    </Query>
+	<Field name="AccountIdentifier" type="STRING" column="ACCT_INTRL_ID"/>
+    <Field name="ProfileDate" type="DATE" column="DATA_DUMP_DT"/>
+    <Field name="MantasManagedAccountDailyProfileIdentifier" type="INTEGER" column="MANGD_ACCT_DLY_SMRY_SEQ_ID" derivation="SEQUENCE_ID"/>
+    <Field name="ProcessingBatch" type="STRING" column="PRCSNG_BATCH_NM" derivation="PROCESSING_BATCH"/>
+	<Field name="OutgoingJournalswithUnrelatedSubaccounts-Count" type="INTEGER" column="INTER_HH_SBLG_ACCT_JRNL_OUT_CT" />
+	<Field name="IncomingJournalswithUnrelatedSubaccounts-Count" type="INTEGER" column="INTER_HH_SBLG_ACCT_JRNL_IN_CT" />
+	<Field name="OutgoingJournalswithUnrelatedSubaccounts-Amount" type="REAL" column="INTER_HH_SBLG_ACCT_JRNL_OUT_AM" />
+	<Field name="IncomingJournalswithUnrelatedSubaccounts-Amount" type="REAL" column="INTER_HH_SBLG_ACCT_JRNL_IN_AM" />
+</DataMap>

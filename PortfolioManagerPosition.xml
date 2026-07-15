@@ -1,0 +1,70 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="PortfolioManagerPosition" table="PORTFOLIO_MGR_POSN" businessKey="PortfolioManagerIdentifier,SecurityIdentifier,SubmissionDate" loadOperation="InsertOrUpdate">
+    <Query>
+      <![CDATA[
+       /*
+       /**
+       * Populates the PORTFOLIO_MGR_POSN table by summarizing rows in the ACCT_POSN
+       * table.  Creates a record summarizing all the positions in a security held
+       * by accounts managed by a portfolio manager.  
+       */
+       
+      WITH ACCT_QRY AS (
+      
+      	SELECT 
+      		DISTINCT PRTFLO_MGR_INTRL_ID 
+      	FROM 
+      		ACCT),
+      
+      ACCT_POSN_QRY AS (
+      	SELECT
+      		DISTINCT SCRTY_INTRL_ID, 
+      		ACCT.PRTFLO_MGR_INTRL_ID PRTFLO_MGR_INTRL_ID,
+             AP.DATA_DUMP_DT,
+              SUM(UNIT_QT) UNIT_QT, 
+              SUM(MKTVAL_AM) MKTVAL_AM, 
+              SUM(MKTVAL_ISSNG_AM)  MKTVAL_ISSNG_AM
+          FROM 
+      		ACCT A,
+      		ACCT_POSN AP ,
+      		ACCT_QRY ACCT, 
+      		KDD_PRCSNG_BATCH_CONTROL KPBC 
+          WHERE 
+      		A.PRTFLO_MGR_INTRL_ID = ACCT.PRTFLO_MGR_INTRL_ID
+          AND  
+      		AP.DATA_DUMP_DT =  KPBC.DATA_DUMP_DT
+          AND 
+      		A.ACCT_INTRL_ID = AP.ACCT_INTRL_ID 
+          GROUP BY
+      		AP.SCRTY_INTRL_ID,
+      		ACCT.PRTFLO_MGR_INTRL_ID,
+                AP.DATA_DUMP_DT)
+        
+        
+      	SELECT
+      		(CASE WHEN ISSUE_CRNCY_CD IS NOT NULL THEN ISSUE_CRNCY_CD ELSE '' END ) ISSING_CRNCY_CD ,
+      		ACCTPOS.SCRTY_INTRL_ID SCRTY_INTRL_ID,
+      		PRTFLO_MGR_INTRL_ID,
+      		UNIT_QT,
+      		MKTVAL_AM MKTVAL_BASE_AM,
+      		MKTVAL_ISSNG_AM MKTVAL_ISSING_AM,
+              ACCTPOS.DATA_DUMP_DT
+      	FROM 
+      		SCRTY  SCT 
+      	RIGHT OUTER JOIN 
+      		ACCT_POSN_QRY ACCTPOS
+      	ON
+      		SCT.SCRTY_INTRL_ID= ACCTPOS.SCRTY_INTRL_ID
+      ]]>
+    </Query>
+		<Field name="MantasPortfolioManagerPositionIdentifier" type="INTEGER" column="PRTFLO_MGR_POSN_SEQ_ID" derivation="SEQUENCE_ID"/>
+		<Field name="PortfolioManagerIdentifier" type="STRING" column="PRTFLO_MGR_INTRL_ID"/>
+		<Field name="ProcessingBatch" type="STRING" column="PRCSNG_BATCH_NM" derivation="PROCESSING_BATCH"/>
+		<Field name="SecurityIdentifier" type="STRING" column="SCRTY_INTRL_ID"/>
+		<Field name="SubmissionDate" type="DATE" column="DATA_DUMP_DT"/> 
+		<Field name="UnitQuantity" type="REAL" column="UNIT_QT"/>
+		<Field name="MarketValue-Issuing" type="REAL" column="MKTVAL_ISSING_AM"/>
+		<Field name="MarketValue-Base" type="REAL" column="MKTVAL_BASE_AM"/>
+		<Field name="IssuingCurrency" type="STRING" column="ISSING_CRNCY_CD"/>
+       
+</DataMap>

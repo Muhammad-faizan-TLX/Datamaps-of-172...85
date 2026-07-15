@@ -1,0 +1,153 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="OrderSummary_Update" table="ORDR" businessKey="OrderIdentifier,OrderPlacementDate" loadOperation="Update">
+<Query>
+    <![CDATA[
+	WITH cncld_ordr AS (
+		     select trd_ex_intrl_id
+			 from trade_execution_event_stage
+			where trd_ex_event_type_cd in (1,3)
+				  and trd_ex_event_nb > -999
+		),
+		mod_ordr AS(
+		select trd_ex_intrl_id,
+           trd_ex_event_nb,
+           ROW_NUMBER() OVER (PARTITION BY trd_ex_intrl_id ORDER BY trd_ex_event_dt DESC, trd_ex_event_tm DESC, trd_ex_event_nb DESC) DUP
+			 from trade_execution_event_stage
+			where trd_ex_event_type_cd = 2
+		),
+		valid_ordr AS(
+		SELECT ordr_intrl_id,
+		       ordr_plcmt_dt,
+	           trd_ex_unit_qt,
+		       trd_ex_event_tm,
+		       trd_ex_event_utc_tm,
+           trade_execution_event_stage.trd_ex_intrl_id,
+           mod_ordr.trd_ex_intrl_id AS mod_trd_ex_intrl_id
+	      FROM trade_execution_event_stage
+		       left outer join cncld_ordr on cncld_ordr.trd_ex_intrl_id = trade_execution_event_stage.trd_ex_intrl_id
+			   left outer join mod_ordr on mod_ordr.trd_ex_intrl_id = trade_execution_event_stage.trd_ex_intrl_id
+                                     AND mod_ordr.trd_ex_event_nb = trade_execution_event_stage.trd_ex_event_nb
+                                     and mod_ordr.DUP = 1
+         WHERE cncld_ordr.trd_ex_intrl_id IS NULL
+			   and (mod_ordr.trd_ex_intrl_id IS NULL OR trade_execution_event_stage.trd_ex_event_type_cd = 2)
+			   and ordr_intrl_id IS NOT NULL
+			   and trade_execution_event_stage.trd_ex_event_nb > -999
+		),
+		execution_ordr AS( 
+	    select ordr_intrl_id,
+			   ordr_plcmt_dt,
+               trd_ex_unit_qt,
+               data_dump_dt,
+               trd_ex_event_dt,
+               trd_ex_event_tm,
+               'MAN' src_sys_cd
+          from trade_execution_event_stage 
+         where trd_ex_event_nb > -999
+               and ordr_intrl_id is not null
+        UNION ALL
+        select prnt_ordr_intrl_id AS ordr_intrl_id,
+               prnt_ordr_plcmt_dt AS ordr_plcmt_dt,
+               trd_ex_unit_qt,
+               trade_execution_event_stage.data_dump_dt,
+               trd_ex_event_dt,
+               trd_ex_event_tm,
+               'MAN' src_sys_cd
+          from trade_execution_event_stage
+               LEFT OUTER JOIN ordr_stage on trade_execution_event_stage.ordr_intrl_id = ordr_stage.ordr_intrl_id 
+                                       and trade_execution_event_stage.ordr_plcmt_dt = ordr_stage.ordr_plcmt_dt 
+         where trd_ex_event_nb > -999
+               and ordr_stage.ordr_event_nb > -999
+               and ordr_stage.ordr_event_type_cd = 'NW'
+               and ordr_stage.prnt_ordr_intrl_id IS NOT NULL
+               and trade_execution_event_stage.ordr_intrl_id IS NOT NULL
+         ),
+         execution_qt AS (
+         SELECT ordr_intrl_id,
+                ordr_plcmt_dt,
+                SUM(trd_ex_unit_qt) AS trd_ex_unit_qt,
+		        MAX(data_dump_dt) AS data_dump_dt,
+		        MAX(trd_ex_event_dt) AS trd_ex_event_dt,
+		        MAX(trd_ex_event_tm) AS trd_ex_event_tm,
+		        MAX(src_sys_cd) AS src_sys_cd
+           FROM execution_ordr
+           GROUP BY ordr_intrl_id, ordr_plcmt_dt
+     ),
+	execSummary AS(
+	SELECT ordr_intrl_id,
+		   ordr_plcmt_dt,
+	       SUM(CASE WHEN mod_ordr.trd_ex_intrl_id IS NOT NULL THEN CASE WHEN valid_ordr.mod_trd_ex_intrl_id IS NULL THEN 0 
+                                                                        ELSE valid_ordr.trd_ex_unit_qt 
+                                                                   END
+                  ELSE NVL(trd_ex_unit_qt,0)
+          END) AS rmng_qty
+	  FROM valid_ordr
+         left outer join mod_ordr on mod_ordr.trd_ex_intrl_id =  valid_ordr.trd_ex_intrl_id
+                                     and mod_ordr.DUP = 1
+     GROUP BY ordr_intrl_id, ordr_plcmt_dt
+	),
+  MAIN_QRY AS (
+		SELECT ordr.ordr_intrl_id,
+			     ordr.ordr_plcmt_dt,
+               FIRST_VALUE(CASE WHEN (NVL(execSummary.rmng_qty,0) - ordr.last_ordr_unit_qt) > 0 THEN (NVL(execSummary.rmng_qty,0) - ordr.last_ordr_unit_qt)
+									ELSE 0
+							   END) IGNORE NULLS OVER
+                   (PARTITION BY ordrstg.ordr_intrl_id, ordrstg.ordr_plcmt_dt
+                   ORDER BY ordrstg.ordr_event_dt desc, ordrstg.ordr_event_tm desc) AS last_ordr_ovrfl_unit_qt,
+			   FIRST_VALUE(CASE WHEN (ordr.last_ordr_rmng_unit_qt - NVL(execSummary.rmng_qty,0)) > 0 THEN (ordr.last_ordr_rmng_unit_qt - NVL(execSummary.rmng_qty,0))
+									ELSE 0
+							   END) IGNORE NULLS OVER
+                   (PARTITION BY ordrstg.ordr_intrl_id, ordrstg.ordr_plcmt_dt
+                   ORDER BY ordrstg.ordr_event_dt desc, ordrstg.ordr_event_tm desc) AS last_ordr_rmng_unit_qt,
+				FIRST_VALUE(CASE WHEN EXECUTION_QT.ordr_intrl_id IS NOT NULL THEN EXECUTION_QT.data_dump_dt
+								  ELSE ordr.last_data_dump_dt
+							END) IGNORE NULLS OVER
+                               (PARTITION BY ordr.ordr_intrl_id, ordr.ordr_plcmt_dt
+                               ORDER BY ordrstg.ordr_event_dt desc, ordrstg.ordr_event_tm desc) AS last_data_dump_dt,							   
+				 FIRST_VALUE(CASE WHEN EXECUTION_QT.ordr_intrl_id IS NOT NULL THEN EXECUTION_QT.src_sys_cd
+								  ELSE ordr.last_src_sys_cd
+							 END) IGNORE NULLS OVER
+                               (PARTITION BY ordr.ordr_intrl_id, ordr.ordr_plcmt_dt
+                               ORDER BY ordrstg.ordr_event_dt desc, ordrstg.ordr_event_tm desc) AS last_src_sys_cd,
+                 FIRST_VALUE(CASE WHEN EXECUTION_QT.ordr_intrl_id IS NOT NULL THEN EXECUTION_QT.trd_ex_event_dt
+								  ELSE ordr.last_updt_dt
+							 END) IGNORE NULLS OVER
+                               (PARTITION BY ordr.ordr_intrl_id, ordr.ordr_plcmt_dt
+                               ORDER BY ordrstg.ordr_event_dt desc, ordrstg.ordr_event_tm desc) AS last_updt_dt,
+				 FIRST_VALUE(CASE WHEN EXECUTION_QT.ordr_intrl_id IS NOT NULL THEN EXECUTION_QT.trd_ex_event_tm
+								  ELSE ordr.last_updt_tm
+							 END) IGNORE NULLS OVER
+                              (PARTITION BY ordr.ordr_intrl_id, ordr.ordr_plcmt_dt
+                               ORDER BY ordrstg.ordr_event_dt desc, ordrstg.ordr_event_tm desc) AS last_updt_tm
+			FROM ordr ordr
+			     LEFT JOIN ordr_stage ordrstg ON ordrstg.ordr_intrl_id = ordr.ordr_intrl_id
+											   and ordrstg.ordr_event_nb > -999
+			     LEFT JOIN execSummary ON execSummary.ordr_intrl_id = ordr.ordr_intrl_id
+												and execSummary.ordr_plcmt_dt = ordr.ordr_plcmt_dt
+				   LEFT JOIN execution_qt ON execution_qt.ordr_intrl_id = ordr.ordr_intrl_id
+												and execution_qt.ordr_plcmt_dt = ordr.ordr_plcmt_dt
+			WHERE ordrstg.ordr_intrl_id IS NOT NULL
+				  OR execSummary.ordr_intrl_id IS NOT NULL
+				  OR execution_qt.ordr_intrl_id IS NOT NULL
+       )
+       SELECT  ordr_intrl_id,
+               ordr_plcmt_dt,
+			   MAX(NVL(last_ordr_ovrfl_unit_qt,0)) last_ordr_ovrfl_unit_qt,
+			   MAX(NVL(last_ordr_rmng_unit_qt,0)) last_ordr_rmng_unit_qt,
+			   MAX(last_data_dump_dt) last_data_dump_dt,
+			   MAX(last_src_sys_cd) last_src_sys_cd,
+			   MAX(last_updt_tm) last_updt_tm,
+			   MAX(last_updt_dt) last_updt_dt
+         FROM  MAIN_QRY
+       GROUP BY MAIN_QRY.ordr_intrl_id, MAIN_QRY.ordr_plcmt_dt
+ ]]>
+  </Query>
+    <Field name="OrderIdentifier" type="STRING" length="50" column="ORDR_INTRL_ID"/>
+	<Field name="OrderPlacementDate" type="DATE" column="ORDR_PLCMT_DT"/>
+	<Field name="OverfillAmount" type="REAL" column="LAST_ORDR_OVRFL_UNIT_QT" default="0"/>	
+	<Field name="OrderRemainingUnitQuantity" type="REAL" column="LAST_ORDR_RMNG_UNIT_QT"/>
+	<Field name="SubmissionDate" type="DATE" column="LAST_DATA_DUMP_DT"/>
+	<Field name="LastSourceSystem" type="STRING" column="LAST_SRC_SYS_CD"/>
+	<Field name="UpdateTimeValue" type="STRING" column="LAST_UPDT_TM"/>
+	<Field name="UpdateDate" type="DATE" column="LAST_UPDT_DT"/>
+</DataMap>
+

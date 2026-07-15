@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="PortWatchList" table="PORT_WATCH_LIST" businessKey="PortWatchListIdentifier,PortName,PortCode" loadOperation="Overwrite">
+    <Field name="PortWatchListIdentifier" type="STRING" length="50" column="PORT_WATCH_LIST_SRC_CD" DIS="true" requirement="M"/>
+    <Field name="PortName" type="STRING" length="100" column="PORT_NM" DIS="true" requirement="M"/>
+    <Field name="PortCode" type="STRING" length="10" column="PORT_CD" DIS="true" requirement="M"/>
+    <Field name="PortSynonyms" type="STRING" length="255" column="PORT_REF_TX" DIS="true" requirement="M"/>
+    <Field name="PortCountry" type="STRING" length="3" column="PORT_CNTRY_CD" DIS="true" requirement="M"/>
+    <Field name="BusinessDomains" type="STRING" length="65" column="BUS_DMN_LIST_TX" DIS="true" requirement="O"/>
+    <Field name="Jurisdiction" type="STRING" length="4" column="JRSDCN_CD" DIS="true" requirement="O"/>
+    <Field name="SourceSystem" type="STRING" length="3" column="SRC_SYS_CD" DIS="true" requirement="O"/>
+    <Field name="SubmissionDate" type="DATE" column="DATA_DUMP_DT" derivation="PROCESSING_DATE"/>
+</DataMap>

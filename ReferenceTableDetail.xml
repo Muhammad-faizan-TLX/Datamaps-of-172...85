@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="ReferenceTableDetail" table="REF_TABLE_DETAIL" businessKey="CodesetIdentifier,Code1" loadOperation="Overwrite">
+    <Field name="CodesetIdentifier" type="STRING" length="50" column="CODE_SET_ID" DIS="true" requirement="M"/>
+    <Field name="Code1" type="STRING" length="75" column="CODE_VAL1_NM" DIS="true" requirement="M"/>
+    <Field name="Code2" type="STRING" length="75" column="CODE_VAL2_NM" DIS="true" requirement="O"/>
+    <Field name="CodeDescription" type="STRING" length="50" column="CODE_DESC_TX" DIS="true" requirement="O"/>
+    <Field name="CodeAdditionalInformation" type="STRING" length="200" column="CODE_ADDL_INFO_TX" DIS="true" requirement="O"/>
+</DataMap>

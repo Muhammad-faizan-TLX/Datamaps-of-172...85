@@ -1,0 +1,279 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="LinkStaging_FrontOfficeTransactionParty" table="LINK_STAGE" businessKey="ParentExternalEntitySequenceIdentifier,ChildExternalEntitySequenceIdentifier,LinkType,AddressMasterSequenceIdentifier,AccountIdentifier" loadOperation="Stage">
+    <Query>
+      <![CDATA[
+      /*
+      Mapping Name: 
+      m_p0406_FOTPS_associations_to_LS
+      
+      Source(s): FO_TRXN_PARTY_STAGE, EXTERNAL_ENTITY
+      Mode: INSERT
+      Target: LINK_STAGE
+      
+      Description: 
+      Select the distinct sets of information from today's Front Office
+      Transactions Party and insert matching records 
+      in Link Stage table
+      */
+      
+      /*Fotps_PartyNmToPartyId*/
+       SELECT DISTINCT
+             EE1.EXTRL_NTITY_SEQ_ID AS PARNT_EXTRL_NTITY_SEQ_ID,
+             EE2.EXTRL_NTITY_SEQ_ID AS CHILD_EXTRL_NTITY_SEQ_ID,
+             NULL AS ACCT_INTRL_ID,
+             NULL AS ADDR_MSTR_SEQ_ID,
+             'NAME_ID' AS LINK_TYPE_CD
+       FROM
+          /*Front Office Transaction Party*/
+           FO_TRXN_PARTY_STAGE FOTPS
+           /*Derived Entity - Parent ID*/
+           INNER JOIN EXTERNAL_ENTITY EE1 
+                     ON FOTPS.PARTY_AUG_NM = EE1.EXTRL_NTITY_NM
+           /*Derived Entity - Child ID*/
+           INNER JOIN EXTERNAL_ENTITY EE2 
+                     ON FOTPS.PARTY_ID = EE2.EXTRL_NTITY_ID
+                     AND FOTPS.PARTY_ID_TYPE_CD = EE2.EXTRL_NTITY_TYPE_CD
+           /*Processing Batch Control*/
+           INNER JOIN KDD_PRCSNG_BATCH_CONTROL KPBC 
+                     ON FOTPS.PRCSNG_BATCH_NM = KPBC.PRCSNG_BATCH_NM
+       WHERE
+               /*Processing Date*/
+               FOTPS.DATA_DUMP_DT = KPBC.DATA_DUMP_DT
+           AND FOTPS.PARTY_AUG_NM IS NOT NULL
+           AND FOTPS.PARTY_ID IS NOT NULL
+           AND FOTPS.PARTY_ID_TYPE_CD IN ('CC','CO','DL','GM','GP','LE','MC','ND','NR','PP','SS','TX','AR','OT')
+      
+      UNION
+/*      
+       \*Fotps_PartyNmToInstnId*\
+       SELECT DISTINCT
+             EE1.EXTRL_NTITY_SEQ_ID AS PARNT_EXTRL_NTITY_SEQ_ID,
+             EE2.EXTRL_NTITY_SEQ_ID AS CHILD_EXTRL_NTITY_SEQ_ID,
+             NULL AS ACCT_INTRL_ID,
+             NULL AS ADDR_MSTR_SEQ_ID,
+             'NAME_INST' AS LINK_TYPE_CD
+       FROM
+          \*Front Office Transaction Party*\
+           FO_TRXN_PARTY_STAGE FOTPS
+           \*Derived Entity - Parent ID*\
+           INNER JOIN EXTERNAL_ENTITY EE1 
+                     ON FOTPS.PARTY_AUG_NM = EE1.EXTRL_NTITY_NM
+           \*Derived Entity - Child ID*\
+           INNER JOIN EXTERNAL_ENTITY EE2 
+                     ON FOTPS.INSTN_SEQ_ID = EE2.INSTN_SEQ_ID 
+           \*Processing Batch Control*\
+           INNER JOIN KDD_PRCSNG_BATCH_CONTROL KPBC 
+                      ON FOTPS.PRCSNG_BATCH_NM = KPBC.PRCSNG_BATCH_NM
+       WHERE
+               \*Processing Date*\
+               FOTPS.DATA_DUMP_DT = KPBC.DATA_DUMP_DT
+           AND FOTPS.PARTY_AUG_NM IS NOT NULL
+           AND FOTPS.INSTN_SEQ_ID IS NOT NULL 
+           AND (CASE WHEN FOTPS.PARTY_ID_TYPE_CD IN ('BIC','FED','CHP','CHU','DTC','CDL','EPN','KID', 
+                                                   'CBI','CSN','OTF','BLZ','IBAN','ABLZ','BSB','CPAP',
+                                                   'SDIC','HEBIC','BCHH','NSC','IFSC','IDIC','PNCC',
+                                                   'RCBIC','UKDSC','Swiss BC','Swiss SIC')
+                     THEN 'INST' 
+                     ELSE FOTPS.PARTY_ID_TYPE_CD END) = EE2.EXTRL_NTITY_TYPE_CD 
+           AND EE2.EXTRL_NTITY_TYPE_CD = 'INST'
+      
+      UNION
+      */
+       /*Fotps_PartyNmToExtAcctId*/
+       SELECT DISTINCT
+             EE1.EXTRL_NTITY_SEQ_ID AS PARNT_EXTRL_NTITY_SEQ_ID,
+             EE2.EXTRL_NTITY_SEQ_ID AS CHILD_EXTRL_NTITY_SEQ_ID,
+             NULL AS ACCT_INTRL_ID,
+             NULL AS ADDR_MSTR_SEQ_ID,
+             'NAME_XACCT' AS LINK_TYPE_CD
+       FROM
+          /*Front Office Transaction Party*/
+           FO_TRXN_PARTY_STAGE FOTPS
+           /*Derived Entity - Parent ID*/
+           INNER JOIN EXTERNAL_ENTITY EE1 
+                     ON FOTPS.PARTY_AUG_NM = EE1.EXTRL_NTITY_NM
+           /*Derived Entity - Child ID*/
+           INNER JOIN EXTERNAL_ENTITY EE2 
+                     ON FOTPS.HOLDG_INSTN_SEQ_ID = EE2.INSTN_SEQ_ID
+                     AND FOTPS.PARTY_ID = EE2.EXTRL_NTITY_ID
+                     AND FOTPS.PARTY_ID_TYPE_CD = EE2.EXTRL_NTITY_TYPE_CD 
+           /*Processing Batch Control*/
+           INNER JOIN KDD_PRCSNG_BATCH_CONTROL KPBC 
+                     ON FOTPS.PRCSNG_BATCH_NM = KPBC.PRCSNG_BATCH_NM
+       WHERE
+               /*Processing Date*/
+               FOTPS.DATA_DUMP_DT = KPBC.DATA_DUMP_DT
+           AND FOTPS.PARTY_AUG_NM IS NOT NULL
+           AND FOTPS.HOLDG_INSTN_SEQ_ID IS NOT NULL
+           AND FOTPS.PARTY_ID_TYPE_CD = 'XA'
+       
+      UNION
+      
+       /*Fotps_PartyNmToAddr*/
+       SELECT DISTINCT
+             EE1.EXTRL_NTITY_SEQ_ID AS PARNT_EXTRL_NTITY_SEQ_ID,
+             NULL AS CHILD_EXTRL_NTITY_SEQ_ID,
+             NULL AS ACCT_INTRL_ID,
+             FOTPS.PARTY_ADDR_MSTR_SEQ_ID AS ADDR_MSTR_SEQ_ID,
+             'NAME_ADDR' AS LINK_TYPE_CD
+       FROM
+          /*Front Office Transaction Party*/
+           FO_TRXN_PARTY_STAGE FOTPS
+           /*Derived Entity*/
+           INNER JOIN EXTERNAL_ENTITY EE1 
+                     ON FOTPS.PARTY_AUG_NM = EE1.EXTRL_NTITY_NM
+           /*Processing Batch Control*/
+           INNER JOIN KDD_PRCSNG_BATCH_CONTROL KPBC 
+                     ON FOTPS.PRCSNG_BATCH_NM = KPBC.PRCSNG_BATCH_NM
+       WHERE
+               /*Processing Date*/
+               FOTPS.DATA_DUMP_DT = KPBC.DATA_DUMP_DT
+           AND FOTPS.PARTY_AUG_NM IS NOT NULL
+           AND FOTPS.PARTY_ADDR_MSTR_SEQ_ID IS NOT NULL
+      
+      UNION
+      
+       /*Fotps_InstnIdToAddr*/
+       SELECT DISTINCT
+             EE1.EXTRL_NTITY_SEQ_ID AS PARNT_EXTRL_NTITY_SEQ_ID,
+             NULL AS CHILD_EXTRL_NTITY_SEQ_ID,
+             NULL AS ACCT_INTRL_ID,
+             FOTPS.PARTY_ADDR_MSTR_SEQ_ID AS ADDR_MSTR_SEQ_ID,
+             'INST_ADDR' AS LINK_TYPE_CD
+       FROM
+          /*Front Office Transaction Party*/
+           FO_TRXN_PARTY_STAGE FOTPS
+           /*Derived Entity*/
+           INNER JOIN EXTERNAL_ENTITY EE1 
+                     ON FOTPS.INSTN_SEQ_ID = EE1.INSTN_SEQ_ID 
+           /*Processing Batch Control*/
+           INNER JOIN KDD_PRCSNG_BATCH_CONTROL KPBC 
+                     ON FOTPS.PRCSNG_BATCH_NM = KPBC.PRCSNG_BATCH_NM
+       WHERE
+               /*Processing Date*/
+               FOTPS.DATA_DUMP_DT = KPBC.DATA_DUMP_DT
+           AND FOTPS.INSTN_SEQ_ID IS NOT NULL
+           AND FOTPS.PARTY_ADDR_MSTR_SEQ_ID IS NOT NULL
+           AND (CASE WHEN FOTPS.PARTY_ID_TYPE_CD IN ('BIC','FED','CHP','CHU','DTC','CDL','EPN','KID',
+                                                     'CBI','CSN','OTF','BLZ','IBAN','ABLZ','BSB','CPAP',
+                                                     'SDIC','HEBIC','BCHH','NSC','IFSC','IDIC','PNCC','RCBIC',
+                                                     'UKDSC','Swiss BC','Swiss SIC') 
+                     THEN 'INST' 
+                     ELSE FOTPS.PARTY_ID_TYPE_CD END) = EE1.EXTRL_NTITY_TYPE_CD 
+           AND EE1.EXTRL_NTITY_TYPE_CD = 'INST'   
+           
+      UNION
+      
+       /*Fotps_ExtAcctIdToAddr*/
+       SELECT DISTINCT
+             EE1.EXTRL_NTITY_SEQ_ID AS PARNT_EXTRL_NTITY_SEQ_ID,
+             NULL AS CHILD_EXTRL_NTITY_SEQ_ID,
+             NULL AS ACCT_INTRL_ID,
+             FOTPS.PARTY_ADDR_MSTR_SEQ_ID AS ADDR_MSTR_SEQ_ID,
+             'XACCT_ADDR' AS LINK_TYPE_CD
+       FROM
+          /*Front Office Transaction Party*/
+           FO_TRXN_PARTY_STAGE FOTPS
+           /*Derived Entity*/
+           INNER JOIN EXTERNAL_ENTITY EE1 
+                     ON FOTPS.HOLDG_INSTN_SEQ_ID = EE1.INSTN_SEQ_ID
+                     AND FOTPS.PARTY_ID = EE1.EXTRL_NTITY_ID 
+                     AND FOTPS.PARTY_ID_TYPE_CD = EE1.EXTRL_NTITY_TYPE_CD 
+           /*Processing Batch Control*/
+           INNER JOIN KDD_PRCSNG_BATCH_CONTROL KPBC 
+                     ON FOTPS.PRCSNG_BATCH_NM = KPBC.PRCSNG_BATCH_NM
+       WHERE
+               /*Processing Date*/
+               FOTPS.DATA_DUMP_DT = KPBC.DATA_DUMP_DT
+           AND FOTPS.PARTY_ID IS NOT NULL
+           AND FOTPS.PARTY_ID_TYPE_CD IS NOT NULL
+           AND FOTPS.HOLDG_INSTN_SEQ_ID IS NOT NULL
+           AND FOTPS.PARTY_ADDR_MSTR_SEQ_ID IS NOT NULL
+           AND EE1.EXTRL_NTITY_TYPE_CD = 'XA'
+             
+      UNION
+      
+       /*Fotps_PartyIdToAddr*/
+       SELECT DISTINCT
+             EE1.EXTRL_NTITY_SEQ_ID AS PARNT_EXTRL_NTITY_SEQ_ID,
+             NULL AS CHILD_EXTRL_NTITY_SEQ_ID,
+             NULL AS ACCT_INTRL_ID,
+             FOTPS.PARTY_ADDR_MSTR_SEQ_ID AS ADDR_MSTR_SEQ_ID,
+             'ID_ADDR' AS LINK_TYPE_CD
+       FROM
+          /*Front Office Transaction Party*/
+           FO_TRXN_PARTY_STAGE FOTPS
+           /*Derived Entity*/
+           INNER JOIN EXTERNAL_ENTITY EE1 
+                     ON FOTPS.PARTY_ID = EE1.EXTRL_NTITY_ID 
+                     AND FOTPS.PARTY_ID_TYPE_CD = EE1.EXTRL_NTITY_TYPE_CD 
+           /*Processing Batch Control*/
+           INNER JOIN KDD_PRCSNG_BATCH_CONTROL KPBC 
+                     ON FOTPS.PRCSNG_BATCH_NM = KPBC.PRCSNG_BATCH_NM
+       WHERE
+               /*Processing Date*/
+               FOTPS.DATA_DUMP_DT = KPBC.DATA_DUMP_DT
+           AND FOTPS.PARTY_ID IS NOT NULL
+           AND FOTPS.PARTY_ID_TYPE_CD IS NOT NULL
+           AND FOTPS.PARTY_ADDR_MSTR_SEQ_ID IS NOT NULL
+           AND FOTPS.PARTY_ID_TYPE_CD in ('CC','CO','DL','GM','GP','LE','MC','ND','NR','PP','SS','TX','AR','OT')
+      
+      UNION
+      
+       /*Fotps_IntAcctIdToAddr*/
+       SELECT DISTINCT
+             NULL AS PARNT_EXTRL_NTITY_SEQ_ID,
+             NULL AS CHILD_EXTRL_NTITY_SEQ_ID,
+             FOTPS.PARTY_ID AS ACCT_INTRL_ID,
+             FOTPS.PARTY_ADDR_MSTR_SEQ_ID AS ADDR_MSTR_SEQ_ID,
+             'IACCT_ADDR' AS LINK_TYPE_CD
+       FROM
+          /*Front Office Transaction Party*/
+           FO_TRXN_PARTY_STAGE FOTPS
+           /*Processing Batch Control*/
+           INNER JOIN KDD_PRCSNG_BATCH_CONTROL KPBC 
+                     ON FOTPS.PRCSNG_BATCH_NM = KPBC.PRCSNG_BATCH_NM
+       WHERE
+               /*Processing Date*/
+               FOTPS.DATA_DUMP_DT = KPBC.DATA_DUMP_DT
+           AND FOTPS.PARTY_ID IS NOT NULL
+           AND FOTPS.PARTY_ID_TYPE_CD IS NOT NULL
+           AND FOTPS.HOLDG_INSTN_SEQ_ID = 1 
+           AND FOTPS.PARTY_ADDR_MSTR_SEQ_ID IS NOT NULL
+           AND FOTPS.PARTY_ID_TYPE_CD = 'IA'
+      
+      UNION
+      
+       /*Fotps_PartyNmToIntAcctId*/
+       SELECT DISTINCT
+             EE.EXTRL_NTITY_SEQ_ID AS PARNT_EXTRL_NTITY_SEQ_ID,
+             NULL AS CHILD_EXTRL_NTITY_SEQ_ID,
+             FOTPS.PARTY_ID AS ACCT_INTRL_ID,
+             NULL AS ADDR_MSTR_SEQ_ID,
+             'NAME_IACCT' AS LINK_TYPE_CD
+       FROM
+          /*Front Office Transaction Party*/
+           FO_TRXN_PARTY_STAGE FOTPS
+           /*Derived Entity*/
+           INNER JOIN EXTERNAL_ENTITY EE 
+                     ON FOTPS.PARTY_AUG_NM = EE.EXTRL_NTITY_NM
+           /*Processing Batch Control*/
+           INNER JOIN KDD_PRCSNG_BATCH_CONTROL KPBC 
+                     ON FOTPS.PRCSNG_BATCH_NM = KPBC.PRCSNG_BATCH_NM
+       WHERE
+               /*Processing Date*/
+               FOTPS.DATA_DUMP_DT = KPBC.DATA_DUMP_DT
+           AND FOTPS.PARTY_AUG_NM IS NOT NULL
+           AND FOTPS.HOLDG_INSTN_SEQ_ID = 1
+           AND FOTPS.PARTY_ID IS NOT NULL
+           AND FOTPS.PARTY_ID_TYPE_CD = 'IA'
+      ]]>
+    </Query>
+    <Field name="ProcessingBatch" type="STRING" column="PRCSNG_BATCH_NM" derivation="PROCESSING_BATCH"/>
+    <Field name="SubmissionDate" type="DATE" column="DATA_DUMP_DT" derivation="PROCESSING_DATE"/>
+    <Field name="AddressMasterSequenceIdentifier" type="INTEGER" column="ADDR_MSTR_SEQ_ID"/>
+    <Field name="AccountIdentifier" type="STRING" column="ACCT_INTRL_ID"/>
+    <Field name="ChildExternalEntitySequenceIdentifier" type="INTEGER" column="CHILD_EXTRL_NTITY_SEQ_ID"/>
+    <Field name="ParentExternalEntitySequenceIdentifier" type="INTEGER" column="PARNT_EXTRL_NTITY_SEQ_ID"/>
+    <Field name="LinkType" type="STRING" column="LINK_TYPE_CD"/>
+</DataMap>

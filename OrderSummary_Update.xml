@@ -1,0 +1,679 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="OrderSummary_Update" table="ORDR" businessKey="OrderIdentifier,OrderPlacementDate" loadOperation="Update">
+<Query>
+    <![CDATA[
+		WITH RT_Events AS(
+		 SELECT ordrstg.ordr_intrl_id,
+				ordrstg.ordr_plcmt_dt,
+				count(ordrstg.ordr_intrl_id) AS ct
+		   FROM ordr_stage ordrstg
+		  WHERE ordrstg.ordr_event_type_cd = 'RT'  
+				and ordrstg.ordr_event_nb > -999
+	     GROUP BY ordrstg.ordr_intrl_id, ordrstg.ordr_plcmt_dt
+	),
+    NON_CL_Events AS(
+		 SELECT ordrstg.ordr_intrl_id,
+				ordrstg.ordr_plcmt_dt,
+				ordrstg.dest_mc_intrl_id,
+				ordrstg.ordr_event_dt, 
+				ordrstg.ordr_event_tm, 
+				ordrstg.ordr_event_nb
+		   FROM ordr_stage ordrstg
+		  WHERE ordrstg.ordr_event_type_cd != 'CL'  
+				and ordrstg.ordr_event_nb > -999
+	),
+	OUT_OF_SEQ_Events AS(
+	      SELECT DISTINCT ordr_stage.ordr_intrl_id, ordr_stage.ordr_plcmt_dt, 'Y'  AS OUT_OF_SEQ_FL
+		    FROM ordr_stage 
+				 left outer join ordr ON ordr_stage.ordr_intrl_id = ordr.ordr_intrl_id
+										 and ordr_stage.ordr_plcmt_dt = ordr.ordr_plcmt_dt
+				 left outer join ordr_event ON ordr.ordr_seq_id = ordr_event.ordr_seq_id
+                                       and ordr_event.data_dump_dt != ordr_stage.data_dump_dt
+		   WHERE ordr_stage.data_dump_dt < ordr_stage.ordr_event_dt
+		         or ordr_event.ordr_seq_id IS NOT NULL
+	),
+	NewEvents AS (
+	SELECT ordr_stage.ordr_intrl_id,
+           ordr_stage.ordr_plcmt_dt,
+		   max(ordr_stage.prcsng_batch_nm) AS prcsng_batch_nm,
+		   max(ordr_stage.ordr_tif_cd) AS ordr_tif_cd,
+		   max(ordr_stage.ordr_unit_qt) AS ordr_unit_qt
+	  FROM ordr_stage 
+	  WHERE ordr_stage.ordr_event_nb > -999
+	  group by ordr_stage.ordr_intrl_id, ordr_stage.ordr_plcmt_dt
+	),	
+	ParentOrder AS(
+	SELECT ordr_stage.ordr_intrl_id,
+           ordr_stage.ordr_plcmt_dt,
+		   ordr.ordr_intrl_id AS parent_intrl_id,
+		   ordr.ordr_seq_id AS parent_seq_id
+	  FROM ordr
+		   INNER JOIN ordr_stage ON ordr.ordr_intrl_id = ordr_stage.prnt_ordr_intrl_id
+									and ordr.ordr_plcmt_dt = ordr_stage.prnt_ordr_plcmt_dt
+									and ordr_stage.ordr_event_nb > -999
+	 WHERE ordr_stage.ordr_event_type_cd in ('NW')	
+		   and ordr_stage.ordr_intrl_id is not null
+	),
+	ChildOrder AS(
+	SELECT ordr_stage.ordr_intrl_id,
+           ordr_stage.ordr_plcmt_dt,
+		   ordr.ordr_intrl_id AS child_intrl_id,
+		   ordr.ordr_seq_id AS child_seq_id
+      FROM ordr_stage
+		   LEFT OUTER JOIN ordr_stage child ON child.prnt_ordr_intrl_id = ordr_stage.ordr_intrl_id AND
+											   child.prnt_ordr_plcmt_dt = ordr_stage.ordr_plcmt_dt AND	
+                                               child.ordr_event_type_cd in ('NW')  AND
+										       child.ordr_event_nb > -999
+		   LEFT OUTER JOIN ordr ON ordr.ordr_intrl_id = child.ordr_intrl_id
+								   and ordr.ordr_plcmt_dt = child.ordr_plcmt_dt
+	 WHERE ordr_stage.ordr_event_type_cd in ('NW')	AND
+		   ordr_stage.ordr_event_nb > -999 AND
+         ordr.ordr_seq_id IS NOT NULL   
+	),
+	CompletelyFilledEXe AS(
+	SELECT  ordr_stage.ordr_intrl_id,
+            ordr_stage.ordr_plcmt_dt,
+			FIRST_VALUE(
+			CASE WHEN to_char(trade_execution_event_stage.trd_ex_event_dt,'YYYYMMDD')||trade_execution_event_stage.trd_ex_event_tm > to_char(ordr_stage.ordr_event_dt,'YYYYMMDD')||ordr_stage.ordr_event_tm THEN trade_execution_event_stage.trd_ex_event_dt
+			     ELSE ordr_stage.ordr_event_dt
+		    END) IGNORE NULLS OVER
+            (PARTITION BY ordr_stage.ordr_intrl_id, ordr_stage.ordr_plcmt_dt
+            ORDER BY trade_execution_event_stage.trd_ex_event_dt DESC, trade_execution_event_stage.trd_ex_event_tm DESC, ordr_stage.ordr_event_dt DESC, ordr_stage.ordr_event_tm DESC) AS exctn_entry_dt,
+			FIRST_VALUE(
+			CASE WHEN to_char(trade_execution_event_stage.trd_ex_event_dt,'YYYYMMDD')||trade_execution_event_stage.trd_ex_event_tm  > to_char(ordr_stage.ordr_event_dt,'YYYYMMDD')||ordr_stage.ordr_event_tm THEN trade_execution_event_stage.trd_ex_event_tm
+			     ELSE ordr_stage.ordr_event_tm
+		    END) IGNORE NULLS OVER
+            (PARTITION BY ordr_stage.ordr_intrl_id, ordr_stage.ordr_plcmt_dt
+            ORDER BY trade_execution_event_stage.trd_ex_event_dt DESC, trade_execution_event_stage.trd_ex_event_tm DESC, ordr_stage.ordr_event_dt DESC, ordr_stage.ordr_event_tm DESC) AS exctn_entry_tm,
+		    FIRST_VALUE(
+			CASE WHEN to_char(trade_execution_event_stage.trd_ex_event_dt,'YYYYMMDD')||trade_execution_event_stage.trd_ex_event_tm  > to_char(ordr_stage.ordr_event_dt,'YYYYMMDD')||ordr_stage.ordr_event_tm THEN trade_execution_event_stage.trd_ex_event_utc_tm
+			     ELSE ordr_stage.ordr_event_utc_tm
+		     END) IGNORE NULLS OVER
+            (PARTITION BY ordr_stage.ordr_intrl_id, ordr_stage.ordr_plcmt_dt
+            ORDER BY trade_execution_event_stage.trd_ex_event_dt DESC, trade_execution_event_stage.trd_ex_event_tm DESC, ordr_stage.ordr_event_dt DESC, ordr_stage.ordr_event_tm DESC) AS exctn_entry_utc_tm,
+			FIRST_VALUE(
+			CASE WHEN to_char(trade_execution_event_stage.trd_ex_event_dt,'YYYYMMDD')||trade_execution_event_stage.trd_ex_event_tm  > to_char(ordr_stage.ordr_event_dt,'YYYYMMDD')||ordr_stage.ordr_event_tm THEN trade_execution_event_stage.trd_ex_event_utc_dt
+			     ELSE ordr_stage.ordr_event_utc_dt
+			END ) IGNORE NULLS OVER
+            (PARTITION BY ordr_stage.ordr_intrl_id, ordr_stage.ordr_plcmt_dt
+            ORDER BY trade_execution_event_stage.trd_ex_event_dt DESC, trade_execution_event_stage.trd_ex_event_tm DESC, ordr_stage.ordr_event_dt DESC, ordr_stage.ordr_event_tm DESC) AS exctn_entry_utc_dt,
+			FIRST_VALUE(
+			CASE WHEN to_char(trade_execution_event_stage.trd_ex_event_dt,'YYYYMMDD')||trade_execution_event_stage.trd_ex_event_tm  > to_char(ordr_stage.ordr_event_dt,'YYYYMMDD')||ordr_stage.ordr_event_tm THEN trade_execution_event_stage.trd_ex_event_tm_offst_tx
+			     ELSE ordr_stage.ordr_event_tm_offst_tx
+			END ) IGNORE NULLS OVER
+            (PARTITION BY ordr_stage.ordr_intrl_id, ordr_stage.ordr_plcmt_dt
+            ORDER BY trade_execution_event_stage.trd_ex_event_dt DESC, trade_execution_event_stage.trd_ex_event_tm DESC, ordr_stage.ordr_event_dt DESC, ordr_stage.ordr_event_tm DESC) AS exctn_entry_tm_offst_tx,
+			FIRST_VALUE(
+			CASE WHEN to_char(trade_execution_event_stage.trd_ex_event_dt,'YYYYMMDD')||trade_execution_event_stage.trd_ex_event_tm  > to_char(ordr_stage.ordr_event_dt,'YYYYMMDD')||ordr_stage.ordr_event_tm THEN trade_execution_event_stage.data_dump_dt
+			     ELSE ordr_stage.data_dump_dt
+			END) IGNORE NULLS OVER
+            (PARTITION BY ordr_stage.ordr_intrl_id, ordr_stage.ordr_plcmt_dt
+            ORDER BY trade_execution_event_stage.trd_ex_event_dt DESC, trade_execution_event_stage.trd_ex_event_tm DESC, ordr_stage.ordr_event_dt DESC, ordr_stage.ordr_event_tm DESC) AS data_dump_dt,
+            FIRST_VALUE(
+			CASE WHEN to_char(trade_execution_event_stage.trd_ex_event_dt,'YYYYMMDD')||trade_execution_event_stage.trd_ex_event_tm  > to_char(ordr_stage.ordr_event_dt,'YYYYMMDD')||ordr_stage.ordr_event_tm THEN trade_execution_event_stage.prcsng_batch_nm
+  			     ELSE ordr_stage.prcsng_batch_nm
+			END) IGNORE NULLS OVER
+            (PARTITION BY ordr_stage.ordr_intrl_id, ordr_stage.ordr_plcmt_dt
+            ORDER BY trade_execution_event_stage.trd_ex_event_dt DESC, trade_execution_event_stage.trd_ex_event_tm DESC, ordr_stage.ordr_event_dt DESC, ordr_stage.ordr_event_tm DESC) AS prcsng_batch_nm      
+	  FROM ordr
+		   LEFT OUTER JOIN ordr_stage ON ordr.ordr_intrl_id = ordr_stage.ordr_intrl_id AND
+                                     ordr_stage.ordr_event_type_cd in ('NW')
+									 AND ordr_stage.ordr_event_nb > -999
+		   LEFT OUTER JOIN trade_execution_event_stage ON trade_execution_event_stage.ordr_intrl_id = ordr.ordr_intrl_id 
+														  and trade_execution_event_stage.trd_ex_event_nb > -999
+   WHERE trade_execution_event_stage.ordr_intrl_id IS NOT NULL
+		 AND ordr.last_ordr_rmng_unit_qt = 0
+	),
+	prnt_comp_ordr AS (
+	   SELECT ordr.ordr_intrl_id,
+          ordr.ordr_plcmt_dt,
+          ordr.ordr_plcmt_tm,
+          ordr.ordr_plcmt_tm_offst_tx,
+          ordr.ordr_plcmt_utc_dt, --CompletelyFilledEXe.ordr_intrl_id, chld_ordr_stage.ordr_intrl_id, open_ordr_stage.ordr_intrl_id, ordr_stage.ordr_intrl_id,
+          ordr.ordr_plcmt_utc_tm 
+     FROM ordr
+		  left outer join ordr_stage chld_ordr_stage on chld_ordr_stage.prnt_ordr_intrl_id = ordr.ordr_intrl_id and
+                                                    chld_ordr_stage.prnt_ordr_plcmt_dt = ordr.ordr_plcmt_dt and
+                                                    chld_ordr_stage.ordr_event_nb > -999
+      left outer join open_ordr_stage on ordr.ordr_intrl_id = open_ordr_stage.ordr_intrl_id
+                                         and ordr.ordr_plcmt_dt = open_ordr_stage.ordr_plcmt_dt
+      left outer join ordr_stage on  ordr_stage.ordr_intrl_id = ordr.ordr_intrl_id and
+                                     ordr_stage.ordr_plcmt_dt = ordr.ordr_plcmt_dt and 
+                                     ordr_stage.ordr_event_type_cd = 'TM' and
+                                     ordr_stage.ordr_event_nb > -999
+      left outer join CompletelyFilledEXe on CompletelyFilledEXe.ordr_intrl_id = chld_ordr_stage.ordr_intrl_id
+                                             and CompletelyFilledEXe.ordr_plcmt_dt = chld_ordr_stage.ordr_plcmt_dt
+WHERE CompletelyFilledEXe.ordr_intrl_id IS NOT NULL and
+       chld_ordr_stage.ordr_intrl_id IS NOT NULL
+       and open_ordr_stage.ordr_intrl_id IS NULL
+       and ordr_stage.ordr_intrl_id IS NULL
+	),
+	ALLCTORDR AS(
+	SELECT ordr_stage.ordr_intrl_id,
+		   ordr_stage.ordr_plcmt_dt,
+		   allct_ordr.ordr_seq_id AS allct_ordr_seq_id,
+		   allct_ordr.ordr_intrl_id AS allct_ordr_intrl_id
+	  FROM ordr
+		   INNER JOIN ordr_stage ON ordr.ordr_intrl_id = ordr_stage.ordr_intrl_id AND
+                                ordr_stage.ordr_event_type_cd in ('NW','MF') AND
+                                ordr_stage.ordr_event_nb > -999   
+		   LEFT OUTER JOIN ordr allct_ordr ON allct_ordr.ordr_intrl_id = ordr.allct_ordr_intrl_id AND
+											  allct_ordr.ordr_plcmt_dt = ordr.allct_ordr_plcmt_dt
+   WHERE allct_ordr.ordr_seq_id IS NOT NULL 
+	),
+	RPLCNGORDR AS(
+	SELECT ordr.ordr_intrl_id,
+		   ordr.ordr_plcmt_dt,
+		   ordr.ordr_seq_id,
+		   rplcng_ordr.last_data_dump_dt,
+		   rplcng_ordr.ordr_plcmt_dt rplcng_ordr_plcmt_dt,
+		   rplcng_ordr.ordr_seq_id AS rplcng_ordr_seq_id
+	  FROM ordr
+		   INNER JOIN ordr_stage ON ordr.ordr_intrl_id = ordr_stage.ordr_intrl_id
+									AND ordr.ordr_plcmt_dt = ordr_stage.ordr_plcmt_dt
+									AND ordr_stage.ordr_event_nb > -999
+		   LEFT OUTER JOIN ordr rplcng_ordr ON rplcng_ordr.ordr_intrl_id = ordr_stage.rplcng_ordr_intrl_id AND
+											  rplcng_ordr.ordr_plcmt_dt = ordr_stage.rplcng_ordr_plcmt_dt
+   WHERE rplcng_ordr.ordr_seq_id IS NOT NULL
+	),
+	TMrecords AS(
+	SELECT ordr_stage.ordr_intrl_id,
+		   ordr_stage.ordr_plcmt_dt,
+		   ordr_stage.ordr_event_dt,
+		   ordr_stage.ordr_event_tm,
+		   ordr_stage.ordr_event_tm_offst_tx,
+		   ordr_stage.ordr_event_utc_dt,
+           ordr_stage.prcsng_batch_nm,
+		   ordr_stage.data_dump_dt,
+		   ordr_stage.ordr_event_utc_tm
+	  FROM ordr
+		   INNER JOIN ordr_stage ON ordr.ordr_intrl_id = ordr_stage.ordr_intrl_id AND
+                                ordr_stage.ordr_event_type_cd = 'TM'
+								AND ordr_stage.ordr_event_nb > -999
+	),
+	CLrecords AS(
+	SELECT ordr_stage.ordr_intrl_id,
+	       ordr_stage.ordr_plcmt_dt,
+		   ordr_stage.ordr_event_dt,
+		   ordr_stage.ordr_event_tm,
+		   ordr_stage.ordr_event_tm_offst_tx,
+		   ordr_stage.ordr_event_utc_dt,
+           ordr_stage.prcsng_batch_nm,
+		   ordr_stage.data_dump_dt,
+		   ordr_stage.ordr_event_utc_tm
+	  FROM ordr
+		   INNER JOIN ordr_stage ON ordr.ordr_intrl_id = ordr_stage.ordr_intrl_id AND
+                                ordr_stage.ordr_event_type_cd = 'CL'
+								AND ordr_stage.ordr_event_nb > -999
+	),
+ORDR_RMNG_QT AS (
+select ordr_intrl_id,
+       ordr_plcmt_dt,
+       ordr_event_dt,
+       ordr_event_tm,
+       ordr_event_type_cd,
+       ordr_event_nb,
+       NVL(ordr_rmng_unit_qt,0) AS ordr_rmng_unit_qt,
+       ROW_NUMBER() OVER (PARTITION BY ordr_intrl_id,ordr_plcmt_dt ORDER BY ordr_event_dt DESC, ordr_event_tm DESC, ordr_event_type_cd DESC) DUP 
+  from ordr_stage 
+ where ordr_event_nb > -999
+ ),
+EXECUTION_ORDR AS( 
+ select ordr_intrl_id,
+        ordr_plcmt_dt,
+        trd_ex_unit_qt
+   from trade_execution_event_stage 
+  where trd_ex_event_nb > -999
+        and ordr_intrl_id is not null
+UNION ALL
+  select prnt_ordr_intrl_id AS ordr_intrl_id,
+        prnt_ordr_plcmt_dt AS ordr_plcmt_dt,
+        trd_ex_unit_qt
+   from trade_execution_event_stage
+        LEFT OUTER JOIN ordr_stage on trade_execution_event_stage.ordr_intrl_id = ordr_stage.ordr_intrl_id 
+                                       and trade_execution_event_stage.ordr_plcmt_dt = ordr_stage.ordr_plcmt_dt 
+  where trd_ex_event_nb > -999
+        and ordr_stage.ordr_event_nb > -999
+        and ordr_stage.ordr_event_type_cd = 'NW'
+        and ordr_stage.prnt_ordr_intrl_id IS NOT NULL
+        and trade_execution_event_stage.ordr_intrl_id IS NOT NULL
+ ),
+ EXECUTION_QT AS (
+ SELECT ordr_intrl_id,
+        ordr_plcmt_dt,
+        SUM(trd_ex_unit_qt) AS trd_ex_unit_qt	
+   FROM EXECUTION_ORDR
+   group by ordr_intrl_id, ordr_plcmt_dt
+ ),
+ FINAL_RMNG_QT AS (
+ select ORDR_RMNG_QT.ordr_intrl_id,
+        ORDR_RMNG_QT.ordr_plcmt_dt,
+        CASE WHEN ordr_rmng_unit_qt - NVL(trd_ex_unit_qt,0) < 0 THEN 0
+             ELSE ordr_rmng_unit_qt - NVL(trd_ex_unit_qt,0)
+        END  ordr_rmng_unit_qt
+   from ORDR_RMNG_QT
+        left outer join EXECUTION_QT on EXECUTION_QT.ordr_intrl_id = ORDR_RMNG_QT.ordr_intrl_id
+                                        and EXECUTION_QT.ordr_plcmt_dt = ORDR_RMNG_QT.ordr_plcmt_dt
+ WHERE ORDR_RMNG_QT.DUP = 1
+ ),
+	
+ORDR_EVENTS as(
+select ordr_intrl_id, 
+       ordr_plcmt_dt,
+       ordr_event_type_cd CODE, 
+       'ORDR' TYPE_CD, 
+       ordr_event_dt EVENT_DT, 
+       ordr_event_tm EVENT_TM, 
+       ORDR_EVENT_TM_OFFST_TX EVENT_OFFST, 
+       ORDR_EVENT_UTC_DT EVENT_UTC_DT, 
+       ORDR_EVENT_UTC_TM EVENT_UTC_TM,
+       SRC_SYS_CD,
+	   DATA_DUMP_DT
+from ordr_stage where ordr_event_nb > -999
+UNION
+select ordr_intrl_id, 
+       ordr_plcmt_dt,
+       trd_ex_event_type_cd CODE, 
+       'TRADE' TYPE_CD, 
+       trd_ex_event_dt EVENT_DT, 
+       trd_ex_event_tm EVENT_TM, 
+       TRD_EX_EVENT_TM_OFFST_TX EVENT_OFFST, 
+       TRD_EX_EVENT_UTC_DT EVENT_UTC_DT, 
+       TRD_EX_EVENT_UTC_TM EVENT_UTC_TM,
+       SRC_SYS_CD,
+	   DATA_DUMP_DT
+from trade_execution_event_stage 
+where trd_ex_event_nb > -999
+      and ordr_intrl_id IS NOT NULL
+UNION
+select ordr_stage.ordr_intrl_id, 
+       ordr_stage.ordr_plcmt_dt, 
+       chld_ordr.Ordr_Event_Type_Cd code, 
+       'ORDR_CHLD_ORDR' TYPE_CD, 
+       chld_ordr.ordr_event_dt EVENT_DT, 
+       chld_ordr.ordr_event_tm EVENT_TM, 
+       chld_ordr.ORDR_EVENT_TM_OFFST_TX EVENT_OFFST, 
+       chld_ordr.ORDR_EVENT_UTC_DT EVENT_UTC_DT, 
+       chld_ordr.ORDR_EVENT_UTC_TM EVENT_UTC_TM,
+       chld_ordr.Src_Sys_Cd,
+	   chld_ordr.DATA_DUMP_DT
+from ordr_stage 
+     left outer join ordr_stage chld_ordr on chld_ordr.prnt_ordr_intrl_id = ordr_stage.ordr_intrl_id
+                                             and chld_ordr.prnt_ordr_plcmt_dt = ordr_stage.ordr_plcmt_dt
+WHERE chld_ordr.ordr_intrl_id IS NOT NULL
+      and chld_ordr.ordr_event_nb > -999
+      and chld_ordr.ordr_event_type_cd = 'NW'
+UNION
+select ordr_stage.ordr_intrl_id, 
+       ordr_stage.ordr_plcmt_dt, 
+       chld_ex.trd_ex_event_type_cd CODE, 
+       'TRADE_CHLD_EX' TYPE_CD, 
+       chld_ex.trd_ex_event_dt EVENT_DT, 
+       chld_ex.trd_ex_event_tm EVENT_TM, 
+       chld_ex.TRD_EX_EVENT_TM_OFFST_TX EVENT_OFFST, 
+       chld_ex.TRD_EX_EVENT_UTC_DT EVENT_UTC_DT, 
+       chld_ex.TRD_EX_EVENT_UTC_TM EVENT_UTC_TM,
+       chld_ex.src_sys_cd,
+	   chld_ex.data_dump_dt
+from ordr_stage 
+     left outer join ordr_stage chld_ordr on chld_ordr.prnt_ordr_intrl_id = ordr_stage.ordr_intrl_id
+                                             and chld_ordr.prnt_ordr_plcmt_dt = ordr_stage.ordr_plcmt_dt
+     left outer join trade_execution_event_stage chld_ex on chld_ex.ordr_intrl_id = chld_ordr.ordr_intrl_id
+                                                         and chld_ex.ordr_plcmt_dt = chld_ordr.ordr_plcmt_dt 
+WHERE chld_ordr.ordr_intrl_id IS NOT NULL
+      and chld_ex.trd_ex_intrl_id IS NOT NULL
+      and chld_ex.trd_ex_event_nb > -999
+),
+LATEST_ORDR_EVENTS AS(
+select ordr_intrl_id, 
+       ordr_plcmt_dt,
+       CODE,
+       EVENT_DT,
+       EVENT_TM,
+       EVENT_OFFST,
+       EVENT_UTC_DT,
+       EVENT_UTC_TM,
+       src_sys_cd,
+	   data_dump_dt,
+       ROW_NUMBER() OVER (PARTITION BY ordr_intrl_id,ordr_plcmt_dt ORDER BY EVENT_DT DESC, EVENT_TM DESC, TYPE_CD DESC, CODE DESC ) DUP
+from ORDR_EVENTS ),
+  MAIN_QRY AS (
+			SELECT ordr.ordr_intrl_id,
+				   ordr.ordr_plcmt_dt,
+                               FIRST_VALUE(CASE WHEN prntordr.parent_seq_id IS NOT NULL AND childordr.child_seq_id IS NOT NULL THEN 'MLO'
+                                                WHEN prntordr.parent_seq_id IS NOT NULL AND childordr.child_seq_id IS NULL THEN 'BLO'
+                                                ELSE 'TLO'
+                                            END) IGNORE NULLS OVER
+                               (PARTITION BY ordrstg.ordr_intrl_id, ordrstg.ordr_plcmt_dt
+                               ORDER BY ordrstg.ordr_event_dt desc, ordrstg.ordr_event_tm desc) AS ordr_hrchy_lvl_cd,
+                               FIRST_VALUE(ordrstg.root_ordr_seq_id) IGNORE NULLS OVER
+                               (PARTITION BY ordrstg.ordr_intrl_id, ordrstg.ordr_plcmt_dt
+                               ORDER BY ordrstg.ordr_event_dt desc, ordrstg.ordr_event_tm desc) AS last_root_ordr_seq_id,
+							   FIRST_VALUE(CASE WHEN prntordr.parent_seq_id IS NOT NULL THEN 'C'
+												WHEN childordr.child_seq_id IS NOT NULL THEN 'P'
+												ELSE 'S'
+                                            END) IGNORE NULLS OVER
+                               (PARTITION BY ordrstg.ordr_intrl_id, ordrstg.ordr_plcmt_dt
+                               ORDER BY ordrstg.ordr_event_dt desc, ordrstg.ordr_event_tm desc) AS ordr_fill_mech_cd,
+							   FIRST_VALUE(prntordr.parent_seq_id) IGNORE NULLS OVER
+                               (PARTITION BY ordrstg.ordr_intrl_id, ordrstg.ordr_plcmt_dt
+                               ORDER BY ordrstg.ordr_event_dt desc, ordrstg.ordr_event_tm desc) AS ordr_parnt_seq_id,
+							   FIRST_VALUE(CASE WHEN prntordr.parent_seq_id IS NULL OR childordr.child_seq_id IS NULL THEN ordrstg.ordr_event_insd_ask_pr
+                                                ELSE NULL
+                                            END) IGNORE NULLS OVER
+                               (PARTITION BY ordrstg.ordr_intrl_id, ordrstg.ordr_plcmt_dt
+                               ORDER BY ordrstg.ordr_event_dt, ordrstg.ordr_event_tm, ordrstg.ordr_event_nb) AS ordr_plcmt_insd_ask_pr,
+							   FIRST_VALUE(CASE WHEN prntordr.parent_seq_id IS NULL OR childordr.child_seq_id IS NULL THEN ordrstg.ordr_event_insd_bid_pr
+                                                ELSE NULL
+                                            END) IGNORE NULLS OVER
+                               (PARTITION BY ordrstg.ordr_intrl_id, ordrstg.ordr_plcmt_dt
+                               ORDER BY ordrstg.ordr_event_dt, ordrstg.ordr_event_tm, ordrstg.ordr_event_nb ) AS ordr_plcmt_insd_bid_pr,
+							   FIRST_VALUE(CASE WHEN RT_Events.ct > 1 THEN 'Y'
+							                    WHEN RT_Events.ct = 1 THEN 'N'
+												ELSE NULL
+										   END) IGNORE NULLS OVER
+                               (PARTITION BY ordrstg.ordr_intrl_id, ordrstg.ordr_plcmt_dt
+                               ORDER BY ordrstg.ordr_event_dt desc, ordrstg.ordr_event_tm desc) AS ordr_cmplx_route_fl,
+							   FIRST_VALUE(LOE.CODE) IGNORE NULLS OVER
+                               (PARTITION BY ordrstg.ordr_intrl_id, ordrstg.ordr_plcmt_dt
+                               ORDER BY ordrstg.ordr_event_dt desc, ordrstg.ordr_event_tm desc RANGE BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING) AS last_event_type_cd,
+							   FIRST_VALUE(CASE WHEN CLrecords.ordr_intrl_id IS NOT NULL THEN CLrecords.ordr_event_dt
+							                    WHEN CompletelyFilledEXe.ordr_intrl_id IS NOT NULL THEN CompletelyFilledEXe.exctn_entry_dt
+												WHEN prnt_comp_ordr.ordr_intrl_id IS NOT NULL THEN prnt_comp_ordr.ordr_plcmt_dt
+												WHEN TMrecords.ordr_intrl_id IS NOT NULL THEN TMrecords.ordr_event_dt
+                                  ELSE NULL
+										                       END) IGNORE NULLS OVER
+                               (PARTITION BY ordrstg.ordr_intrl_id, ordrstg.ordr_plcmt_dt
+                               ORDER BY ordrstg.ordr_event_dt, ordrstg.ordr_event_tm RANGE BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING) AS first_ordr_closed_dt,
+							   FIRST_VALUE(CASE WHEN CLrecords.ordr_intrl_id IS NOT NULL THEN CLrecords.ordr_event_tm
+							                    WHEN CompletelyFilledEXe.ordr_intrl_id IS NOT NULL THEN CompletelyFilledEXe.exctn_entry_tm
+												WHEN prnt_comp_ordr.ordr_intrl_id IS NOT NULL THEN prnt_comp_ordr.ordr_plcmt_tm
+											    WHEN TMrecords.ordr_intrl_id IS NOT NULL THEN TMrecords.ordr_event_tm
+                                  ELSE NULL
+										                       END) IGNORE NULLS OVER
+                               (PARTITION BY ordrstg.ordr_intrl_id, ordrstg.ordr_plcmt_dt
+                               ORDER BY ordrstg.ordr_event_dt, ordrstg.ordr_event_tm  RANGE BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING) AS first_ordr_closed_tm,
+				               FIRST_VALUE(CASE WHEN CLrecords.ordr_intrl_id IS NOT NULL THEN CLrecords.ordr_event_tm_offst_tx
+							                    WHEN CompletelyFilledEXe.ordr_intrl_id IS NOT NULL THEN CompletelyFilledEXe.exctn_entry_tm_offst_tx
+												WHEN prnt_comp_ordr.ordr_intrl_id IS NOT NULL THEN prnt_comp_ordr.ordr_plcmt_tm_offst_tx
+												WHEN TMrecords.ordr_intrl_id IS NOT NULL THEN TMrecords.ordr_event_tm_offst_tx
+                                  ELSE NULL
+										                       END) IGNORE NULLS OVER
+                               (PARTITION BY ordrstg.ordr_intrl_id, ordrstg.ordr_plcmt_dt
+                               ORDER BY ordrstg.ordr_event_dt, ordrstg.ordr_event_tm RANGE BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING) AS first_ordr_closed_tm_offst_tx,
+							   FIRST_VALUE(CASE WHEN CLrecords.ordr_intrl_id IS NOT NULL THEN CLrecords.ordr_event_utc_dt
+							                    WHEN CompletelyFilledEXe.ordr_intrl_id IS NOT NULL THEN CompletelyFilledEXe.exctn_entry_utc_dt
+												WHEN prnt_comp_ordr.ordr_intrl_id IS NOT NULL THEN prnt_comp_ordr.ordr_plcmt_utc_dt
+												WHEN TMrecords.ordr_intrl_id IS NOT NULL THEN TMrecords.ordr_event_utc_dt
+                                  ELSE NULL
+										                       END) IGNORE NULLS OVER
+                               (PARTITION BY ordrstg.ordr_intrl_id, ordrstg.ordr_plcmt_dt
+                               ORDER BY ordrstg.ordr_event_dt, ordrstg.ordr_event_tm  RANGE BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING) AS first_ordr_closed_utc_dt,
+							   FIRST_VALUE(CASE WHEN CLrecords.ordr_intrl_id IS NOT NULL THEN CLrecords.ordr_event_utc_tm
+							                    WHEN CompletelyFilledEXe.ordr_intrl_id IS NOT NULL THEN CompletelyFilledEXe.exctn_entry_utc_tm
+												WHEN prnt_comp_ordr.ordr_intrl_id IS NOT NULL THEN prnt_comp_ordr.ordr_plcmt_utc_tm
+												WHEN TMrecords.ordr_intrl_id IS NOT NULL THEN TMrecords.ordr_event_utc_tm
+                                  ELSE NULL
+										                       END) IGNORE NULLS OVER
+                               (PARTITION BY ordrstg.ordr_intrl_id, ordrstg.ordr_plcmt_dt
+                               ORDER BY ordrstg.ordr_event_dt, ordrstg.ordr_event_tm  RANGE BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING) AS first_ordr_closed_utc_tm,
+							   FIRST_VALUE(NVL(CompletelyFilledEXe.exctn_entry_dt,prnt_comp_ordr.ordr_plcmt_dt)) IGNORE NULLS OVER
+                               (PARTITION BY ordrstg.ordr_intrl_id, ordrstg.ordr_plcmt_dt
+                               ORDER BY ordrstg.ordr_event_dt desc, ordrstg.ordr_event_tm desc) AS ordr_comp_fill_dt,
+							   FIRST_VALUE(NVL(CompletelyFilledEXe.exctn_entry_tm,prnt_comp_ordr.ordr_plcmt_tm)) IGNORE NULLS OVER
+                               (PARTITION BY ordrstg.ordr_intrl_id, ordrstg.ordr_plcmt_dt
+                               ORDER BY ordrstg.ordr_event_dt desc, ordrstg.ordr_event_tm desc) AS ordr_comp_fill_tm,
+							   FIRST_VALUE(NVL(CompletelyFilledEXe.exctn_entry_tm_offst_tx,prnt_comp_ordr.ordr_plcmt_tm_offst_tx)) IGNORE NULLS OVER
+                               (PARTITION BY ordrstg.ordr_intrl_id, ordrstg.ordr_plcmt_dt
+                               ORDER BY ordrstg.ordr_event_dt desc, ordrstg.ordr_event_tm desc) AS ordr_comp_fill_tm_offst_tx,
+							   FIRST_VALUE(NVL(CompletelyFilledEXe.exctn_entry_utc_dt,prnt_comp_ordr.ordr_plcmt_utc_dt)) IGNORE NULLS OVER
+                               (PARTITION BY ordrstg.ordr_intrl_id, ordrstg.ordr_plcmt_dt
+                               ORDER BY ordrstg.ordr_event_dt desc, ordrstg.ordr_event_tm desc) AS ordr_comp_fill_utc_dt,
+							   FIRST_VALUE(NVL(CompletelyFilledEXe.exctn_entry_utc_tm,prnt_comp_ordr.ordr_plcmt_utc_tm)) IGNORE NULLS OVER
+                               (PARTITION BY ordrstg.ordr_intrl_id, ordrstg.ordr_plcmt_dt
+                               ORDER BY ordrstg.ordr_event_dt desc, ordrstg.ordr_event_tm desc) AS ordr_comp_fill_utc_tm,
+							   FIRST_VALUE(allctordr.allct_ordr_seq_id) IGNORE NULLS OVER
+                               (PARTITION BY ordrstg.ordr_intrl_id, ordrstg.ordr_plcmt_dt
+                               ORDER BY ordrstg.ordr_event_dt desc, ordrstg.ordr_event_tm desc) AS mantas_allct_ordr_seq_id,
+							   FIRST_VALUE(rplcngordr.rplcng_ordr_seq_id) IGNORE NULLS OVER
+                               (PARTITION BY ordrstg.ordr_intrl_id, ordrstg.ordr_plcmt_dt
+                               ORDER BY ordrstg.ordr_event_dt desc, ordrstg.ordr_event_tm desc) AS rplcng_ordr_seq_id,
+							   FIRST_VALUE(CASE WHEN TMrecords.ordr_intrl_id IS NOT NULL THEN 'Y'
+                                  ELSE 'N'
+										   END) IGNORE NULLS OVER
+                               (PARTITION BY ordrstg.ordr_intrl_id, ordrstg.ordr_plcmt_dt
+                               ORDER BY ordrstg.ordr_event_dt desc, ordrstg.ordr_event_tm desc) AS ordr_trmd_fl,
+							   FIRST_VALUE(CASE WHEN CLrecords.ordr_intrl_id IS NOT NULL THEN CLrecords.ordr_event_dt
+							                    WHEN CompletelyFilledEXe.ordr_intrl_id IS NOT NULL THEN CompletelyFilledEXe.exctn_entry_dt
+												WHEN prnt_comp_ordr.ordr_intrl_id IS NOT NULL THEN prnt_comp_ordr.ordr_plcmt_dt
+												WHEN TMrecords.ordr_intrl_id IS NOT NULL THEN TMrecords.ordr_event_dt
+                                                ELSE NULL
+										   END) IGNORE NULLS OVER
+                               (PARTITION BY ordrstg.ordr_intrl_id, ordrstg.ordr_plcmt_dt
+                               ORDER BY ordrstg.ordr_event_dt desc, ordrstg.ordr_event_tm desc) AS ordr_closed_dt,
+                 FIRST_VALUE(CASE WHEN CLrecords.ordr_intrl_id IS NOT NULL THEN CLrecords.ordr_event_tm
+				                  WHEN CompletelyFilledEXe.ordr_intrl_id IS NOT NULL THEN CompletelyFilledEXe.exctn_entry_tm
+								  WHEN prnt_comp_ordr.ordr_intrl_id IS NOT NULL THEN prnt_comp_ordr.ordr_plcmt_tm
+								  WHEN TMrecords.ordr_intrl_id IS NOT NULL THEN TMrecords.ordr_event_tm
+                                  ELSE NULL
+										   END) IGNORE NULLS OVER
+                               (PARTITION BY ordrstg.ordr_intrl_id, ordrstg.ordr_plcmt_dt
+                               ORDER BY ordrstg.ordr_event_dt desc, ordrstg.ordr_event_tm desc) AS ordr_closed_tm,
+                 FIRST_VALUE(CASE WHEN CLrecords.ordr_intrl_id IS NOT NULL THEN CLrecords.ordr_event_tm_offst_tx
+				                  WHEN CompletelyFilledEXe.ordr_intrl_id IS NOT NULL THEN CompletelyFilledEXe.exctn_entry_tm_offst_tx
+								  WHEN prnt_comp_ordr.ordr_intrl_id IS NOT NULL THEN prnt_comp_ordr.ordr_plcmt_tm_offst_tx
+								  WHEN TMrecords.ordr_intrl_id IS NOT NULL THEN TMrecords.ordr_event_tm_offst_tx
+                                  ELSE NULL
+										   END) IGNORE NULLS OVER
+                               (PARTITION BY ordrstg.ordr_intrl_id, ordrstg.ordr_plcmt_dt
+                               ORDER BY ordrstg.ordr_event_dt desc, ordrstg.ordr_event_tm desc) AS ordr_closed_tm_offst_tx,
+                 FIRST_VALUE(CASE WHEN CLrecords.ordr_intrl_id IS NOT NULL THEN CLrecords.ordr_event_utc_dt
+				                  WHEN CompletelyFilledEXe.ordr_intrl_id IS NOT NULL THEN CompletelyFilledEXe.exctn_entry_utc_dt
+								  WHEN prnt_comp_ordr.ordr_intrl_id IS NOT NULL THEN prnt_comp_ordr.ordr_plcmt_utc_dt
+								  WHEN TMrecords.ordr_intrl_id IS NOT NULL THEN TMrecords.ordr_event_utc_dt
+                                  ELSE NULL
+										   END) IGNORE NULLS OVER
+                               (PARTITION BY ordrstg.ordr_intrl_id, ordrstg.ordr_plcmt_dt
+                               ORDER BY ordrstg.ordr_event_dt desc, ordrstg.ordr_event_tm desc) AS ordr_closed_utc_dt,
+                 FIRST_VALUE(CASE WHEN CLrecords.ordr_intrl_id IS NOT NULL THEN CLrecords.ordr_event_utc_tm
+				                  WHEN CompletelyFilledEXe.ordr_intrl_id IS NOT NULL THEN CompletelyFilledEXe.exctn_entry_utc_tm
+								  WHEN prnt_comp_ordr.ordr_intrl_id IS NOT NULL THEN prnt_comp_ordr.ordr_plcmt_utc_tm
+								  WHEN TMrecords.ordr_intrl_id IS NOT NULL THEN TMrecords.ordr_event_utc_tm
+                                  ELSE NULL
+										   END) IGNORE NULLS OVER
+                               (PARTITION BY ordrstg.ordr_intrl_id, ordrstg.ordr_plcmt_dt
+                               ORDER BY ordrstg.ordr_event_dt desc, ordrstg.ordr_event_tm desc) AS ordr_closed_utc_tm,
+                 FIRST_VALUE(CASE WHEN CLrecords.ordr_intrl_id IS NOT NULL THEN CLrecords.data_dump_dt
+								  WHEN CompletelyFilledEXe.ordr_intrl_id IS NOT NULL THEN CompletelyFilledEXe.data_dump_dt
+								  WHEN TMrecords.ordr_intrl_id IS NOT NULL THEN TMrecords.data_dump_dt
+                                  ELSE NULL
+										   END) IGNORE NULLS OVER
+                               (PARTITION BY ordrstg.ordr_intrl_id, ordrstg.ordr_plcmt_dt
+                               ORDER BY ordrstg.ordr_event_dt desc, ordrstg.ordr_event_tm desc) AS last_ordr_clsd_data_dump_dt,
+							   
+				FIRST_VALUE(NewEvents.ordr_unit_qt) IGNORE NULLS OVER
+                               (PARTITION BY ordrstg.ordr_intrl_id, ordrstg.ordr_plcmt_dt
+                               ORDER BY ordrstg.ordr_event_dt desc, ordrstg.ordr_event_tm desc) AS max_ordr_unit_qt,
+							   
+				FIRST_VALUE(CASE  WHEN CLrecords.ordr_intrl_id IS NOT NULL THEN CLrecords.prcsng_batch_nm
+								  WHEN TMrecords.ordr_intrl_id IS NOT NULL THEN NewEvents.prcsng_batch_nm
+				                  WHEN CompletelyFilledEXe.ordr_intrl_id IS NOT NULL THEN CompletelyFilledEXe.prcsng_batch_nm
+								  ELSE ordr.last_ordr_clsd_batch_nm
+								   	 	   END) IGNORE NULLS OVER
+                               (PARTITION BY ordrstg.ordr_intrl_id, ordrstg.ordr_plcmt_dt
+                               ORDER BY ordrstg.ordr_event_dt desc, ordrstg.ordr_event_tm desc) AS last_ordr_clsd_batch_nm,
+							   
+				 FIRST_VALUE(CASE WHEN RT_Events.ordr_intrl_id IS NOT NULL THEN NON_CL_Events.dest_mc_intrl_id
+								  ELSE NULL
+						          END) IGNORE NULLS OVER
+                               (PARTITION BY ordrstg.ordr_intrl_id, ordrstg.ordr_plcmt_dt
+                               ORDER BY NON_CL_Events.ordr_event_dt desc, NON_CL_Events.ordr_event_tm desc, NON_CL_Events.ordr_event_nb desc) AS last_dest_mc_intrl_id,
+				 FIRST_VALUE(CASE WHEN replacd.ordr_intrl_id IS NOT NULL THEN replacd.rplcng_ordr_plcmt_dt
+								  ELSE ordr.ordr_plcmt_dt
+						          END) IGNORE NULLS OVER
+                               (PARTITION BY ordrstg.ordr_intrl_id, ordrstg.ordr_plcmt_dt
+                               ORDER BY ordrstg.ordr_event_dt desc, ordrstg.ordr_event_tm desc) AS rplcd_ordr_orig_ordr_dt,
+                 FIRST_VALUE(replacd.ordr_seq_id) IGNORE NULLS OVER
+                               (PARTITION BY ordrstg.ordr_intrl_id, ordrstg.ordr_plcmt_dt
+                               ORDER BY ordrstg.ordr_event_dt desc, ordrstg.ordr_event_tm desc) AS ordr_rplcd_seq_id,
+				 
+				 FIRST_VALUE(LOE.event_utc_dt) IGNORE NULLS OVER
+                               (PARTITION BY ordrstg.ordr_intrl_id, ordrstg.ordr_plcmt_dt
+                               ORDER BY ordrstg.ordr_event_dt desc, ordrstg.ordr_event_tm desc) AS last_updt_utc_dt,
+				 FIRST_VALUE(LOE.event_utc_tm) IGNORE NULLS OVER
+                               (PARTITION BY ordrstg.ordr_intrl_id, ordrstg.ordr_plcmt_dt
+                               ORDER BY ordrstg.ordr_event_dt desc, ordrstg.ordr_event_tm desc) AS last_updt_utc_tm,						   
+				FIRST_VALUE(FINAL_RMNG_QT.ordr_rmng_unit_qt) IGNORE NULLS OVER
+                               (PARTITION BY ordrstg.ordr_intrl_id, ordrstg.ordr_plcmt_dt
+                               ORDER BY ordrstg.ordr_event_dt desc, ordrstg.ordr_event_tm desc) AS last_ordr_rmng_unit_qt,			   
+				 FIRST_VALUE(NewEvents.ordr_tif_cd) IGNORE NULLS OVER
+                               (PARTITION BY ordrstg.ordr_intrl_id, ordrstg.ordr_plcmt_dt
+                               ORDER BY ordrstg.ordr_event_dt desc, ordrstg.ordr_event_tm desc) AS last_ordr_tif_cd,
+							   FIRST_VALUE(NVL(OUT_OF_SEQ_Events.out_of_seq_fl,ordr.evt_out_of_seq_fl)) IGNORE NULLS OVER
+                               (PARTITION BY ordrstg.ordr_intrl_id, ordrstg.ordr_plcmt_dt
+							   ORDER BY ordrstg.ordr_event_dt desc, ordrstg.ordr_event_tm desc) AS evt_out_of_seq_fl,						   
+				 FIRST_VALUE(CASE WHEN ordrstg.ordr_event_type_cd = 'CL' THEN NVL(EXECUTION_QT.trd_ex_unit_qt,0)
+								  ELSE ordrstg.ordr_unit_qt
+								   	 	   END ) IGNORE NULLS OVER
+                               (PARTITION BY ordrstg.ordr_intrl_id, ordrstg.ordr_plcmt_dt
+                               ORDER BY ordrstg.ordr_event_dt desc, ordrstg.ordr_event_tm desc) AS last_ordr_unit_qt,
+				 FIRST_VALUE(NVL(ordr.last_data_dump_dt,LOE.data_dump_dt)) IGNORE NULLS OVER
+                               (PARTITION BY ordrstg.ordr_intrl_id, ordrstg.ordr_plcmt_dt
+                               ORDER BY ordrstg.ordr_event_dt desc, ordrstg.ordr_event_tm desc) AS last_data_dump_dt,							   
+				 FIRST_VALUE(NVL(ordr.last_src_sys_cd,LOE.SRC_SYS_CD)) IGNORE NULLS OVER
+                               (PARTITION BY ordrstg.ordr_intrl_id, ordrstg.ordr_plcmt_dt
+                               ORDER BY ordrstg.ordr_event_dt desc, ordrstg.ordr_event_tm desc) AS last_src_sys_cd,
+                 FIRST_VALUE(NVL(ordr.last_updt_dt,LOE.event_dt)) IGNORE NULLS OVER
+                               (PARTITION BY ordrstg.ordr_intrl_id, ordrstg.ordr_plcmt_dt
+                               ORDER BY ordrstg.ordr_event_dt desc, ordrstg.ordr_event_tm desc) AS last_updt_dt,
+				 FIRST_VALUE( NVL(ordr.last_updt_tm,LOE.event_tm )) IGNORE NULLS OVER
+                               (PARTITION BY ordrstg.ordr_intrl_id, ordrstg.ordr_plcmt_dt
+                               ORDER BY ordrstg.ordr_event_dt desc, ordrstg.ordr_event_tm desc) AS last_updt_tm
+                         FROM ordr ordr
+							  INNER JOIN ordr_stage ordrstg ON ordrstg.ordr_intrl_id = ordr.ordr_intrl_id
+																 and ordrstg.ordr_event_nb > -999
+						      LEFT OUTER JOIN RT_Events ON RT_Events.ordr_intrl_id = ordr.ordr_intrl_id AND
+														   RT_Events.ordr_plcmt_dt = ordr.ordr_plcmt_dt
+                              LEFT OUTER JOIN ParentOrder prntordr ON ordr.ordr_intrl_id  = prntordr.ordr_intrl_id AND
+																	  ordr.ordr_plcmt_dt  = prntordr.ordr_plcmt_dt
+                              LEFT OUTER JOIN ChildOrder childordr ON childordr.ordr_intrl_id  = ordr.ordr_intrl_id AND
+																	  childordr.ordr_plcmt_dt  = ordr.ordr_plcmt_dt
+                              LEFT OUTER JOIN allctordr ON allctordr.ordr_intrl_id = ordrstg.ordr_intrl_id AND
+														   allctordr.ordr_plcmt_dt = ordrstg.ordr_plcmt_dt		
+							  LEFT OUTER JOIN rplcngordr ON rplcngordr.ordr_intrl_id = ordrstg.ordr_intrl_id AND
+															rplcngordr.ordr_plcmt_dt = ordrstg.ordr_plcmt_dt
+							  LEFT OUTER JOIN CompletelyFilledEXe ON CompletelyFilledEXe.ordr_intrl_id = ordr.ordr_intrl_id AND
+																	 CompletelyFilledEXe.ordr_plcmt_dt = ordr.ordr_plcmt_dt	
+							  LEFT OUTER JOIN rplcngordr replacd ON replacd.rplcng_ordr_seq_id = ordr.ordr_seq_id AND
+																	replacd.rplcng_ordr_plcmt_dt = ordr.ordr_plcmt_dt	
+                              LEFT OUTER JOIN TMrecords ON TMrecords.ordr_intrl_id = ordr.ordr_intrl_id AND 
+														   TMrecords.ordr_plcmt_dt = ordr.ordr_plcmt_dt
+				              LEFT OUTER JOIN CLrecords ON CLrecords.ordr_intrl_id = ordr.ordr_intrl_id AND 
+														   CLrecords.ordr_plcmt_dt = ordr.ordr_plcmt_dt
+							  LEFT OUTER JOIN prnt_comp_ordr ON prnt_comp_ordr.ordr_intrl_id = ordr.ordr_intrl_id AND 
+														   prnt_comp_ordr.ordr_plcmt_dt = ordr.ordr_plcmt_dt
+							  LEFT OUTER JOIN LATEST_ORDR_EVENTS LOE on ordr.ordr_intrl_id = LOE.ordr_intrl_id  AND
+							                                            LOE.ordr_plcmt_dt =  ordr.ordr_plcmt_dt
+																		 and LOE.DUP = 1
+							  LEFT OUTER JOIN NewEvents ON NewEvents.ordr_intrl_id = ordr.ordr_intrl_id
+												and NewEvents.ordr_plcmt_dt = ordr.ordr_plcmt_dt
+							  LEFT OUTER JOIN FINAL_RMNG_QT ON FINAL_RMNG_QT.ordr_intrl_id = ordr.ordr_intrl_id
+															   and FINAL_RMNG_QT.ordr_plcmt_dt = ordr.ordr_plcmt_dt
+							  LEFT OUTER JOIN NON_CL_Events ON NON_CL_Events.ordr_intrl_id = ordr.ordr_intrl_id
+															   and NON_CL_Events.ordr_plcmt_dt = ordr.ordr_plcmt_dt
+							  LEFT OUTER JOIN OUT_OF_SEQ_Events ON OUT_OF_SEQ_Events.ordr_intrl_id = ordr.ordr_intrl_id
+															   and OUT_OF_SEQ_Events.ordr_plcmt_dt = ordr.ordr_plcmt_dt
+							  LEFT OUTER JOIN EXECUTION_QT on EXECUTION_QT.ordr_intrl_id = ordr.ordr_intrl_id
+                                                              and EXECUTION_QT.ordr_plcmt_dt = ordr.ordr_plcmt_dt	
+       )
+       SELECT  ordr_intrl_id,
+               ordr_plcmt_dt,
+               MAX(ordr_hrchy_lvl_cd) ordr_hrchy_lvl_cd,
+               MAX(last_root_ordr_seq_id) last_root_ordr_seq_id,
+               MAX(ordr_fill_mech_cd) ordr_fill_mech_cd,
+               MAX(ordr_parnt_seq_id) ordr_parnt_seq_id,
+               MAX(ordr_plcmt_insd_ask_pr) ordr_plcmt_insd_ask_pr,
+               MAX(ordr_plcmt_insd_bid_pr) ordr_plcmt_insd_bid_pr,
+               MAX(ordr_cmplx_route_fl) ordr_cmplx_route_fl,
+               MAX(ordr_comp_fill_dt) ordr_comp_fill_dt,
+               MAX(ordr_comp_fill_tm) ordr_comp_fill_tm,
+               MAX(ordr_comp_fill_tm_offst_tx) ordr_comp_fill_tm_offst_tx,
+               MAX(ordr_comp_fill_utc_dt) ordr_comp_fill_utc_dt,
+               MAX(ordr_comp_fill_utc_tm) ordr_comp_fill_utc_tm,
+               MAX(mantas_allct_ordr_seq_id) mantas_allct_ordr_seq_id,
+               MAX(rplcng_ordr_seq_id) rplcng_ordr_seq_id,
+               MAX(ordr_trmd_fl) ordr_trmd_fl,
+			   MAX(rplcd_ordr_orig_ordr_dt) rplcd_ordr_orig_ordr_dt,
+               MAX(last_event_type_cd) last_event_type_cd,
+			   MAX(last_dest_mc_intrl_id) last_dest_mc_intrl_id,
+		       MAX(first_ordr_closed_dt) first_ordr_closed_dt,
+		       MAX(first_ordr_closed_tm) first_ordr_closed_tm,
+		       MAX(first_ordr_closed_tm_offst_tx) first_ordr_closed_tm_offst_tx,
+		       MAX(first_ordr_closed_utc_dt) first_ordr_closed_utc_dt,
+		       MAX(first_ordr_closed_utc_tm) first_ordr_closed_utc_tm,
+			   MAX(last_ordr_clsd_data_dump_dt) last_ordr_clsd_data_dump_dt,
+			   MAX(max_ordr_unit_qt) max_ordr_unit_qt,
+		       MAX(ordr_closed_dt) ordr_closed_dt,
+		       MAX(ordr_closed_tm) ordr_closed_tm,
+		       MAX(ordr_closed_tm_offst_tx) ordr_closed_tm_offst_tx,
+		       MAX(ordr_closed_utc_dt) ordr_closed_utc_dt,
+		       MAX(ordr_closed_utc_tm) ordr_closed_utc_tm,
+		       MAX(last_ordr_clsd_batch_nm) last_ordr_clsd_batch_nm,
+               MAX(ordr_rplcd_seq_id) ordr_rplcd_seq_id,
+			   MAX(last_updt_utc_dt) last_updt_utc_dt,
+			   MAX(last_updt_utc_tm) last_updt_utc_tm,
+			   MAX(last_ordr_tif_cd) last_ordr_tif_cd,
+			   MAX(last_ordr_rmng_unit_qt) last_ordr_rmng_unit_qt,
+			   MAX(last_ordr_unit_qt) last_ordr_unit_qt,
+			   MAX(last_data_dump_dt) last_data_dump_dt,
+			   MAX(last_src_sys_cd) last_src_sys_cd,
+			   MAX(last_updt_tm) last_updt_tm,
+			   MAX(last_updt_dt) last_updt_dt
+         FROM  MAIN_QRY
+       GROUP BY MAIN_QRY.ordr_intrl_id, MAIN_QRY.ordr_plcmt_dt
+ ]]>
+  </Query>
+    <Field name="OrderIdentifier" type="STRING" length="50" column="ORDR_INTRL_ID"/>
+	<Field name="OrderPlacementDate" type="DATE" column="ORDR_PLCMT_DT"/>
+	<Field name="OrderHierarchyLevel" type="STRING" column="ORDR_HRCHY_LVL_CD"/>
+    <Field name="MantasRootOrderIdentifier" type="STRING" column="LAST_ROOT_ORDR_SEQ_ID"/>
+	<Field name="FillMechanismCode" type="STRING" column="ORDR_FILL_MECH_CD"/>
+	<Field name="MantasParentOrderIdentifier" type="INTEGER" column="ORDR_PARNT_SEQ_ID"/>
+	<Field name="InsideAskAtPlacementTime" type="REAL" column="ORDR_PLCMT_INSD_ASK_PR"/>
+	<Field name="InsideBidAtPlacementTime" type="REAL" column="ORDR_PLCMT_INSD_BID_PR"/>
+	<Field name="ComplexRouteIndicator" type="STRING" column="ORDR_CMPLX_ROUTE_FL"/>
+	<Field name="CompletelyFilledTimeValue" type="STRING" column="ORDR_COMP_FILL_TM"/>
+	<Field name="CompletelyFilledDate" type="DATE" column="ORDR_COMP_FILL_DT"/>
+	<Field name="CompletelyFilledUTCTime" type="STRING" column="ORDR_COMP_FILL_UTC_TM"/>
+	<Field name="CompletelyFilledUTCDate" type="DATE" column="ORDR_COMP_FILL_UTC_DT"/>
+	<Field name="CompletelyFilledTimeValue" type="STRING" column="ORDR_COMP_FILL_TM_OFFST_TX"/>
+	<Field name="MantasAllocatedOrderIdentitifier" type="STRING" column="MANTAS_ALLCT_ORDR_SEQ_ID"/>
+	<Field name="MantasReplacingOrderIdentifier" type="STRING" column="RPLCNG_ORDR_SEQ_ID"/>
+	<Field name="MantasReplacedOrderIdentifier" type="STRING" column="ORDR_RPLCD_SEQ_ID" />
+	<Field name="TerminatedIndicator" type="STRING" column="ORDR_TRMD_FL"/>
+	<Field name="ClosedDate" type="DATE" column="ORDR_CLOSED_DT"/>
+	<Field name="ClosedTimeValue" type="STRING" column="ORDR_CLOSED_TM"/>
+	<Field name="ClosedTimeOffset" type="STRING" column="ORDR_CLOSED_TM_OFFST_TX"/>
+	<Field name="ClosedUTCDate" type="DATE" column="ORDR_CLOSED_UTC_DT"/>
+	<Field name="ClosedUTCTime" type="STRING" column="ORDR_CLOSED_UTC_TM"/>
+	<Field name="ClosedBatch" type="STRING" column="LAST_ORDR_CLSD_BATCH_NM"/>
+	<Field name="FirstOrderClosedDate" type="DATE" column="FIRST_ORDR_CLOSED_DT"/>
+    <Field name="FirstOrderClosedTimeValue" type="STRING" column="FIRST_ORDR_CLOSED_TM"/>
+    <Field name="FirstOrderClosedTimeOffset" type="STRING" column="FIRST_ORDR_CLOSED_TM_OFFST_TX"/>
+    <Field name="FirstOrderClosedUTCDate" type="DATE" column="FIRST_ORDR_CLOSED_UTC_DT"/>
+    <Field name="FirstOrderClosedUTCTime" type="STRING" column="FIRST_ORDR_CLOSED_UTC_TM"/>
+	<Field name="LastEventTypeCode" type="STRING" column="LAST_EVENT_TYPE_CD"/>
+	<Field name="DestinationMarketCenterIdentifier" type="STRING" column="LAST_DEST_MC_INTRL_ID"/>
+	<Field name="ReplacedOriginalDate" type="DATE" column="RPLCD_ORDR_ORIG_ORDR_DT"/>
+	<Field name="ClosedSubmissionDate" type="DATE" column="LAST_ORDR_CLSD_DATA_DUMP_DT"/>
+	<Field name="MaximumOrderUnitQuantity" type="REAL" column="MAX_ORDR_UNIT_QT"/>
+	<Field name="UpdateUTCDate" type="DATE" column="LAST_UPDT_UTC_DT"/>
+	<Field name="UpdateUTCTime" type="STRING" column="LAST_UPDT_UTC_TM"/>
+	<Field name="TimeInForceCode" type="STRING" column="LAST_ORDR_TIF_CD"/>
+	<Field name="UnitQuantity" type="REAL" column="LAST_ORDR_UNIT_QT"/>
+	<Field name="OrderRemainingUnitQuantity" type="REAL" column="LAST_ORDR_RMNG_UNIT_QT"/>
+	<Field name="SubmissionDate" type="DATE" column="LAST_DATA_DUMP_DT"/>
+	<Field name="LastSourceSystem" type="STRING" column="LAST_SRC_SYS_CD"/>
+	<Field name="UpdateTimeValue" type="STRING" column="LAST_UPDT_TM"/>
+	<Field name="UpdateDate" type="DATE" column="LAST_UPDT_DT"/>
+</DataMap>

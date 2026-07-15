@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="PreviousWatchList" table="PREVIOUS_WATCH_LIST" businessKey="SubmissionDate,WatchListMatchType,WatchListMatchText,WatchListSource" loadOperation="Stage">
+    <Query>
+      <![CDATA[
+      /*
+      WorkFlow    : w_ph3000_Adjust_WL_WLS
+      Mapping Name: m_p0408_copy_WL_to_WLP
+      Source(s)   : WATCH_LIST,KDD_PRCSNG_BATCH_CONTROL
+      Mode        : INSERT
+      Target      : PREVIOUS_WATCH_LIST
+      
+      Description: 
+      Save off current day's watch list records into PREV_WATCH_LIST
+      */
+       
+      -- select all of the current day watch list records and insert into PREVIOUS_WATCH_LIST
+      SELECT        WL.LIST_NTITY_TYPE_CD   AS  LIST_NTITY_TYPE_CD,
+                    WL.LIST_NTITY_TX        AS  LIST_NTITY_TX,
+                    WL.LIST_SRC_CD          AS  LIST_SRC_CD,
+                    WL.LIST_DESC_TX         AS  LIST_DESC_TX,
+                    WL.STATUS_CD            AS  STATUS_CD,
+                    WL.STATUS_TS            AS  STATUS_TS,
+                    WL.CREATR_ID            AS  CREATR_ID,
+                   -- WL.DATA_DUMP_DT         AS  DATA_DUMP_DT,
+                  --  WL.PRCSNG_BATCH_NM      AS  PRCSNG_BATCH_NM,
+                    WL.LIST_NTITY_1_TX      AS  LIST_NTITY_1_TX,
+                    WL.LIST_NTITY_2_TX      AS  LIST_NTITY_2_TX,
+                    WL.LIST_NTITY_3_TX      AS  LIST_NTITY_3_TX,
+                    WL.LIST_NTITY_4_TX      AS  LIST_NTITY_4_TX
+      FROM          WATCH_LIST WL
+      INNER JOIN    KDD_PRCSNG_BATCH_CONTROL KPBC ON WL.DATA_DUMP_DT = KPBC.DATA_DUMP_DT AND
+                                                     WL.PRCSNG_BATCH_NM = KPBC.PRCSNG_BATCH_NM
+      ]]>
+    </Query>
+    <Field name="SubmissionDate" type="DATE" column="DATA_DUMP_DT" derivation="PROCESSING_DATE"/>
+    <Field name="WatchListMatchType" type="STRING" column="LIST_NTITY_TYPE_CD"/>
+    <Field name="WatchListMatchText" type="STRING" column="LIST_NTITY_TX"/>
+    <Field name="WatchListSource" type="STRING" column="LIST_SRC_CD"/>
+    <Field name="ProcessingBatch" type="STRING" column="PRCSNG_BATCH_NM" derivation="PROCESSING_BATCH"/>
+    <Field name="WatchListEntityDescriptionText" type="STRING" column="LIST_DESC_TX"/>
+    <Field name="WatchListStatus" type="STRING" column="STATUS_CD"/>
+    <Field name="WatchListStatusTimestamp" type="DATE" column="STATUS_TS"/>
+    <Field name="CreatorIdentifier" type="INTEGER" column="CREATR_ID"/>
+    <Field name="EntityIdentifier1Text" type="STRING" column="LIST_NTITY_1_TX"/>
+    <Field name="EntityIdentifier2Text" type="STRING" column="LIST_NTITY_2_TX"/>
+    <Field name="EntityIdentifier3Text" type="STRING" column="LIST_NTITY_3_TX"/>
+    <Field name="EntityIdentifier4Text" type="STRING" column="LIST_NTITY_4_TX"/>
+</DataMap>

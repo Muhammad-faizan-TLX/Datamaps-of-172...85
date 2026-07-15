@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="ProhibitedRestrictedGoodsList" table="PROH_GOOD_LIST" businessKey="ProhibitedRestrictedGoodsIdentifier,GoodsName,ImportCountryCode,ExportCountryCode" loadOperation="Overwrite">
+    <Field name="ProhibitedRestrictedGoodsIdentifier" type="STRING" length="50" column="PROH_GOOD_INTRL_ID" DIS="true" requirement="M"/>
+    <Field name="HarmonizedSystemCode" type="STRING" length="50" column="HARMONIZED_SYS_CD" DIS="true" requirement="M"/>
+    <Field name="GoodsName" type="STRING" length="100" column="GOOD_NM" DIS="true" requirement="M"/>
+    <Field name="GoodsDescription" type="STRING" length="100" column="GOOD_TX" DIS="true" requirement="O"/>
+    <Field name="GoodsSynonyms" type="STRING" length="255" column="GOOD_REF_TX" DIS="true" requirement="M"/>
+    <Field name="ImportCountryCode" type="STRING" length="3" column="IMP_CNTRY_CD" DIS="true" requirement="M"/>
+    <Field name="ExportCountryCode" type="STRING" length="3" column="EXP_CNTRY_CD" DIS="true" requirement="M"/>
+    <Field name="BusinessDomains" type="STRING" length="65" column="BUS_DMN_LIST_TX" DIS="true" requirement="M"/>
+    <Field name="Jurisdiction" type="STRING" length="4" column="JRSDCN_CD" DIS="true" requirement="M"/>
+    <Field name="SourceSystem" type="STRING" length="3" column="SRC_SYS_CD" DIS="true" requirement="O"/>
+    <Field name="OracleProhibitedRestrictedGoodsIdentifier" type="INTEGER" column="PROH_GOOD_SEQ_ID" derivation="SEQUENCE_ID"/>
+    <Field name="SubmissionDate" type="DATE" column="DATA_DUMP_DT" derivation="PROCESSING_DATE"/>
+</DataMap>

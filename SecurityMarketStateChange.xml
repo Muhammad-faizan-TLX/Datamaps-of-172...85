@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="SecurityMarketStateChange" table="SCRTY_MKT_STATE_CHG" businessKey="MantasSecurityStateChangeIdentifier" loadOperation="Append" partition="DAILY">
+  <Query>
+    <![CDATA[
+WITH FirstPass AS (
+SELECT
+  scrty_shrt_nm,
+  bbo_ts,
+  bbo_seq_id,
+  CASE WHEN bbo_feed_msg2_cd = 'DWN' THEN 'UNK'
+    ELSE bbo_feed_msg1_cd END AS market_condition,
+  CASE WHEN bbo_feed_msg2_cd = 'DWN' THEN 'UNK'
+       WHEN bbo_feed_msg3_cd = 'NRM' THEN
+         CASE WHEN insd_bid_pr = 0 AND insd_ask_pr = 0 THEN 'NSA'
+              WHEN insd_bid_pr = 0 THEN 'OSA'
+              WHEN insd_ask_pr = 0 THEN 'OSB'
+              WHEN insd_bid_pr >= insd_ask_pr THEN 'LCR'
+              ELSE 'NRM' END
+    ELSE bbo_feed_msg3_cd END AS trading_status,
+  LAG(CASE WHEN bbo_feed_msg2_cd = 'DWN' THEN 'UNK'
+       ELSE bbo_feed_msg1_cd END)
+    OVER (PARTITION BY scrty_shrt_nm ORDER BY bbo_ts, bbo_seq_id)
+    AS prev_market_condition,
+  LAG(CASE WHEN bbo_feed_msg2_cd = 'DWN' THEN 'UNK'
+           WHEN bbo_feed_msg3_cd = 'NRM' THEN
+             CASE WHEN insd_bid_pr = 0 AND insd_ask_pr = 0 THEN 'NSA'
+                WHEN insd_bid_pr = 0 THEN 'OSA'
+                WHEN insd_ask_pr = 0 THEN 'OSB'
+                WHEN insd_bid_pr >= insd_ask_pr THEN 'LCR'
+                ELSE 'NRM' END ELSE bbo_feed_msg3_cd END)
+    OVER (PARTITION BY scrty_shrt_nm ORDER BY bbo_ts, bbo_seq_id)
+    AS prev_trading_status
+FROM bbo_stage
+),
+SecurityLookup AS (
+SELECT
+  scrty_shrt_nm,
+  scrty_intrl_id
+FROM scrty
+WHERE scrty_intrl_id IN
+  (SELECT FIRST_VALUE(scrty_intrl_id)
+            OVER (PARTITION BY scrty_shrt_nm
+            ORDER BY data_dump_dt DESC, scrty_seq_id DESC) FROM scrty)
+)
+SELECT
+  bbo_seq_id AS scrty_state_chng_seq_id,
+  scrty_intrl_id,
+  bbo_ts AS SecurityStateEventTimestamp,
+  bbo_seq_id,
+  market_condition AS scrty_mkt_state_cd,
+  trading_status AS scrty_state_cd,
+  ROUND((CAST(LEAD(bbo_ts) OVER (PARTITION BY fp.scrty_shrt_nm
+                          ORDER BY bbo_ts, bbo_seq_id) AS DATE)
+         - CAST(bbo_ts AS DATE)) * 86400)
+    AS scrty_state_drtn_scnd_ct,
+  LEAD(bbo_seq_id) OVER (PARTITION BY fp.scrty_shrt_nm
+                         ORDER BY bbo_ts, bbo_seq_id)
+    AS next_scrty_state_chng_seq_id
+FROM FirstPass fp
+INNER JOIN SecurityLookup sl ON fp.scrty_shrt_nm = sl.scrty_shrt_nm
+WHERE prev_market_condition IS NULL
+  OR market_condition != prev_market_condition
+  OR trading_status != prev_trading_status
+     ]]>
+  </Query>
+
+  <Field name="MantasSecurityStateChangeIdentifier" type="INTEGER" column="SCRTY_STATE_CHNG_SEQ_ID"/>
+  <Field name="SecurityIdentifier" type="STRING" column="SCRTY_INTRL_ID"/>
+  <Field name="SecurityStateEventTypeCode" type="STRING" column="SCRTY_EVENT_TYPE_CD" default="BR" derivation="CONSTANT"/>
+  <Field name="SecurityStateEventTimestamp" type="TIME"/>
+  <Field name="SecurityStateEventDate" type="DATE" column="SCRTY_EVENT_DT" derivation="PROCESSING_DATE"/>
+  <Field name="SecurityStateEventTime" type="STRING" column="SCRTY_EVENT_TM" derivation="LOCAL_TIME" timeSource="SecurityStateEventTimestamp"/>
+  <Field name="SecurityStateEventTimeOffset" type="STRING" column="SCRTY_EVENT_TM_OFFST_TX" derivation="UTC_OFFSET" timeSource="SecurityStateEventTimestamp"/>
+  <Field name="SecurityStateEventDateUTC" type="DATE" column="SCRTY_EVENT_UTC_DT" derivation="UTC_DATE" timeSource="SecurityStateEventTimestamp"/>
+  <Field name="SecurityStateEventTimeUTC" type="STRING" column="SCRTY_EVENT_UTC_TM" derivation="UTC_TIME" timeSource="SecurityStateEventTimestamp"/>
+  <Field name="MantasInsideQuoteIdentifier" type="INTEGER" column="BBO_SEQ_ID"/>
+  <Field name="SecurityMarketStateCode" type="STRING" column="SCRTY_MKT_STATE_CD"/>
+  <Field name="SecurityTradingStateCode" type="STRING" column="SCRTY_STATE_CD"/>
+  <Field name="SecurityStateDuration" type="INTEGER" column="SCRTY_STATE_DRTN_SCND_CT"/>
+  <Field name="MantasNextSecurityStateChangeIdentifier" type="INTEGER" column="NEXT_SCRTY_STATE_CHNG_SEQ_ID"/>
+</DataMap>

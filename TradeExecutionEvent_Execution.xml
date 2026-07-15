@@ -1,0 +1,225 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="TradeExecutionEvent_Execution" 
+		 businessKey="TradeExecutionEventDate,TradeExecutionEventNumber" table="TRADE_EXECUTION_EVENT" loadOperation="Append" 
+		 sequenceName="SQ_TRADE_EXECUTION_EVENT">
+  <Query>
+    <![CDATA[
+						SELECT	DISTINCT
+				tees.auto_chnl_fl ,
+				tees.brkpt_issng_am ,
+				tees.buyer_acct_intrl_id ,
+				tees.cdsc_waivr_reasn_cd ,
+				tees.cmsn_base_am ,
+				tees.cmsn_issng_am ,
+				tees.crctn_reasn_cd ,
+				tees.cstm_10_tx ,
+				tees.cstm_1_dt ,
+				tees.cstm_1_rl ,
+				tees.cstm_1_tx ,
+				tees.cstm_2_dt ,
+				tees.cstm_2_rl ,
+				tees.cstm_2_tx ,
+				tees.cstm_3_dt ,
+				tees.cstm_3_rl ,
+				tees.cstm_3_tx ,
+				tees.cstm_4_tx ,
+				tees.cstm_5_tx ,
+				tees.cstm_6_tx ,
+				tees.cstm_7_tx ,
+				tees.cstm_8_tx ,
+				tees.cstm_9_tx ,
+				tees.cust_acctg_rule_cd ,
+				tees.data_dump_dt ,
+				tees.evt_out_of_seq_fl ,
+				EX.EXCTN_SEQ_ID as EXCTN_SEQ_ID,
+				tees.exctng_org_intrl_id ,
+				tees.expct_cmsn_base_am ,
+				tees.expct_cmsn_issng_am ,
+				tees.extrl_nvsmt_trade_fl ,
+				tees.fix_dt ,
+				tees.intrbnk_rt ,
+				tees.ipo_fl ,
+				tees.mfund_load_fee_base_am ,
+				tees.mfund_load_fee_issng_am ,
+				tees.mrkup_mrkdwn_base_am ,
+				tees.mrkup_mrkdwn_issng_am ,
+				tees.nav_cd ,
+				tees.new_issue_fl ,
+				tees.non_std_stlmt_fl ,
+				tees.orig_id ,
+				tees.orig_org_id ,
+				tees.orig_sys_logon_id ,
+				tees.pgrm_trdng_cd ,
+				tees.pgrm_trdng_fl ,
+				tees.prcsng_batch_nm ,
+				CASE WHEN tees.trdr_posn_cd IS NULL OR tees.trdr_posn_qt IS NULL THEN NULL
+				     WHEN tees.trdr_posn_cd = 'PRE' THEN tees.trdr_posn_qt
+						 WHEN EX.trdr_buy_sell_cd = '1' THEN tees.TRDR_POSN_QT - tees.trd_ex_unit_qt
+						 WHEN EX.trdr_buy_sell_cd = '2' THEN tees.trdr_posn_qt + tees.trd_ex_unit_qt
+						 ELSE NULL END AS pre_trd_trdr_posn_qt,
+				CASE WHEN tees.trdr_posn_cd IS NULL OR tees.trdr_posn_qt IS NULL THEN NULL
+						 WHEN tees.trdr_posn_cd = 'PST' THEN tees.trdr_posn_qt
+						 WHEN EX.trdr_buy_sell_cd = '1' THEN tees.trdr_posn_qt + tees.trd_ex_unit_qt
+						 WHEN EX.TRDR_BUY_SELL_CD = '2' THEN tees.trdr_posn_qt - tees.trd_ex_unit_qt
+						 ELSE NULL END AS post_trd_trdr_posn_qt,
+				tees.prnpl_stlmt_am ,
+				tees.sbmsn_chnl_tx ,
+				tees.scndry_trade_fl ,
+				tees.sellr_acct_intrl_id ,
+				tees.sellr_posn_cd ,
+				tees.solcn_fl ,
+				tees.spot_rt ,
+				tees.src_sys_cd ,
+				tees.src_sys_rmng_unit_qt ,
+				tees.stlmt_cntry_cd ,
+				tees.stlmt_crncy_cd ,
+				tees.stlmt_dt ,
+				tees.stlmt_pr ,
+				tees.stlmt_type_cd ,
+				tees.swis_cd ,
+				tees.syndct_trade_fl ,
+				tees.sys_entry_dt ,
+				tees.sys_entry_tm ,
+				tees.sys_entry_tm_offst_tx ,
+				tees.sys_entry_utc_dt ,
+				tees.sys_entry_utc_tm ,
+				tees.trade_bkng_dt ,
+				tees.trade_bk_id ,
+				tees.trade_rt ,
+				NULL AS TRADE_SEQ_ID ,
+				tees.trd_aprvl_fl ,
+				tees.trd_ex_actvy_pr ,
+				tees.trd_ex_base_pr ,
+				tees.trd_ex_desk_id ,
+				tees.trd_ex_event_dt ,
+				tees.trd_ex_event_nb ,
+				tees.trd_ex_event_tm ,
+				tees.trd_ex_event_tm_offst_tx ,
+				(CASE WHEN tees.trd_ex_event_type_cd = '3' THEN '0' ELSE tees.trd_ex_event_type_cd END) AS trd_ex_event_type_cd,
+				tees.trd_ex_event_utc_dt ,
+				tees.trd_ex_event_utc_tm ,
+				tees.trd_ex_issng_pr ,
+				tees.trd_ex_prnpl_actvy_am ,
+				tees.trd_ex_prnpl_base_am ,
+				tees.trd_ex_prnpl_cntr_actvy_am ,
+				tees.trd_ex_prnpl_issng_am ,
+				tees.trd_ex_sub_desk_id ,
+				tees.trd_ex_tm ,
+				tees.trd_ex_tm_offst_tx ,
+				tees.trd_ex_unit_qt ,
+				tees.trd_ex_utc_dt ,
+				tees.trd_ex_utc_tm ,
+				tees.trnfr_exch_type_cd ,
+				tees.val_dt_am ,
+				tees.vsp_purch_dt ,
+				tees.yield_am ,
+				tees.yield_mthd_cd
+	FROM 	TRADE_EXECUTION_EVENT_STAGE tees
+				inner join EXECUTION EX on tees.trd_ex_intrl_id = EX.EXCTN_INTRL_ID
+				WHERE	TEES.TRD_EX_EVENT_NB > -999
+				 
+	]]>
+  </Query>
+  	<Field name="TradeExecutionEventNumber" type="INTEGER" length="10" column="TRD_EX_EVENT_NB" requirement="M"/>
+    <Field name="TradeExecutionEventTypeCode" type="STRING" length="2" column="TRD_EX_EVENT_TYPE_CD" requirement="M" domain="0|1|2|3"/>
+	<Field name="TradeExecutionEventDate" type="DATE" column="TRD_EX_EVENT_DT" requirement="M"/>
+	<Field name="OriginatorIdentifier" type="STRING" length="50" column="ORIG_ID" requirement="O"/>
+    <Field name="OriginatorSystemLogonIdentifier" type="STRING" length="50" column="ORIG_SYS_LOGON_ID" requirement="O"/>
+    <Field name="OriginatingOrganizationIdentifier" type="STRING" length="50" column="ORIG_ORG_ID" requirement="O"/>
+    <Field name="SubmissionChannel" type="STRING" length="25" column="SBMSN_CHNL_TX" requirement="O"/>
+    <Field name="AutomatedChannelIndicator" type="STRING" length="1" column="AUTO_CHNL_FL" requirement="O" domain="Y|N" />
+    <Field name="SolicitedIndicator" type="STRING" length="1" column="SOLCN_FL" requirement="O" domain="Y|N" />
+    <Field name="SystemEntryDate" type="DATE" column="SYS_ENTRY_DT" requirement="O"/>
+	<Field name="TradeApprovalIndicator" type="STRING" length="1" column="TRD_APRVL_FL" requirement="O" domain="Y|N"/>
+	<Field name="BuyerAccountIdentifier" type="STRING" length="50" column="BUYER_ACCT_INTRL_ID" requirement="O"/>
+	<Field name="SellerAccountIdentifier" type="STRING" length="50" column="SELLR_ACCT_INTRL_ID" requirement="O"/>
+	<Field name="SellerPositionCode" type="STRING" length="1" column="SELLR_POSN_CD" requirement="O" domain="L|S|X"/>
+    <Field name="CustomerAccountingRule" type="STRING" length="1" column="CUST_ACCTG_RULE_CD" requirement="O" domain="C|M|S|V|R|L|X|I|N|O"/>
+	<Field name="UnitQuantity" type="REAL" length="20" column="TRD_EX_UNIT_QT" requirement="O" threshold="GREATER_THAN_ZERO"/>
+    <Field name="PriceIssuing" type="REAL" length="20" column="TRD_EX_ISSNG_PR" requirement="O" threshold="GREATER_THAN_ZERO"/>
+    <Field name="PriceBase" type="REAL" length="20" column="TRD_EX_BASE_PR" requirement="O" threshold="GREATER_THAN_ZERO"/>
+	<Field name="PrincipalAmountIssuing" type="REAL" length="20" column="TRD_EX_PRNPL_ISSNG_AM" requirement="O" threshold="GREATER_THAN_ZERO"/>
+    <Field name="PrincipalAmountBase" type="REAL" length="20" column="TRD_EX_PRNPL_BASE_AM" requirement="O" threshold="GREATER_THAN_ZERO"/>
+    <Field name="YieldPercentage" type="REAL" length="20" column="YIELD_AM" requirement="O"/>
+    <Field name="YieldMethodCode" type="STRING" length="3" column="YIELD_MTHD_CD" requirement="O" domain="Y|YTD|YTC|YTM|YTA|YTW|YCY"/>
+	<Field name="ExecutingDeskIdentifier" type="STRING" length="50" column="TRD_EX_DESK_ID" requirement="O"/>
+    <Field name="ExecutingSubdeskIdentifier" type="STRING" length="50" column="TRD_EX_SUB_DESK_ID" requirement="O"/>
+	<Field name="CommissionAmountIssuing" type="REAL" length="20" column="CMSN_ISSNG_AM" requirement="O" threshold="GREATER_THAN_OR_EQUAL_ZERO"/>
+    <Field name="CommissionAmountBase" type="REAL" length="20" column="CMSN_BASE_AM" requirement="O" threshold="GREATER_THAN_OR_EQUAL_ZERO"/>    
+	<Field name="MutualFundLoadFeeIssuing" type="REAL" length="20" column="MFUND_LOAD_FEE_ISSNG_AM" requirement="O" threshold="GREATER_THAN_OR_EQUAL_ZERO" />
+    <Field name="MutualFundLoadFeeBase" type="REAL" length="20" column="MFUND_LOAD_FEE_BASE_AM" requirement="O" threshold="GREATER_THAN_OR_EQUAL_ZERO"/>	
+	<Field name="SettlementDate" type="DATE" column="STLMT_DT" requirement="O"/>
+    <Field name="NonstandardSettlementIndicator" type="STRING" length="1" column="NON_STD_STLMT_FL" requirement="O" domain="Y|N" />
+    <Field name="SettlementType" type="STRING" length="3" column="STLMT_TYPE_CD" requirement="O" domain="CSH|MGN|DVP|CLR"/>
+    <Field name="SettlementCurrency" type="STRING" length="3" column="STLMT_CRNCY_CD" requirement="O"/>
+	<Field name="SourceSystemOrderRemainingUnitQuantity" type="REAL" length="20" column="SRC_SYS_RMNG_UNIT_QT" requirement="O" threshold="GREATER_THAN_OR_EQUAL_ZERO"/>
+	<Field name="IPOIndicator" type="STRING" length="1" column="IPO_FL" requirement="O" domain="Y|N"/>
+    <Field name="NewIssueIndicator" type="STRING" length="1" column="NEW_ISSUE_FL" requirement="O" domain="Y|N" />
+	<Field name="CancellationCorrectionReason" length="50" type="STRING" column="CRCTN_REASN_CD" requirement="O"/>
+	<Field name="SourceSystem" type="STRING" length="3" column="SRC_SYS_CD" requirement="O"/>
+	<Field name="Custom1Date" type="DATE" column="CSTM_1_DT" requirement="O"/>
+    <Field name="Custom2Date" type="DATE" column="CSTM_2_DT" requirement="O"/>
+    <Field name="Custom3Date" type="DATE" column="CSTM_3_DT" requirement="O"/>
+    <Field name="Custom1Real" type="REAL" length="20"  column="CSTM_1_RL" requirement="O"/>
+    <Field name="Custom2Real" type="REAL" length="20"  column="CSTM_2_RL" requirement="O"/>
+    <Field name="Custom3Real" type="REAL" length="20"  column="CSTM_3_RL" requirement="O"/>
+    <Field name="Custom1Text" type="STRING" length="255" column="CSTM_1_TX" requirement="O"/>
+    <Field name="Custom2Text" type="STRING" length="255" column="CSTM_2_TX" requirement="O"/>
+    <Field name="Custom3Text" type="STRING" length="255" column="CSTM_3_TX" requirement="O"/>
+    <Field name="Custom4Text" type="STRING" length="255" column="CSTM_4_TX" requirement="O"/>
+    <Field name="Custom5Text" type="STRING" length="255" column="CSTM_5_TX" requirement="O"/>
+    <Field name="Custom6Text" type="STRING" length="255" column="CSTM_6_TX" requirement="O"/>
+    <Field name="Custom7Text" type="STRING" length="255" column="CSTM_7_TX" requirement="O"/>
+    <Field name="Custom8Text" type="STRING" length="255" column="CSTM_8_TX" requirement="O"/>
+    <Field name="Custom9Text" type="STRING" length="255" column="CSTM_9_TX" requirement="O"/>
+    <Field name="Custom10Text" type="STRING" length="255" column="CSTM_10_TX" requirement="O"/>
+    <Field name="ExecutingOrganizationIdentifier" length="50" type="STRING" column="EXCTNG_ORG_INTRL_ID" requirement="O"/>
+    <Field name="PriceActivity" type="REAL" length="20" column="TRD_EX_ACTVY_PR" requirement="O"/>
+    <Field name="PrincipalAmountActivity" type="REAL" length="20" column="TRD_EX_PRNPL_ACTVY_AM" requirement="O"/>
+    <Field name="PriceSettlement" type="REAL" length="20" column="STLMT_PR" requirement="O"/>
+    <Field name="PrincipalAmountSettlement" type="REAL" length="20" column="PRNPL_STLMT_AM" requirement="O"/>
+    <Field name="SettlementCountry" type="STRING" length="3" column="STLMT_CNTRY_CD" requirement="O"/>
+    <Field name="TradeBookIdentifier" type="STRING" length="50" column="TRADE_BK_ID" requirement="O"/>
+    <Field name="BookingDate" type="DATE" column="TRADE_BKNG_DT" requirement="O"/>
+	<Field name="InterbankRate" type="REAL" length="13" column="INTRBNK_RT" requirement="O" threshold="GREATER_THAN_ZERO"/>
+    <Field name="SpotRate" type="REAL" length="13" column="SPOT_RT" requirement="O" threshold="GREATER_THAN_ZERO"/>
+    <Field name="TradeRate" type="REAL" length="13" column="TRADE_RT" requirement="O" threshold="GREATER_THAN_ZERO"/>
+    <Field name="ValueDateAmount" type="REAL" length="20" column="VAL_DT_AM" requirement="O"/>
+    <Field name="FixingDate" type="DATE" column="FIX_DT" requirement="O"/>
+    <Field name="PrincipalAmountCounterActivity" type="REAL" length="20" column="TRD_EX_PRNPL_CNTR_ACTVY_AM" requirement="O"/>
+	<Field name="ProgramTradingIndicator" type="STRING" length="1" column="PGRM_TRDNG_FL" requirement="O" domain="Y|N"/>
+    <Field name="ProgramTradingCode" type="STRING" length="4" column="PGRM_TRDNG_CD" requirement="O"/>
+    <Field name="ExpectedCommissionAmountIssuing" type="REAL" length="20" column="EXPCT_CMSN_ISSNG_AM" requirement="O"/>
+    <Field name="ExpectedCommissionAmountBase" type="REAL" length="20" column="EXPCT_CMSN_BASE_AM" requirement="O"/>
+    <Field name="VersusPurchaseDate" type="DATE" column="VSP_PURCH_DT" requirement="O"/>
+    <Field name="MarkupMarkdownAmountIssuing" type="REAL" length="20" column="MRKUP_MRKDWN_ISSNG_AM" requirement="O"/>
+    <Field name="MarkupMarkdownAmountBase" type="REAL" length="20" column="MRKUP_MRKDWN_BASE_AM" requirement="O"/>
+    <Field name="SecondaryTradeIndicator" type="STRING" length="1" column="SCNDRY_TRADE_FL" requirement="O" domain="Y|N"/>
+    <Field name="SyndicateTradeIndicator" type="STRING" length="1" column="SYNDCT_TRADE_FL" requirement="O" domain="Y|N"/>
+    <Field name="BreakpointAmountIssuing" type="REAL" length="20" column="BRKPT_ISSNG_AM" requirement="O"/>
+    <Field name="NAVReason" type="STRING" length="1" column="NAV_CD" requirement="O"/>
+    <Field name="TransferExchangeType" type="STRING" length="1" column="TRNFR_EXCH_TYPE_CD" requirement="O"/>
+    <Field name="CDSCWaiverReason" type="STRING" length="1" column="CDSC_WAIVR_REASN_CD" requirement="O"/>
+    <Field name="SWISCode" type="STRING" length="1" column="SWIS_CD" requirement="O"/>
+    <Field name="ExternalInvestmentTradeIndicator" type="STRING" length="1" column="EXTRL_NVSMT_TRADE_FL" requirement="O" domain="Y|N"/>     
+ 	<Field name="MantasTradeExecutionEventIdentifier" type="INTEGER"  column="TRD_EX_EVENT_SEQ_ID" derivation="SEQUENCE_ID" />
+	<Field name="SubmissionDate" type="DATE"  column="DATA_DUMP_DT"/>
+    <Field name="ProcessingBatch" type="STRING" column="PRCSNG_BATCH_NM"/>
+    <Field name="SystemEntryTime" type="STRING" column="SYS_ENTRY_TM"/>
+    <Field name="SystemEntryTimeOffset" type="STRING" column="SYS_ENTRY_TM_OFFST_TX"/>
+    <Field name="SystemEntryUTCDate" type="DATE" column="SYS_ENTRY_UTC_DT"/>
+    <Field name="SystemEntryUTCTime" type="STRING" column="SYS_ENTRY_UTC_TM"/>
+    <Field name="TradeExecutionEventTime" type="STRING" column="TRD_EX_EVENT_TM" />
+    <Field name="TradeExecutionEventTimeOffset" type="STRING" column="TRD_EX_EVENT_TM_OFFST_TX"/>
+    <Field name="TradeExecutionEventUTCDate" type="DATE" column="TRD_EX_EVENT_UTC_DT" />
+    <Field name="TradeExecutionEventUTCTime" type="STRING" column="TRD_EX_EVENT_UTC_TM"/>
+    <Field name="TradeExecutionTime" type="STRING"  column="TRD_EX_TM" />
+    <Field name="TradeExecutionTimeOffset" type="STRING" column="TRD_EX_TM_OFFST_TX"/>
+    <Field name="TradeExecutionUTCDate" type="DATE" column="TRD_EX_UTC_DT"/>
+    <Field name="TradeExecutionUTCTime" type="STRING" column="TRD_EX_UTC_TM"/> 
+	<Field name="PreTradeTraderPosition" type="REAL" length="20" column="PRE_TRD_TRDR_POSN_QT" />
+    <Field name="PostTradeTraderPosition" type="REAL" length="20" column="POST_TRD_TRDR_POSN_QT" />
+    <Field name="MantasTradeIdentifier" type="INTEGER" length="22" column="TRADE_SEQ_ID" />
+    <Field name="MantasExecutionIdentifier" type="INTEGER" length="22" column="EXCTN_SEQ_ID" />
+	<Field name="EventOutOfSequenceIndicator" type="STRING" length="1" column="EVT_OUT_OF_SEQ_FL" default="N"/>
+</DataMap>	

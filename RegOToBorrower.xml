@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="RegOToBorrower" table="REG_O_BORROWER" businessKey="MantasRegOtoBorrowerIdentifier"  loadOperation="Stage">
+    <Query>
+      <![CDATA[
+      SELECT DISTINCT ntity_intrl_id
+      FROM gen_usage_list
+      WHERE list_type_cd = @UsageListType
+      ]]>
+    </Query>
+    <Query>
+      <![CDATA[
+      SELECT DISTINCT dsply_nm, 'P'
+      FROM borrower
+      ]]>
+    </Query>
+    <Field name="RegOName" type="STRING" column="REG_O_NM"/>
+    <Field name="BorrowerName" type="STRING" column="BRRWR_NM"/>
+    <Field name="MatchScore" type="INTEGER" column="MATCH_SCORE_NB"/>
+    <Field name="MantasRegOtoBorrowerIdentifier" type="INTEGER" column="REG_O_BRRWR_SEQ_ID" derivation="SEQUENCE_ID"/>
+    <Field name="ProcessingBatch" type="STRING" column="PRCSNG_BATCH_NM" derivation="PROCESSING_BATCH"/>
+    <Field name="SubmissionDate" type="DATE" column="DATA_DUMP_DT" derivation="PROCESSING_DATE"/>
+</DataMap>

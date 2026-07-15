@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="SecurityGroupMember" table="RLTD_SCRTY" businessKey="SecurityGroupIdentifier,SecurityIdentifier" loadOperation="Overwrite" sourceTable="STG_INSTRUMENT_GROUP_MEMBER">
+    <Field name="SecurityGroupIdentifier" type="STRING" length="50" column="RLTD_SCRTY_GRP_INTRL_ID" DIS="true" requirement="M" sourceColumn="V_INSTRUMENT_GROUP_CD"/>
+    <Field name="SecurityIdentifier" type="STRING" length="50" column="SCRTY_INTRL_ID" DIS="true" requirement="M" sourceColumn="V_INSTRUMENT_CODE"/>
+    <Field name="GroupType" type="STRING" length="20" column="SCRTY_GRP_TYPE_TX" DIS="true" requirement="M" sourceColumn="V_INSTRUMENT_GROUP_TYPE"/>
+    <Field name="SourceSystem" type="STRING" length="3" column="SRC_SYS_CD" DIS="true" requirement="O" sourceColumn="V_DATA_ORIGIN" sourceCodeset="FSDF_SRC_SYS_CD"/>
+    <Field name="ProcessingBatch" type="STRING" column="PRCSNG_BATCH_NM" derivation="PROCESSING_BATCH"/>
+    <Field name="SubmissionDate" type="DATE" column="DATA_DUMP_DT" derivation="PROCESSING_DATE"/>
+    <Field name="MantasSecurityGroupMemberIdentifier" type="INTEGER" column="RLTD_SCRTY_SEQ_ID" derivation="SEQUENCE_ID"/>
+</DataMap>

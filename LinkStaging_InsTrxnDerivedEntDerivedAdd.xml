@@ -1,0 +1,281 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="LinkStaging_InsTrxnDerivedEntDerivedAdd" table="LINK_STAGE" businessKey="ParentExternalEntitySequenceIdentifier,ChildExternalEntitySequenceIdentifier,LinkType,AddressMasterSequenceIdentifier,AccountIdentifier"  loadOperation="Append">
+    <Query>
+      <![CDATA[
+      /*
+      Mapping Name: 
+      m_p1406_INS_associations_to_LS
+      
+      Source(s): INSURANCE_TRXN, EXTERNAL_ENTITY
+      Mode: INSERT
+      Target: LINK_STAGE
+      
+      Description: 
+      Select the distinct sets of information from todays 
+      Insurance Transactions and insert matching records 
+      into Link Staging table*/
+      
+      /*IT_ExtAcctIdToAddr*/
+      SELECT DISTINCT
+             EE1.EXTRL_NTITY_SEQ_ID AS PARNT_EXTRL_NTITY_SEQ_ID,
+             NULL AS CHILD_EXTRL_NTITY_SEQ_ID,
+             NULL AS ACCT_INTRL_ID,
+             IT.CP_ADDR_MSTR_SEQ_ID AS ADDR_MSTR_SEQ_ID,
+             'XACCT_ADDR' AS LINK_TYPE_CD
+      FROM
+          /*Insurance Transaction*/
+          INSURANCE_TRXN IT
+          /**Derived Entity*/
+          INNER JOIN EXTERNAL_ENTITY EE1
+                     ON IT.CP_INSTN_SEQ_ID = EE1.INSTN_SEQ_ID 
+                        AND IT.COUNTER_PARTY_ID = EE1.EXTRL_NTITY_ID 
+                        AND IT.COUNTER_PARTY_ID_TYPE_CD = EE1.EXTRL_NTITY_TYPE_CD 
+                        AND EE1.EXTRL_NTITY_TYPE_CD = 'XA'               
+          /*Processing Batch Control*/
+          INNER JOIN KDD_PRCSNG_BATCH_CONTROL KPBC 
+                     ON IT.PRCSNG_BATCH_NM = KPBC.PRCSNG_BATCH_NM
+      WHERE
+          /*Processing Date*/
+          IT.DATA_DUMP_DT = KPBC.DATA_DUMP_DT
+          AND IT.COUNTER_PARTY_ID IS NOT NULL
+          AND IT.COUNTER_PARTY_ID_TYPE_CD IS NOT NULL
+          AND IT.COUNTER_PARTY_FNCL_INSTN_ID IS NOT NULL
+          AND IT.CP_ADDR_MSTR_SEQ_ID IS NOT NULL
+      
+      UNION
+      
+      /*IT_InstnIdToAddr*/
+      SELECT DISTINCT
+             EE1.EXTRL_NTITY_SEQ_ID AS PARNT_EXTRL_NTITY_SEQ_ID,
+             NULL AS CHILD_EXTRL_NTITY_SEQ_ID,
+             NULL AS ACCT_INTRL_ID,
+             IT.CP_ADDR_MSTR_SEQ_ID AS ADDR_MSTR_SEQ_ID,
+             'INST_ADDR' AS LINK_TYPE_CD
+      FROM
+          /*Insurance Transaction*/
+          INSURANCE_TRXN IT
+          /**Derived Entity*/
+          INNER JOIN EXTERNAL_ENTITY EE1
+                     ON IT.CP_INSTN_SEQ_ID = EE1.INSTN_SEQ_ID 
+                        --AND IT.CP_INSTN_SEQ_ID = EE1.INSTN_SEQ_ID  
+                        AND EE1.EXTRL_NTITY_TYPE_CD = 'INST'               
+          /*Processing Batch Control*/
+          INNER JOIN KDD_PRCSNG_BATCH_CONTROL KPBC 
+                     ON IT.PRCSNG_BATCH_NM = KPBC.PRCSNG_BATCH_NM
+      WHERE
+          /*Processing Date*/
+          IT.DATA_DUMP_DT = KPBC.DATA_DUMP_DT
+          AND IT.CP_INSTN_SEQ_ID IS NOT NULL
+          AND IT.CP_ADDR_MSTR_SEQ_ID IS NOT NULL
+          AND CASE WHEN IT.COUNTER_PARTY_ID_TYPE_CD IN ('BIC','FED','CHP','CHU','DTC','CDL','EPN','KID',
+                                                        'CBI','CSN','OTF','BLZ','IBAN','ABLZ','BSB','CPAP',
+                                                        'SDIC','HEBIC','BCHH','NSC','IFSC','IDIC','PNCC',
+                                                        'RCBIC','UKDSC','Swiss BC','Swiss SIC') 
+                   THEN 'INST' 
+                   ELSE IT.COUNTER_PARTY_ID_TYPE_CD 
+              END = EE1.EXTRL_NTITY_TYPE_CD
+      
+      UNION
+      
+      /*IT_IntAcctIdToAddr*/
+      SELECT DISTINCT
+             NULL AS PARNT_EXTRL_NTITY_SEQ_ID,
+             NULL AS CHILD_EXTRL_NTITY_SEQ_ID,
+             IT.COUNTER_PARTY_ID AS ACCT_INTRL_ID,
+             IT.CP_ADDR_MSTR_SEQ_ID AS ADDR_MSTR_SEQ_ID,
+             'IACCT_ADDR' AS LINK_TYPE_CD
+      FROM
+          /*Insurance Transaction*/
+          INSURANCE_TRXN IT
+          /*Processing Batch Control*/
+          INNER JOIN KDD_PRCSNG_BATCH_CONTROL KPBC 
+                     ON IT.PRCSNG_BATCH_NM = KPBC.PRCSNG_BATCH_NM
+      WHERE
+          /*Processing Date*/
+          IT.DATA_DUMP_DT = KPBC.DATA_DUMP_DT
+          AND IT.COUNTER_PARTY_ID IS NOT NULL
+          AND IT.COUNTER_PARTY_ID_TYPE_CD = 'IA'
+          AND IT.CP_ADDR_MSTR_SEQ_ID IS NOT NULL
+      
+      UNION
+      
+      /*IT_PartyIdToAddr*/
+      SELECT DISTINCT
+             EE1.EXTRL_NTITY_SEQ_ID AS PARNT_EXTRL_NTITY_SEQ_ID,
+             NULL AS CHILD_EXTRL_NTITY_SEQ_ID,
+             NULL AS ACCT_INTRL_ID,
+             IT.CP_ADDR_MSTR_SEQ_ID AS ADDR_MSTR_SEQ_ID,
+             'ID_ADDR' AS LINK_TYPE_CD
+      FROM
+          /*Insurance Transaction*/
+          INSURANCE_TRXN IT
+          /**Derived Entity*/
+          INNER JOIN EXTERNAL_ENTITY EE1
+                     ON IT.COUNTER_PARTY_ID = EE1.EXTRL_NTITY_ID 
+                        AND IT.COUNTER_PARTY_ID_TYPE_CD = EE1.EXTRL_NTITY_TYPE_CD 
+                        AND IT.COUNTER_PARTY_ID_TYPE_CD IN ('CC','CO','DL','GM','GP','LE','MC','ND','NR','PP','SS','TX','AR','OT')
+          /*Processing Batch Control*/
+          INNER JOIN KDD_PRCSNG_BATCH_CONTROL KPBC 
+                     ON IT.PRCSNG_BATCH_NM = KPBC.PRCSNG_BATCH_NM
+      WHERE
+          /*Processing Date*/
+          IT.DATA_DUMP_DT = KPBC.DATA_DUMP_DT
+          AND IT.COUNTER_PARTY_ID IS NOT NULL
+          AND IT.COUNTER_PARTY_ID_TYPE_CD IS NOT NULL
+           AND IT.CP_INSTN_SEQ_ID IS NULL  --changed it
+          AND IT.CP_ADDR_MSTR_SEQ_ID IS NOT NULL
+      
+      UNION
+      
+      /*IT_PartyNmToAddr*/
+      SELECT DISTINCT
+             EE1.EXTRL_NTITY_SEQ_ID AS PARNT_EXTRL_NTITY_SEQ_ID,
+             NULL AS CHILD_EXTRL_NTITY_SEQ_ID,
+             NULL AS ACCT_INTRL_ID,
+             IT.CP_ADDR_MSTR_SEQ_ID AS ADDR_MSTR_SEQ_ID,
+             'NAME_ADDR' AS LINK_TYPE_CD
+      FROM
+          /*Insurance Transaction*/
+          INSURANCE_TRXN IT
+          /**Derived Entity*/
+          INNER JOIN EXTERNAL_ENTITY EE1
+                     ON IT.COUNTER_PARTY_NM = EE1.EXTRL_NTITY_NM
+          /*Processing Batch Control*/
+          INNER JOIN KDD_PRCSNG_BATCH_CONTROL KPBC 
+                     ON IT.PRCSNG_BATCH_NM = KPBC.PRCSNG_BATCH_NM
+      WHERE
+          /*Processing Date*/
+          IT.DATA_DUMP_DT = KPBC.DATA_DUMP_DT
+          AND IT.COUNTER_PARTY_NM IS NOT NULL
+          AND IT.CP_ADDR_MSTR_SEQ_ID IS NOT NULL
+      
+      UNION
+      
+      /*PartyNmToExtAcctId*/ 
+      SELECT DISTINCT
+             EE1.EXTRL_NTITY_SEQ_ID AS PARNT_EXTRL_NTITY_SEQ_ID,
+             EE2.EXTRL_NTITY_SEQ_ID AS CHILD_EXTRL_NTITY_SEQ_ID,
+             NULL AS ACCT_INTRL_ID,
+             NULL AS ADDR_MSTR_SEQ_ID,
+             'NAME_XACCT' AS LINK_TYPE_CD
+      FROM
+          /*Insurance Transaction*/
+          INSURANCE_TRXN IT
+          /*Derived Entity - Parent ID*/
+          INNER JOIN EXTERNAL_ENTITY EE1
+                     ON IT.COUNTER_PARTY_NM = EE1.EXTRL_NTITY_NM
+          /*Derived Entity - Child ID*/
+          INNER JOIN EXTERNAL_ENTITY EE2
+                     ON IT.CP_INSTN_SEQ_ID = EE2.INSTN_SEQ_ID
+                        AND IT.COUNTER_PARTY_ID = EE2.EXTRL_NTITY_ID
+                        AND IT.COUNTER_PARTY_ID_TYPE_CD = EE2.EXTRL_NTITY_TYPE_CD
+          /*Processing Batch Control*/
+          INNER JOIN KDD_PRCSNG_BATCH_CONTROL KPBC 
+                     ON IT.PRCSNG_BATCH_NM = KPBC.PRCSNG_BATCH_NM
+      WHERE
+          /*Processing Date*/
+          IT.DATA_DUMP_DT = KPBC.DATA_DUMP_DT
+          AND IT.COUNTER_PARTY_NM IS NOT NULL
+          AND IT.COUNTER_PARTY_FNCL_INSTN_ID IS NOT NULL    
+          AND IT.COUNTER_PARTY_ID_TYPE_CD = 'XA'
+      
+      UNION
+      
+      /*IT_PartyNmToInstnId*/
+      SELECT DISTINCT
+             EE1.EXTRL_NTITY_SEQ_ID AS PARNT_EXTRL_NTITY_SEQ_ID,
+             EE2.EXTRL_NTITY_SEQ_ID AS CHILD_EXTRL_NTITY_SEQ_ID,
+             NULL AS ACCT_INTRL_ID,
+             NULL AS ADDR_MSTR_SEQ_ID,
+             'NAME_INST' AS LINK_TYPE_CD
+      FROM
+          /*Insurance Transaction*/
+          INSURANCE_TRXN IT
+          /*Derived Entity - Parent ID*/
+          INNER JOIN EXTERNAL_ENTITY EE1
+                     ON IT.COUNTER_PARTY_NM = EE1.EXTRL_NTITY_NM
+          /*Derived Entity - Child ID*/
+          INNER JOIN EXTERNAL_ENTITY EE2
+                     ON IT.CP_INSTN_SEQ_ID = EE2.INSTN_SEQ_ID
+                        AND EE2.EXTRL_NTITY_TYPE_CD = 'INST'
+          /*Processing Batch Control*/
+          INNER JOIN KDD_PRCSNG_BATCH_CONTROL KPBC 
+                     ON IT.PRCSNG_BATCH_NM = KPBC.PRCSNG_BATCH_NM
+      WHERE
+          /*Processing Date*/
+          IT.DATA_DUMP_DT = KPBC.DATA_DUMP_DT
+          AND IT.COUNTER_PARTY_NM IS NOT NULL
+          AND IT.CP_INSTN_SEQ_ID IS NOT NULL    
+          AND CASE WHEN IT.COUNTER_PARTY_ID_TYPE_CD IN ('BIC','FED','CHP','CHU','DTC','CDL','EPN','KID',
+                                                        'CBI','CSN','OTF','BLZ','IBAN','ABLZ','BSB','CPAP', 
+                                                        'SDIC','HEBIC','BCHH','NSC','IFSC','IDIC','PNCC', 
+                                                        'RCBIC','UKDSC','Swiss BC','Swiss SIC') 
+                   THEN 'INST' 
+                   ELSE IT.COUNTER_PARTY_ID_TYPE_CD 
+              END = EE2.EXTRL_NTITY_TYPE_CD   
+      
+      UNION
+      
+      /*IT_PartyNmToIntAcctId*/
+      SELECT DISTINCT
+             EE.EXTRL_NTITY_SEQ_ID AS PARNT_EXTRL_NTITY_SEQ_ID,
+             NULL AS CHILD_EXTRL_NTITY_SEQ_ID,
+             IT.COUNTER_PARTY_ID AS ACCT_INTRL_ID,
+             NULL AS ADDR_MSTR_SEQ_ID,
+             'NAME_IACCT' AS LINK_TYPE_CD
+      FROM
+          /*Insurance Transaction*/
+          INSURANCE_TRXN IT
+          /**Derived Entity*/
+          INNER JOIN EXTERNAL_ENTITY EE
+                     ON IT.COUNTER_PARTY_NM = EE.EXTRL_NTITY_NM
+          /*Processing Batch Control*/
+          INNER JOIN KDD_PRCSNG_BATCH_CONTROL KPBC 
+                     ON IT.PRCSNG_BATCH_NM = KPBC.PRCSNG_BATCH_NM
+      WHERE
+          /*Processing Date*/
+          IT.DATA_DUMP_DT = KPBC.DATA_DUMP_DT
+          AND IT.COUNTER_PARTY_NM IS NOT NULL
+          AND IT.COUNTER_PARTY_ID IS NOT NULL
+          AND IT.COUNTER_PARTY_ID_TYPE_CD = 'IA'
+      
+      UNION
+      
+      /*IT_PartyNmToPartyId*/
+      SELECT DISTINCT
+             EE1.EXTRL_NTITY_SEQ_ID AS PARNT_EXTRL_NTITY_SEQ_ID,
+             EE2.EXTRL_NTITY_SEQ_ID AS CHILD_EXTRL_NTITY_SEQ_ID,
+             NULL AS ACCT_INTRL_ID,
+             NULL AS ADDR_MSTR_SEQ_ID,
+             'NAME_ID' AS LINK_TYPE_CD
+      FROM
+          /*Insurance Transaction*/
+          INSURANCE_TRXN IT
+          /*Derived Entity - Parent ID*/
+          INNER JOIN EXTERNAL_ENTITY EE1
+                     ON IT.COUNTER_PARTY_NM = EE1.EXTRL_NTITY_NM
+          /*Derived Entity - Child ID*/
+          INNER JOIN EXTERNAL_ENTITY EE2
+                     ON IT.COUNTER_PARTY_ID = EE2.EXTRL_NTITY_ID
+                        AND IT.COUNTER_PARTY_ID_TYPE_CD = EE2.EXTRL_NTITY_TYPE_CD
+          /*Processing Batch Control*/
+          INNER JOIN KDD_PRCSNG_BATCH_CONTROL KPBC 
+                     ON IT.PRCSNG_BATCH_NM = KPBC.PRCSNG_BATCH_NM
+      WHERE
+          /*Processing Date*/
+          IT.DATA_DUMP_DT = KPBC.DATA_DUMP_DT
+          AND IT.COUNTER_PARTY_NM IS NOT NULL
+          AND IT.COUNTER_PARTY_ID IS NOT NULL    
+          AND IT.COUNTER_PARTY_ID_TYPE_CD IN ('CC','CO','DL','GM','GP','LE','MC','ND','NR','PP','SS','TX','AR','OT')
+      ]]>
+    </Query>
+    <Field name="ProcessingBatch" type="STRING" column="PRCSNG_BATCH_NM" derivation="PROCESSING_BATCH"/>
+    <Field name="SubmissionDate" type="DATE" column="DATA_DUMP_DT" derivation="PROCESSING_DATE"/>
+    <Field name="AddressMasterSequenceIdentifier" type="INTEGER" column="ADDR_MSTR_SEQ_ID"/>
+    <Field name="AccountIdentifier" type="STRING" column="ACCT_INTRL_ID"/>
+    <Field name="ChildExternalEntitySequenceIdentifier" type="INTEGER" column="CHILD_EXTRL_NTITY_SEQ_ID"/>
+    <Field name="ParentExternalEntitySequenceIdentifier" type="INTEGER" column="PARNT_EXTRL_NTITY_SEQ_ID"/>
+    <Field name="LinkType" type="STRING" column="LINK_TYPE_CD"/>
+</DataMap>
+
+

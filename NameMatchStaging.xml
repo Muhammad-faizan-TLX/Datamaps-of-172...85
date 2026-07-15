@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="NameMatchStaging" table="NAME_MATCH_STAGE" businessKey="CandidateName,TargetName,MatchScore"  loadOperation="Stage">
+    <Query>
+      <![CDATA[
+      SELECT DISTINCT all_names.entity_name FROM 
+      (
+      SELECT ee.extrl_ntity_nm AS entity_name
+      FROM external_entity ee, kdd_prcsng_batch_control kpbc
+      WHERE ee.extrl_ntity_efctv_risk_nb < @MaximumEffectiveRiskLevel
+      AND ee.last_actvy_dt = kpbc.data_dump_dt
+      AND ee.last_prcsng_batch_nm = kpbc.prcsng_batch_nm
+      AND ee.extrl_ntity_type_cd IN ('NM','PN','BN')
+      UNION
+      SELECT eelm.list_match_tx AS entity_name
+      FROM external_ntity_list_membership eelm, watch_list_stage wls,
+        kdd_prcsng_batch_control kpbc
+      WHERE wls.action_dt = kpbc.data_dump_dt
+      AND wls.list_ntity_tx = eelm.list_match_tx
+      AND wls.list_ntity_type_cd IN ('PN','BN','NM')
+      AND eelm.list_ntity_type_cd IN ('PN','BN','NM')
+      AND wls.list_ntity_stat_tx NOT LIKE '%ERROR%'
+      AND wls.action_cd = 'R'
+      AND eelm.list_rmvl_dt IS NULL
+      UNION
+      SELECT cblm.list_match_tx AS entity_name
+      FROM cb_list_membership cblm, watch_list_stage wls,
+        kdd_prcsng_batch_control kpbc
+      WHERE wls.action_dt = kpbc.data_dump_dt
+      AND wls.list_ntity_tx = cblm.list_match_tx
+      AND wls.list_ntity_type_cd IN ('BN','NM')
+      AND cblm.list_ntity_type_cd IN ('BN','NM')
+      and wls.list_ntity_stat_tx NOT LIKE '%ERROR%'
+      AND wls.action_cd = 'R'
+      AND cblm.list_rmvl_dt IS NULL
+      ) all_names
+      ]]>
+    </Query>
+    <Query>
+      <![CDATA[
+      SELECT DISTINCT wls.list_ntity_1_tx,
+        CASE wls.list_ntity_type_cd 
+          WHEN 'PN' THEN 'P'
+          WHEN 'PNA' THEN 'P'
+          WHEN 'NM' THEN ''
+          WHEN 'NMA' THEN ''
+          WHEN 'BN' THEN 'B'
+          WHEN 'BNA' THEN 'B'
+        END
+      FROM watch_list_stage wls, kdd_prcsng_batch_control kpbc
+      WHERE wls.action_dt = kpbc.data_dump_dt
+      AND wls.list_ntity_type_cd IN ('PN','BN','NM','PNA', 'BNA', 'NMA')
+      AND wls.list_ntity_stat_tx NOT LIKE '%ERROR%'
+      AND wls.action_cd NOT IN ('P', 'R')
+      AND wls.list_src_type_cd != 'XMT'
+      ]]>
+    </Query>
+    <Field name="CandidateName" type="STRING" column="CAND_NM"/>
+    <Field name="TargetName" type="STRING" column="TGT_NM"/>
+    <Field name="MatchScore" type="INTEGER" column="MATCH_SCORE_NB"/>
+</DataMap>

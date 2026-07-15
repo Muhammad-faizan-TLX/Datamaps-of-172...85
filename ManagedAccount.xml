@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="ManagedAccount" table="MANGD_ACCT" businessKey="AccountIdentifier,SubmissionDate" loadOperation="Append" sourceTable="STG_TRADING_ACCOUNT">
+    <Field name="AccountIdentifier" type="STRING" length="50" column="ACCT_INTRL_ID" DIS="true" requirement="M" sourceColumn="V_ACCOUNT_NUMBER"/>
+    <Field name="InvestmentAdvisorIdentifier" type="STRING" length="50" column="NVSMT_MGR_INTRL_ID" DIS="true" requirement="M" sourceColumn="V_INVESTMENT_ADVISOR_ID"/>
+    <Field name="InvestmentAdvisorName" type="STRING" length="100" column="NVSMT_MGR_NM" DIS="true" requirement="O" sourceColumn="V_INV_ADVISOR_NAME" uppercase="true"/>
+    <Field name="MasterAccountIdentifier" type="STRING" length="50" column="MSTR_ACCT_INTRL_ID" DIS="true" requirement="M" sourceColumn="V_MASTER_ACCOUNT_ID"/>
+    <Field name="MasterAccountName" type="STRING" length="30" column="MSTR_ACCT_NM" DIS="true" requirement="O" sourceColumn="V_MASTER_ACCT_NAME"/>
+    <Field name="EffectiveDate" type="DATE" column="RLSHP_EFCTV_DT" DIS="true" requirement="O" sourceColumn="D_MGMT_EFF_DATE"/>
+    <Field name="RetailReferralIndicator" type="STRING" length="1" column="NVSMT_MGR_RETL_REFRL_FL" DIS="true" requirement="O" domain="Y|N" sourceColumn="F_RETAIL_REFERRAL_FLAG"/>
+    <Field name="ManagedAccountNetWorth-Base" type="REAL" length="20" column="NET_WRTH_AM" DIS="true" requirement="O" sourceColumn="N_MANAGED_ACCT_NET_WORTH_LCY"/>
+    <Field name="SourceSystem" type="STRING" length="3" column="SRC_SYS_CD" DIS="true" requirement="O" sourceColumn="V_DATA_ORIGIN" sourceCodeset="FSDF_SRC_SYS_CD"/>
+    <Field name="ProcessingBatch" type="STRING" column="PRCSNG_BATCH_NM" derivation="PROCESSING_BATCH"/>
+    <Field name="MantasManagedAccountIdentifier" type="INTEGER" column="MANGD_ACCT_SEQ_ID" derivation="SEQUENCE_ID"/>
+    <Field name="SubmissionDate" type="DATE" column="DATA_DUMP_DT" derivation="PROCESSING_DATE"/>
+</DataMap>

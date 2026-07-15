@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="Trade_RefData" table="TRADE" 
+		 businessKey="TradeIdentifier,TradeDate" loadOperation="Update">
+  <Query>
+    <![CDATA[
+SELECT		t.trade_intrl_id as TRADE_INTRL_ID,
+		t.trade_dt as TRADE_DT,
+		tee.FIRM_REF_PR as TRD_EX_FIRM_REF_PR,
+		tee.FIRM_REF_UNIT_QT as TRD_EX_FIRM_REF_UNIT_QT,
+		tee.FIRM_REF_PR_TM as TRD_EX_FIRM_REF_TM,
+		tee.FIRM_REF_PR_TM_OFFST_TX as TRD_EX_FIRM_REF_OFFST_TX,
+		tee.FIRM_REF_PR_UTC_DT as TRD_EX_FIRM_REF_UTC_DT,
+		tee.FIRM_REF_PR_UTC_TM as TRD_EX_FIRM_REF_UTC_TM,
+		tee.MKT_REF_PR as TRD_EX_MKT_REF_PR,
+		tee.MKT_REF_UNIT_QT as TRD_EX_MKT_REF_UNIT_QT,
+		tee.MKT_REF_PR_TM as TRD_EX_MKT_REF_TM,
+		tee.MKT_REF_PR_TM_OFFST_TX as TRD_EX_MKT_REF_OFFST_TX,
+		tee.MKT_REF_PR_UTC_DT as TRD_EX_MKT_REF_UTC_DT,
+		tee.MKT_REF_PR_UTC_TM as TRD_EX_MKT_REF_UTC_TM,
+		tee.MKT_REF_SEQ_ID as TRD_EX_MKT_REF_SEQ_ID, 
+		tee.MKT_REF_TYPE_CD as TRD_EX_MKT_REF_TYPE_CD,
+		tee.MKT_REF_SRC_SYS_CD as TRD_EX_MKT_REF_SRC_SYS_CD
+FROM
+		TRADE_EXECUTION_EVENT tee inner join TRADE t on tee.TRADE_SEQ_ID = t.TRADE_SEQ_ID
+WHERE
+		tee.TRD_EX_EVENT_TYPE_CD = '0'
+	]]>
+  </Query>
+    <Field name="TradeIdentifier" type="STRING" length="50" column="TRADE_INTRL_ID"/>
+	<Field name="TradeDate" type="DATE" column="TRADE_DT"/>
+	<Field name="MarketReferenceUnitQuantity" type="REAL" length="20" column="TRD_EX_MKT_REF_UNIT_QT" /> 
+	<Field name="MarketReferencePrice" type="REAL" length="20" column="TRD_EX_MKT_REF_PR" />   
+    <Field name="MarketReferenceTimeValue" type="STRING" length="9" column="TRD_EX_MKT_REF_TM" />
+    <Field name="MarketReferenceTimeOffset" type="STRING" length="6" column="TRD_EX_MKT_REF_OFFST_TX" />
+    <Field name="MarketReferenceUTCDate" type="DATE" column="TRD_EX_MKT_REF_UTC_DT" />
+    <Field name="MarketReferenceUTCTime" type="STRING" length="9" column="TRD_EX_MKT_REF_UTC_TM" />
+    <Field name="FirmReferencePrice" type="REAL" length="20" column="TRD_EX_FIRM_REF_PR" />
+    <Field name="FirmReferenceUnitQuantity" type="REAL" length="20" column="TRD_EX_FIRM_REF_UNIT_QT" />
+    <Field name="FirmReferenceTimeValue" type="STRING" length="9" column="TRD_EX_FIRM_REF_TM" />
+    <Field name="FirmReferenceTimeOffset" type="STRING" length="6" column="TRD_EX_FIRM_REF_OFFST_TX" />
+    <Field name="FirmReferenceUTCDate" type="DATE" column="TRD_EX_FIRM_REF_UTC_DT" />
+    <Field name="FirmReferenceUTCTime" type="STRING" length="9" column="TRD_EX_FIRM_REF_UTC_TM" />
+	<Field name="MarketReferenceMantasIdentifier" type="INTEGER" length="22" column="TRD_EX_MKT_REF_SEQ_ID" />
+    <Field name="MarketReferenceType" type="STRING" length="1"  column="TRD_EX_MKT_REF_TYPE_CD" />
+    <Field name="MarketReferenceSourceSystem" type="STRING" length="3"  column="TRD_EX_MKT_REF_SRC_SYS_CD" />
+</DataMap>
