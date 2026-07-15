@@ -1,0 +1,75 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="FinancialInstitution" table="INSTN_MASTER" businessKey="FinancialInstitutionIdentifier,FinancialInstitutionIdentifierType" loadOperation="InsertOrUpdate">
+<Query>
+<![CDATA[
+--MAPPING NAME: M_P0422_ReferenceBankMap & M_P0424_REF_TO_IIM_I
+--MODE: INSERT
+--TAGET TABLE: INSTN_MASTER
+WITH M0424BANKREFERENCESTAGE AS (
+  SELECT 'REF' AS INSTN_TYPE_CD,
+         BRS.INSTN_NM AS INSTN_NM,
+         BRS.ADDR_ST_TX AS ADDR_ST_TX,
+         BRS.ADDR_CITY_NM AS ADDR_CITY_NM,
+         BRS.ADDR_STATE_CD AS ADDR_STATE_CD,
+         BRS.ADDR_POSTL_CD AS ADDR_POSTL_CD,
+         BRS.ADDR_CNTRY_CD AS ADDR_CNTRY_CD,
+         TO_CHAR(BRS.EXT_INSTN_ID) AS EXT_INSTN_ID
+    FROM BANK_REFERENCE_STAGE BRS
+   WHERE BRS.HQ_FL = 'Y'),  
+   
+   
+ M0422INSTNDATA AS 
+ (
+  SELECT DISTINCT TO_CHAR(REF_DATA.EXT_INSTN_ID) AS INSTN_ID
+    FROM (SELECT SUBSTR(BRD.BIC_CD, 1, 6) INTN,
+              'BIC' AS CODE,
+              BRD.EXT_INSTN_ID
+            FROM BANK_REFERENCE_STAGE BRD
+           WHERE BRD.BIC_CD IS NOT NULL
+          UNION
+          SELECT SUBSTR(BRD.SWIFT_CD, 1, 6) INTN,
+                 'BIC' AS CODE,
+                 BRD.EXT_INSTN_ID
+            FROM BANK_REFERENCE_STAGE BRD
+           WHERE BRD.SWIFT_CD IS NOT NULL
+          UNION
+          SELECT BRD.ABA_ROUTG_NB INTN, 'FED' AS CODE, BRD.EXT_INSTN_ID
+            FROM BANK_REFERENCE_STAGE BRD
+           WHERE BRD.ABA_ROUTG_NB IS NOT NULL) REF_DATA
+    LEFT OUTER JOIN (SELECT DISTINCT AIIM.INSTN_ID,
+                                     AIIM.INSTN_ID_TYPE_CD,
+                                     AIIM.INSTN_SEQ_ID,
+                                     AIIM.VNDR_REC_ID
+                       FROM ACCT_ID_INSTN_ID_MAP AIIM
+                       WHERE AIIM.INSTN_ID IS NOT NULL) 
+                       MANTAS_DATA ON MANTAS_DATA.INSTN_ID = REF_DATA.INTN
+                                   AND MANTAS_DATA.INSTN_ID_TYPE_CD = REF_DATA.CODE
+                                   AND MANTAS_DATA.INSTN_SEQ_ID IS NULL
+)
+
+SELECT TID.INSTN_ID                     AS INSTN_ID,
+       TBRS.INSTN_TYPE_CD               AS INSTN_ID_TYPE_CD,
+       SUBSTR(TBRS.INSTN_NM,1,105)      AS INSTN_NM,
+       TBRS.ADDR_CNTRY_CD               AS INSTN_CNTRY_CD,
+       SUBSTR(TBRS.ADDR_ST_TX,1,255)    AS ADDR_ST_TX,
+       TBRS.ADDR_CITY_NM                AS ADDR_CITY_NM,
+       TBRS.ADDR_STATE_CD               AS ADDR_STATE_CD,
+       TBRS.ADDR_CNTRY_CD               AS ADDR_CNTRY_CD,
+       TBRS.ADDR_POSTL_CD               AS ADDR_POSTL_CD
+FROM M0424BANKREFERENCESTAGE TBRS
+INNER JOIN M0422INSTNDATA TID ON TID.INSTN_ID = TBRS.EXT_INSTN_ID
+]]>
+</Query>
+    <Field name="FinancialInstitutionIdentifier" type="STRING" column="INSTN_ID"/>
+    <Field name="FinancialInstitutionIdentifierType" type="STRING" column="INSTN_ID_TYPE_CD"/>
+    <Field name="ProcessingBatch" type="STRING" column="PRCSNG_BATCH_NM" derivation="PROCESSING_BATCH"/>
+    <Field name="SubmissionDate" type="DATE" column="DATA_DUMP_DT" derivation="PROCESSING_DATE"/>
+    <Field name="ZipCode" type="STRING" column="ADDR_POSTL_CD"/>
+    <Field name="Country" type="STRING" column="ADDR_CNTRY_CD"/>
+    <Field name="State" type="STRING" column="ADDR_STATE_CD"/>
+    <Field name="City" type="STRING" column="ADDR_CITY_NM"/>
+    <Field name="Address" type="STRING" column="ADDR_ST_TX"/>
+    <Field name="FinancialInstitutionCountry" type="STRING" column="INSTN_CNTRY_CD"/>
+    <Field name="FinancialInstitutionName" type="STRING" column="INSTN_NM"/>
+    <Field name="MantasFinancialInstitutionIdentifier" type="INTEGER" column="INSTN_SEQ_ID" derivation="SEQUENCE_ID"/>
+</DataMap>

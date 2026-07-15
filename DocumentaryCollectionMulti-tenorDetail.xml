@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="DocumentaryCollectionMulti-tenorDetail" table="DOCMNTRY_COLL_MULTITNR_DTL" businessKey="CollectionMulti-tenorIdentifier,CollectionReferenceIdentifier" loadOperation="Append">
+    <Field name="CollectionMulti-tenorIdentifier" type="STRING" length="16" column="DOC_COLL_MULTITNR_INTRL_ID" DIS="true" requirement="M" uppercase="true"/>
+    <Field name="CollectionReferenceIdentifier" type="STRING" length="16" column="DOC_COLL_CNTRCT_INTRL_ID" DIS="true" requirement="M" uppercase="true"/>
+    <Field name="BaseDate" type="DATE" column="BASE_DT" DIS="true" requirement="O"/>
+    <Field name="TenorDays" type="INTEGER" length="4" column="TNR_DAYS" DIS="true" requirement="O"/>
+    <Field name="MaturityDate" type="DATE" column="MATURITY_DT" DIS="true" requirement="M"/>
+    <Field name="SplitAmount" type="REAL" length="20" column="SPLIT_AMT" DIS="true" requirement="M"/>
+    <Field name="DiscountAmount" type="REAL" length="20" column="DISC_AMT" DIS="true" requirement="O"/>
+    <Field name="RebateAmount" type="REAL" length="20" column="REBATE_AMT" DIS="true" requirement="O"/>
+    <Field name="SourceSystem" type="STRING" length="3" column="SRC_SYS_CD" DIS="true" requirement="O"/>
+    <Field name="SplitAmount-Activity" type="REAL" length="20" column="SPLIT_ACTVY_AMT" DIS="true" requirement="O"/>
+    <Field name="DiscountAmount-Activity" type="REAL" length="20" column="DISC_ACTVY_AMT" DIS="true" requirement="O"/>
+    <Field name="RebateAmount-Activity" type="REAL" length="20" column="REBATE_ACTVY_AMT" DIS="true" requirement="O"/>
+    <Field name="OracleCollectionMulti-tenorDetailIdentifier" type="INTEGER" column="DOC_COLL_MULTITNR_DTL_SEQ_ID" derivation="SEQUENCE_ID"/>
+    <Field name="ProcessingBatch" type="STRING" column="PRCSNG_BATCH_NM" derivation="PROCESSING_BATCH"/>
+    <Field name="SubmissionDate" type="DATE" column="DATA_DUMP_DT" derivation="PROCESSING_DATE"/>
+</DataMap>

@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="DerivedAddress" table="DERIVED_ADDRESS" businessKey="MantasDerivedAddressIdentifier" loadOperation="Append">
+
+    <Query>
+      <![CDATA[
+	/*
+	Mapping Name: m_p0416_WL_to_DA_country_I
+	Source(s): Watch_List
+	Target: Derived_Address
+	Mode:Insert
+	Load Operation Type:Append
+	Description: Insert new countries from WL in the derived addresses table.
+	*/
+	SELECT  WL.LIST_NTITY_1_TX ADDR_CNTRY_CD,
+	                  KPBC.DATA_DUMP_DT LAST_ACTVY_DT,
+	                  @DefaultJurisdiction AS JRSDCN_CD,
+	                  KC.BUS_DMN_ST BUS_DMN_LIST_TX,
+	                  'N' AS MANTAS_FOCUS_FL
+		FROM WATCH_LIST WL
+		INNER JOIN KDD_PRCSNG_BATCH_CONTROL KPBC ON
+	   	WL.PRCSNG_BATCH_NM = KPBC.PRCSNG_BATCH_NM
+		LEFT OUTER JOIN KDD_CENTRICITY KC ON
+	    	KC.CNTRY_ID = 113000012
+		WHERE WL.DATA_DUMP_DT =KPBC.DATA_DUMP_DT
+		AND WL.LIST_NTITY_TYPE_CD = 'CNT'
+		AND WL.LIST_NTITY_1_TX IS NOT NULL
+		AND 
+		NOT EXISTS
+			(SELECT 1
+			FROM DERIVED_ADDRESS DA
+			WHERE
+	   		WL.LIST_NTITY_1_TX = DA.ADDR_CNTRY_CD
+	   		AND '~' = NVL(DA.ADDR_STRT_LINE1_TX, '~')
+	   		AND '~' = NVL(DA.ADDR_STRT_LINE2_TX, '~')
+	   		AND '~' = NVL(DA.ADDR_STATE_CD, '~')
+	   		AND '~' = NVL(DA.ADDR_CITY_NM, '~'))
+	]]>
+    </Query>
+    <Field name="SubmissionDate" type="DATE" column="DATA_DUMP_DT" derivation="PROCESSING_DATE"/>
+    <Field name="ProcessingBatch" type="STRING" column="PRCSNG_BATCH_NM" derivation="PROCESSING_BATCH"/>
+    <Field name="MantasDerivedAddressIdentifier" type="INTEGER" column="DERVD_ADDR_SEQ_ID" derivation="SEQUENCE_ID"/>
+    <Field name="Country" type="STRING" column="ADDR_CNTRY_CD"/>
+    <Field name="LastUpdateDate" type="DATE" column="LAST_ACTVY_DT"/>
+    <Field name="Jurisdiction" type="STRING" column="JRSDCN_CD"/>
+    <Field name="BusinessDomains" type="STRING" column="BUS_DMN_LIST_TX"/>
+    <Field name="MantasFocusFlag" type="STRING" column="MANTAS_FOCUS_FL"/>
+    <Field name="EffectiveRisk" type="INTEGER" column="DERVD_ADDR_EFCTV_RISK_NB" default="0" derivation="CONSTANT"/>
+</DataMap>

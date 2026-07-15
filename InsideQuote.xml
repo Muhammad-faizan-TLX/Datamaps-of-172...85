@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="InsideQuote" table="BBO_STAGE" businessKey="MantasInsideQuoteIdentifier" loadOperation="Stage" sourceTable="STG_INSIDE_QUOTE" sequenceName="SQ_BBO" counterName="BBO">
+  <Field name="MarketTime" type="TIME" column="BBO_TS" DIS="true" requirement="M" sourceColumn="D_MARKET_TIME"/>
+  <Field name="SecurityShortName" type="STRING" length="50" column="SCRTY_SHRT_NM" DIS="true" requirement="M" sourceColumn="V_INSTRUMENT_CODE"/>
+  <Field name="InsideBidPriceIssuing" type="REAL" length="20" column="INSD_BID_PR" DIS="true" requirement="M" threshold="GREATER_THAN_OR_EQUAL_ZERO" sourceColumn="N_ISSUING_CCY_INSIDE_BID_PRICE"/>
+  <Field name="InsideAskPriceIssuing" type="REAL" length="20" column="INSD_ASK_PR" DIS="true" requirement="M" threshold="GREATER_THAN_OR_EQUAL_ZERO" sourceColumn="N_ISSUING_CCY_INSIDE_ASK_PRICE"/>
+  <Field name="InsideBidSize" type="REAL" length="20" column="INSD_BID_SIZE_QT" DIS="true" requirement="M" threshold="GREATER_THAN_OR_EQUAL_ZERO" sourceColumn="N_INSIDE_BID_SIZE"/>
+  <Field name="InsideAskSize" type="REAL" length="20" column="INSD_ASK_SIZE_QT" DIS="true" requirement="M" threshold="GREATER_THAN_OR_EQUAL_ZERO" sourceColumn="N_INSIDE_ASK_SIZE"/>
+  <Field name="InsideQuoteMessageFeedSequenceNumber" type="STRING" length="20" column="BBO_FEED_MSG_ID" DIS="true" requirement="O"/>
+  <Field name="MarketCondition" type="STRING" length="20" column="BBO_FEED_MSG1_CD" DIS="true" requirement="M" domain="OPN|AVL|HLT|CLS|UNK" sourceColumn="V_MKT_CONDITION"/>
+  <Field name="FeedStatus" type="STRING" length="20" column="BBO_FEED_MSG2_CD" DIS="true" requirement="M" domain="UP|STL|DWN" sourceColumn="V_FEED_STATUS"/>
+  <Field name="TradingStatus" type="STRING" length="20" column="BBO_FEED_MSG3_CD" DIS="true" requirement="M" domain="NRM|IAU|OAU|CAU|OSB|OSA|NSA|LCR|OIM|OIB|OIS|HLT|UNK" sourceColumn="V_TRADING_STATUS"/>
+  <Field name="Custom1Real" type="REAL" length="20" column="CSTM_1_RL" DIS="true" requirement="O"/>
+  <Field name="Custom2Real" type="REAL" length="20" column="CSTM_2_RL" DIS="true" requirement="O"/>
+  <Field name="Custom1Text" type="STRING" length="255" column="CSTM_1_TX" DIS="true" requirement="O"/>
+  <Field name="Custom2Text" type="STRING" length="255" column="CSTM_2_TX" DIS="true" requirement="O"/>
+  <Field name="BidYieldPercentage" type="REAL" length="8" column="INSD_BID_YIELD_PT" DIS="true" requirement="O"/>
+  <Field name="AskYieldPercentage" type="REAL" length="8" column="INSD_ASK_YIELD_PT" DIS="true" requirement="O"/>
+  <Field name="SourceSystem" type="STRING" length="3" column="SRC_SYS_CD" DIS="true" requirement="O" sourceColumn="V_DATA_ORIGIN" sourceCodeset="FSDF_SRC_SYS_CD"/>
+  <Field name="MantasInsideQuoteIdentifier" type="INTEGER" column="BBO_SEQ_ID" derivation="SEQUENCE_ID"/>
+</DataMap>

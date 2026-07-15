@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="EmployeeAddress" table="EMP_ADDR" businessKey="EmployeeIdentifier,AddressRecordNumber" loadOperation="Overwrite" sourceTable="STG_EMPLOYEE_ADDRESS" entityKey="EmployeeIdentifier">
+    <Field name="EmployeeIdentifier" type="STRING" length="50" column="EMP_INTRL_ID" DIS="true" requirement="M" sourceColumn="V_EMPLOYEE_ID"/>
+    <Field name="AddressRecordNumber" type="INTEGER" length="3" column="ADDR_SEQ_NB" DIS="true" requirement="M" sourceColumn="N_SEQUENCE_NUM"/>
+    <Field name="AddressPurpose" type="STRING" length="1" column="ADDR_USAGE_CD" DIS="true" requirement="O" domain="M|B|L|A|O|P|D|H|X|V" sourceColumn="V_ADDRESS_PURPOSE_TYPE_IND"/>
+    <Field name="StreetLine1" type="STRING" length="60" column="ADDR_STRT_LINE1_TX" DIS="true" requirement="M" sourceColumn="V_ADDRESS_LINE1" uppercase="true"/>
+    <Field name="StreetLine2" type="STRING" length="60" column="ADDR_STRT_LINE2_TX" DIS="true" requirement="O" sourceColumn="V_ADDRESS_LINE2" uppercase="true"/>
+    <Field name="StreetLine3" type="STRING" length="60" column="ADDR_STRT_LINE3_TX" DIS="true" requirement="O" sourceColumn="V_ADDRESS_LINE3" uppercase="true"/>
+    <Field name="StreetLine4" type="STRING" length="60" column="ADDR_STRT_LINE4_TX" DIS="true" requirement="O" sourceColumn="V_ADDRESS_LINE4" uppercase="true"/>
+    <Field name="StreetLine5" type="STRING" length="60" column="ADDR_STRT_LINE5_TX" DIS="true" requirement="O" sourceColumn="V_ADDRESS_LINE5" uppercase="true"/>
+    <Field name="StreetLine6" type="STRING" length="60" column="ADDR_STRT_LINE6_TX" DIS="true" requirement="O" sourceColumn="V_ADDRESS_LINE6" uppercase="true"/>
+    <Field name="City" type="STRING" length="50" column="ADDR_CITY_NM" DIS="true" requirement="O" sourceColumn="V_CITY" uppercase="true"/>
+    <Field name="State" type="STRING" length="20" column="ADDR_STATE_CD" DIS="true" requirement="O" sourceColumn="V_STATE" uppercase="true"/>
+    <Field name="PostalCode" type="STRING" length="20" column="ADDR_POSTL_CD" DIS="true" requirement="O" sourceColumn="V_POSTAL_CODE"/>
+    <Field name="Country" type="STRING" length="3" column="ADDR_CNTRY_CD" DIS="true" requirement="M" sourceColumn="V_COUNTRY_CODE"/>
+    <Field name="Region" type="STRING" length="35" column="ADDR_RGN_NM" DIS="true" requirement="O" sourceColumn="V_REGION_CODE"/>
+    <Field name="SourceSystem" type="STRING" length="3" column="SRC_SYS_CD" DIS="true" requirement="O" sourceColumn="V_DATA_ORIGIN" sourceCodeset="FSDF_SRC_SYS_CD"/>
+    <Field name="ProcessingBatch" type="STRING" column="PRCSNG_BATCH_NM" derivation="PROCESSING_BATCH"/>
+    <Field name="MantasEmployeeAddressIdentifier" type="INTEGER" column="EMP_ADDR_SEQ_ID" derivation="SEQUENCE_ID"/>
+    <Field name="SubmissionDate" type="DATE" column="DATA_DUMP_DT" derivation="PROCESSING_DATE"/>
+</DataMap>

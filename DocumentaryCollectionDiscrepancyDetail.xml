@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="DocumentaryCollectionDiscrepancyDetail" table="DOCMNTRY_COLL_DISCRP_DTL" businessKey="CollectionReferenceIdentifier,CollectionEventNumber,DiscrepancyCode" loadOperation="InsertOrUpdate">
+    <Field name="CollectionReferenceIdentifier" type="STRING" length="16" column="DOC_COLL_CNTRCT_INTRL_ID" DIS="true" requirement="M" uppercase="true"/>
+    <Field name="CollectionEventNumber" type="INTEGER" length="10" column="COLL_EVENT_NB" DIS="true" requirement="M"/>
+    <Field name="DiscrepancyCode" type="STRING" length="10" column="DISCRP_CD" DIS="true" requirement="M"/>
+    <Field name="DocumentStatus" type="STRING" length="2" column="DOC_STATUS_CD" DIS="true" requirement="M" domain="H|R"/>
+    <Field name="ResolvedDate" type="DATE" column="RESOLVED_DT" DIS="true" requirement="O"/>
+    <Field name="SourceSystem" type="STRING" length="3" column="SRC_SYS_CD" DIS="true" requirement="O"/>
+    <Field name="ProcessingBatch" type="STRING" column="PRCSNG_BATCH_NM" derivation="PROCESSING_BATCH"/>
+    <Field name="SubmissionDate" type="DATE" column="DATA_DUMP_DT" derivation="PROCESSING_DATE"/>
+    <Field name="OracleCollectionDiscrepancyIdentifier" type="INTEGER" column="DOC_COLL_DISCRP_DTL_SEQ_ID" derivation="SEQUENCE_ID"/>
+</DataMap>

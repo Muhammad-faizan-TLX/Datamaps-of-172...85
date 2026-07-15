@@ -1,0 +1,541 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="HouseholdBalance" table="HH_BAL_POSN_SMRY" businessKey="HouseholdIdentifier,SubmissionDate" loadOperation="Stage">
+    <Query>
+      <![CDATA[
+      /*
+      Mapping Name: m_p1702_ABPS_to_HHBPS & m_p1709_AP_toHHBPS_U
+      Source(s): ACCT_POSN,SCRTY,KDD_PRCSNG_BATCH
+      Java version : HouseholdBalance.java
+      Load Operation Type: Stage
+      Description:  This mapping aggregates daily block-allocation trades in managed accounts. It does not include day trade activity.
+                  
+      */  
+      
+      
+      
+      WITH ACCT_CHK AS
+      (SELECT  DISTINCT 
+               hh_acct_grp_id  
+      FROM ACCT   WHERE hh_acct_grp_id IS NOT NULL ),
+      
+      ABPS_SQ AS (
+      SELECT 
+             ABPS.DATA_DUMP_DT AS DATA_DUMP_DT,
+             ACCT.HH_ACCT_GRP_ID AS HH_ACCT_GRP_ID, 
+             SUM(ABPS.NET_WRTH_AM) AS NET_WRTH_AM , 
+			 MAX(ABPS.FUNC_CRNCY_CD) AS FUNC_CRNCY_CD ,
+			       SUM(ABPS.NET_WRTH_FUNC_AM) AS NET_WRTH_FUNC_AM ,
+			       --MAX(ABPS.RPTNG_CRNCY_CD) AS RPTNG_CRNCY_CD,
+             SUM(ABPS.AVAIL_PAY_AM) AS  AVAIL_PAY_AM,
+             SUM(ABPS.EQTY_MKTVAL_LNG_AM) AS EQTY_MKTVAL_LNG_AM, 
+             SUM(ABPS.EQTY_MKTVAL_SHRT_AM) AS EQTY_MKTVAL_SHRT_AM, 
+             SUM(ABPS.LOW_PRICD_SCRTY_AM) AS LOW_PRICD_SCRTY_AM, 
+             SUM(ABPS.OPTN_MKTVAL_LNG_AM) AS OPTN_MKTVAL_LNG_AM,
+             SUM(ABPS.OPTN_MKTVAL_SHRT_AM)  AS OPTN_MKTVAL_SHRT_AM,
+             SUM(ABPS.OPTN_MRGN_RQMT_AM) AS OPTN_MRGN_RQMT_AM, 
+             SUM(ABPS.NKD_CALL_ASGMT_RISK_AM) AS NKD_CALL_ASGMT_RISK_AM , 
+             SUM(ABPS.NKD_PUT_ASGMT_RISK_AM)  AS  NKD_PUT_ASGMT_RISK_AM, 
+             SUM(ABPS.NKD_PUT_ASGMT_VAL_AM) AS NKD_PUT_ASGMT_VAL_AM,
+             SUM(ABPS.TOT_OPTN_ASGMT_RISK_AM) AS TOT_OPTN_ASGMT_RISK_AM, 
+             SUM(ABPS.LNG_OPTN_2MO_EXPRN_CT) AS LNG_OPTN_2MO_EXPRN_CT, 
+             SUM(ABPS.LNG_OPTN_6MO_EXPRN_CT) AS LNG_OPTN_6MO_EXPRN_CT ,
+             SUM(ABPS.LNG_OPTN_3MO_6MO_EXPRN_CT) AS LNG_OPTN_3MO_6MO_EXPRN_CT, 
+             SUM(ABPS.NKD_OPTN_2MO_EXPRN_CT) AS NKD_OPTN_2MO_EXPRN_CT , 
+             SUM(ABPS.NKD_OPTN_6MO_EXPRN_CT) AS NKD_OPTN_6MO_EXPRN_CT ,
+             SUM(ABPS.NKD_OPTN_3MO_6MO_EXPRN_CT) AS NKD_OPTN_3MO_6MO_EXPRN_CT, 
+             SUM(ABPS.MRGN_BAL_AM) AS MRGN_BAL_AM, 
+             SUM(ABPS.CASH_BAL_AM) AS  CASH_BAL_AM, 
+             SUM(ABPS.LNG_MRGN_MKTVAL_AM) AS LNG_MRGN_MKTVAL_AM, 
+             SUM(ABPS.SHRT_MRGN_MKTVAL_AM) AS SHRT_MRGN_MKTVAL_AM, 
+             SUM(ABPS.TOT_CASH_SCRTY_VAL_AM) AS TOT_CASH_SCRTY_VAL_AM,
+             SUM(ABPS.MNY_MKT_FUND_BAL_AM) AS MNY_MKT_FUND_BAL_AM , 
+             SUM(ABPS.MRGN_EQTY_AM) AS MRGN_EQTY_AM,
+             SUM(ABPS.CLTRL_VAL_AM) AS CLTRL_VAL_AM,
+             SUM(ABPS.CLTRL_RQMT_AM) AS  CLTRL_RQMT_AM,
+             SUM(ABPS.ADJ_MRGN_DBT_AM) AS  ADJ_MRGN_DBT_AM,
+             SUM(ABPS.ACCT_GROSS_ASSETS_BASE_AM) AS ACCT_GROSS_ASSETS_BASE_AM,
+             ABPS.PRCSNG_BATCH_NM AS PRCSNG_BATCH_NM 
+      FROM
+             ACCT_BAL_POSN_SMRY ABPS,
+             KDD_PRCSNG_BATCH_CONTROL KPBC,
+             ACCT_CHK,
+             ACCT
+      WHERE
+      
+             KPBC.EOD_PRCSNG_BATCH_FL = 'Y'    
+             AND
+             ACCT_CHK.HH_ACCT_GRP_ID = ACCT.HH_ACCT_GRP_ID
+             AND ACCT.ACCT_INTRL_ID = ABPS.ACCT_INTRL_ID
+      GROUP BY
+             ACCT.HH_ACCT_GRP_ID,
+             ABPS.DATA_DUMP_DT,
+             ABPS.PRCSNG_BATCH_NM
+      ),
+        
+        
+             
+      
+      /*Expression used to calculate the household's margin equity percentage. */
+             
+      MAIN_ACCTBAL AS 
+      (
+      SELECT 
+             DATA_DUMP_DT,
+             HH_ACCT_GRP_ID, 
+             NET_WRTH_AM , 
+			 FUNC_CRNCY_CD,
+			 NET_WRTH_FUNC_AM , 
+			 --RPTNG_CRNCY_CD,
+             AVAIL_PAY_AM,
+             EQTY_MKTVAL_LNG_AM, 
+             EQTY_MKTVAL_SHRT_AM, 
+             LOW_PRICD_SCRTY_AM, 
+             OPTN_MKTVAL_LNG_AM,
+             OPTN_MKTVAL_SHRT_AM,
+             OPTN_MRGN_RQMT_AM, 
+             NKD_CALL_ASGMT_RISK_AM , 
+             NKD_PUT_ASGMT_RISK_AM, 
+             NKD_PUT_ASGMT_VAL_AM,
+             TOT_OPTN_ASGMT_RISK_AM, 
+             LNG_OPTN_2MO_EXPRN_CT, 
+             LNG_OPTN_6MO_EXPRN_CT ,
+             LNG_OPTN_3MO_6MO_EXPRN_CT, 
+             NKD_OPTN_2MO_EXPRN_CT , 
+             NKD_OPTN_6MO_EXPRN_CT ,
+             NKD_OPTN_3MO_6MO_EXPRN_CT, 
+             MRGN_BAL_AM, 
+             CASH_BAL_AM, 
+             LNG_MRGN_MKTVAL_AM, 
+             SHRT_MRGN_MKTVAL_AM, 
+             TOT_CASH_SCRTY_VAL_AM,
+             MNY_MKT_FUND_BAL_AM , 
+             MRGN_EQTY_AM,
+             CLTRL_RQMT_AM,
+             ADJ_MRGN_DBT_AM,
+             ACCT_GROSS_ASSETS_BASE_AM AS GROSS_ASSETS_AM,
+             PRCSNG_BATCH_NM ,
+             CLTRL_VAL_AM,
+             ((CASE WHEN 
+                        (COALESCE(MRGN_BAL_AM,0) = 0 AND COALESCE(MRGN_EQTY_AM,0) = 0 AND  COALESCE(LNG_MRGN_MKTVAL_AM,0) = 0 AND COALESCE(SHRT_MRGN_MKTVAL_AM,0) = 0) 
+                   THEN
+                         100
+                    ELSE
+                           (CASE WHEN (MRGN_EQTY_AM - OPTN_MRGN_RQMT_AM < 0) 
+                                 THEN
+                                     0
+                                 ELSE
+                                     (CASE WHEN (LNG_MRGN_MKTVAL_AM + COALESCE(ABS(SHRT_MRGN_MKTVAL_AM),0) = 0)
+                                            THEN
+                                                100
+                                            ELSE
+                                 
+                                                TO_NUMBER(100 * (MRGN_EQTY_AM - OPTN_MRGN_RQMT_AM)/ (LNG_MRGN_MKTVAL_AM + ABS(SHRT_MRGN_MKTVAL_AM)) )
+                                         END)
+                           END)
+                    END)) AS V_MRGN_EQTY_PT
+                    
+      FROM
+                    
+             ABPS_SQ
+             
+      ),
+      
+      MAIN_QURY AS (
+      SELECT
+            AP.DATA_DUMP_DT,
+            AP.SCRTY_INTRL_ID,
+            AP.ACCTG_RULE_CD,
+            SUM(AP.UNIT_QT) AS UNIT_QT,
+            SUM(AP.MKTVAL_AM) AS MKTVAL_AM,
+            AP.PRDCT_CTGRY_CD,
+            AP.HH_ACCT_GRP_ID,
+            AP.PRCSNG_BATCH_NM,
+            SCRTY.SCRTY_SIC_CD
+      FROM
+            ACCT_POSN AP,
+            SCRTY SCRTY,
+            KDD_PRCSNG_BATCH_CONTROL KPBC
+      WHERE
+            SCRTY.SCRTY_INTRL_ID = AP.SCRTY_INTRL_ID
+            AND AP.DATA_DUMP_DT = KPBC.DATA_DUMP_DT
+            AND KPBC.EOD_PRCSNG_BATCH_FL = 'Y'
+            AND AP.PRDCT_CTGRY_CD IN ('EQT', 'ETC')
+           /* and AP.HH_ACCT_GRP_ID in ('HHACLOWPREQTSTCHH-0011','HHACLOWPREQTSTCHH-0021')*/
+          --$$HHGroupIDRange
+      GROUP BY
+            AP.DATA_DUMP_DT,
+            AP.SCRTY_INTRL_ID,
+            AP.ACCTG_RULE_CD,
+            AP.PRDCT_CTGRY_CD,
+            AP.PRCSNG_BATCH_NM,
+            AP.HH_ACCT_GRP_ID,
+            SCRTY.SCRTY_SIC_CD
+      ORDER BY
+            AP.DATA_DUMP_DT,
+            AP.HH_ACCT_GRP_ID,
+            AP.SCRTY_INTRL_ID,
+            SCRTY.SCRTY_SIC_CD
+      )	
+      , FLTRQ1 AS(
+      SELECT	
+            MAIN_QURY.DATA_DUMP_DT as DATA_DUMP_DT,
+            MAIN_QURY.HH_ACCT_GRP_ID AS HH_ACCT_GRP_ID,
+            MAIN_QURY.SCRTY_INTRL_ID AS SCRTY_INTRL_ID,
+            sum(MAIN_QURY.MKTVAL_AM) AS o_MKTVAL_AM,
+            sum(MAIN_QURY.UNIT_QT) AS o_UNIT_QT,
+            MAIN_QURY.PRCSNG_BATCH_NM AS PRCSNG_BATCH_NM,
+            MAIN_QURY.PRDCT_CTGRY_CD AS PRDCT_CTGRY_CD
+      FROM  MAIN_QURY MAIN_QURY
+      -- index-equities (PRDCT_CTGRY_CD = 'ETC')
+      WHERE MAIN_QURY.PRDCT_CTGRY_CD = 'EQT'
+      GROUP BY 
+            MAIN_QURY.DATA_DUMP_DT,
+            MAIN_QURY.HH_ACCT_GRP_ID,
+            MAIN_QURY.SCRTY_INTRL_ID,
+            MAIN_QURY.PRCSNG_BATCH_NM,
+            MAIN_QURY.PRDCT_CTGRY_CD
+      -- Eliminate zero and negative market value positions as well as
+      HAVING  SUM(MAIN_QURY.MKTVAL_AM)>0 
+      )
+      , RNK_HIGH_CNCTR_LN_SCRTY AS (
+      SELECT
+             T.DATA_DUMP_DT,
+             T.HH_ACCT_GRP_ID,
+             T.SCRTY_INTRL_ID,
+             T.O_MKTVAL_AM,
+             T.O_UNIT_QT,
+             T.PRDCT_CTGRY_CD,
+             T.PRCSNG_BATCH_NM
+      FROM      
+      (SELECT FLTRQ1.DATA_DUMP_DT,
+             FLTRQ1.HH_ACCT_GRP_ID,
+             FLTRQ1.SCRTY_INTRL_ID,
+             FLTRQ1.O_MKTVAL_AM,
+             FLTRQ1.O_UNIT_QT,
+             FLTRQ1.PRDCT_CTGRY_CD,
+             FLTRQ1.PRCSNG_BATCH_NM
+      ,ROW_NUMBER() OVER (PARTITION BY FLTRQ1.DATA_DUMP_DT,FLTRQ1.HH_ACCT_GRP_ID ORDER BY FLTRQ1.O_MKTVAL_AM DESC,FLTRQ1.O_UNIT_QT DESC ) RNK
+      FROM FLTRQ1 FLTRQ1)T
+      WHERE T.RNK = 1
+      )
+      ,LKP_HH_BAL_POSN_SMRY AS(
+      SELECT  COALESCE(HBPS.TOT_CASH_SCRTY_VAL_AM,0) TOT_CASH_SCRTY_VAL_AM,
+              RHCLS.DATA_DUMP_DT,
+              RHCLS.HH_ACCT_GRP_ID 
+      FROM    RNK_HIGH_CNCTR_LN_SCRTY RHCLS 
+      LEFT JOIN MAIN_ACCTBAL HBPS
+      ON  HBPS.HH_ACCT_GRP_ID=RHCLS.HH_ACCT_GRP_ID
+          AND HBPS.DATA_DUMP_DT= RHCLS.DATA_DUMP_DT
+      )
+      --Calculates the High Concentration Security Equity Percentage.  If the Equity Market Value Long amout is zero or null, then set the Equity Percentage to null. 
+      --Because the percentage should be a whole number, the percentage is multiplied by 100.
+      ,FINAL1 AS(
+      SELECT 
+            RHCS.HH_ACCT_GRP_ID AS HH_ACCT_GRP_ID,
+            RHCS.DATA_DUMP_DT AS DATA_DUMP_DT,
+            RHCS.SCRTY_INTRL_ID AS HI_CNC_SCRTY_INTRL_ID,
+            RHCS.O_MKTVAL_AM AS HI_CNC_SCRTY_VAL_AM,
+            RHCS.O_UNIT_QT AS HI_CNC_SCRTY_UNIT_QT,
+            LHBPS.TOT_CASH_SCRTY_VAL_AM AS TOT_CASH_SCRTY_VAL_AM,
+            CASE WHEN (LHBPS.TOT_CASH_SCRTY_VAL_AM = 0) THEN NULL
+                 ELSE (
+                      CASE WHEN ((RHCS.O_MKTVAL_AM / LHBPS.TOT_CASH_SCRTY_VAL_AM) *100 >100) OR (LHBPS.TOT_CASH_SCRTY_VAL_AM < 0) THEN 100
+                           ELSE ROUND((RHCS.O_MKTVAL_AM / LHBPS.TOT_CASH_SCRTY_VAL_AM)*100) END 
+                      )     
+            END  AS HI_CNC_SCRTY_EQTY_PT,
+            PRCSNG_BATCH_NM AS PRCSNG_BATCH_NM
+      FROM  LKP_HH_BAL_POSN_SMRY LHBPS, RNK_HIGH_CNCTR_LN_SCRTY RHCS
+      WHERE LHBPS.HH_ACCT_GRP_ID=RHCS.HH_ACCT_GRP_ID
+        AND LHBPS.DATA_DUMP_DT= RHCS.DATA_DUMP_DT
+      )
+      
+      , FLTRQ2 AS( --Removes negative long positions from the data stream.
+      SELECT 
+            MAIN_QURY.DATA_DUMP_DT AS DATA_DUMP_DT,
+            MAIN_QURY.HH_ACCT_GRP_ID AS HH_ACCT_GRP_ID,
+            MAIN_QURY.SCRTY_INTRL_ID AS SCRTY_INTRL_ID,
+            SUM(MAIN_QURY.MKTVAL_AM) AS O_MKTVAL_AM,
+            SUM(MAIN_QURY.UNIT_QT) AS O_UNIT_QT,
+            MAIN_QURY.PRDCT_CTGRY_CD AS PRDCT_CTGRY_CD,
+            MAIN_QURY.PRCSNG_BATCH_NM AS PRCSNG_BATCH_NM
+      FROM  MAIN_QURY MAIN_QURY
+      WHERE (MAIN_QURY.ACCTG_RULE_CD = 'S' OR MAIN_QURY.MKTVAL_AM > 0)
+      AND PRDCT_CTGRY_CD = 'EQT'
+      HAVING SUM(MAIN_QURY.MKTVAL_AM) < 0 
+      GROUP BY  MAIN_QURY.DATA_DUMP_DT,MAIN_QURY.HH_ACCT_GRP_ID,MAIN_QURY.SCRTY_INTRL_ID,MAIN_QURY.PRDCT_CTGRY_CD,MAIN_QURY.PRCSNG_BATCH_NM
+      )
+      ,  FINAL2 AS (
+      SELECT
+             T.DATA_DUMP_DT,
+             T.HH_ACCT_GRP_ID,
+             T.SCRTY_INTRL_ID HI_CNC_SHRT_SCRTY_INTRL_ID,
+             T.O_MKTVAL_AM HI_CNC_SHRT_SCRTY_VAL_AM ,
+             T.O_UNIT_QT HI_CNC_SHRT_SCRTY_UNIT_QT,
+             T.PRDCT_CTGRY_CD,
+             T.PRCSNG_BATCH_NM
+      FROM      
+      (SELECT FLTRQ2.DATA_DUMP_DT,
+             FLTRQ2.HH_ACCT_GRP_ID,
+             FLTRQ2.SCRTY_INTRL_ID,
+             FLTRQ2.O_MKTVAL_AM,
+             FLTRQ2.O_UNIT_QT,
+             FLTRQ2.PRDCT_CTGRY_CD,
+             FLTRQ2.PRCSNG_BATCH_NM
+      ,ROW_NUMBER() OVER (PARTITION BY FLTRQ2.DATA_DUMP_DT,FLTRQ2.HH_ACCT_GRP_ID ORDER BY FLTRQ2.O_MKTVAL_AM ) RNK
+      FROM FLTRQ2 FLTRQ2)T
+      WHERE T.RNK=1
+      )
+      , FINAL3 AS( --Removes negative long positions from the data stream.
+      SELECT 
+            MAIN_QURY.DATA_DUMP_DT AS DATA_DUMP_DT,
+            MAIN_QURY.HH_ACCT_GRP_ID AS HH_ACCT_GRP_ID,
+            SUM(CASE WHEN MAIN_QURY.MKTVAL_AM < 0 THEN MAIN_QURY.MKTVAL_AM ELSE NULL END) AS EQTY_MKTVAL_SHRT_NOBOX_AM
+            
+      FROM  MAIN_QURY MAIN_QURY
+      WHERE MAIN_QURY.ACCTG_RULE_CD = 'S' OR MAIN_QURY.MKTVAL_AM > 0
+      GROUP BY  MAIN_QURY.DATA_DUMP_DT,MAIN_QURY.HH_ACCT_GRP_ID
+      )
+      
+      , FLTRQ3 AS( --Filters equity positions in securities without a SIC co
+      SELECT
+            MAIN_QURY.DATA_DUMP_DT AS DATA_DUMP_DT,
+            MAIN_QURY.HH_ACCT_GRP_ID AS HH_ACCT_INTRL_ID,
+            MAIN_QURY.MKTVAL_AM AS MKTVAL_AM,
+            MAIN_QURY.SCRTY_INTRL_ID AS SCRTY_INTRL_ID,
+            MAIN_QURY.PRDCT_CTGRY_CD AS PRDCT_CTGRY_CD,
+            MAIN_QURY.SCRTY_SIC_CD AS SCRTY_SIC_CD
+      FROM  MAIN_QURY MAIN_QURY
+      WHERE MAIN_QURY.SCRTY_SIC_CD IS NOT NULL
+      ) 
+      , FLTRQ3_1 AS( -- Filters short positions and index positions.
+      SELECT 
+            FLTRQ3.DATA_DUMP_DT AS DATA_DUMP_DT,
+            FLTRQ3.HH_ACCT_INTRL_ID AS HH_ACCT_INTRL_ID,
+            FLTRQ3.SCRTY_SIC_CD AS SCRTY_SIC_CD,
+            SUM(FLTRQ3.MKTVAL_AM) AS O_MKTVAL_AM,
+            MAX(FLTRQ3.PRDCT_CTGRY_CD) AS PRDCT_CTGRY_CD
+      FROM  FLTRQ3 FLTRQ3
+      WHERE PRDCT_CTGRY_CD != 'ETC' AND  SCRTY_SIC_CD IS NOT NULL
+      GROUP BY FLTRQ3.DATA_DUMP_DT,FLTRQ3.HH_ACCT_INTRL_ID,FLTRQ3.SCRTY_SIC_CD
+      --Filters short positions and index positions.
+      HAVING SUM(FLTRQ3.MKTVAL_AM)>0 
+      )
+      ,  FINAL4 AS ( --Returns the largest aggregated security sector for each household based on the SIC code.
+      SELECT 
+            RHCLS3.DATA_DUMP_DT AS DATA_DUMP_DT,
+            RHCLS3.HH_ACCT_GRP_ID AS HH_ACCT_GRP_ID,
+            RHCLS3.SCRTY_SIC_CD AS HI_CNC_SCTR_NM,
+            RHCLS3.O_MKTVAL_AM AS HI_CNC_SCTR_VAL_AM
+      FROM
+      (SELECT  
+            FLTRQ3_1.DATA_DUMP_DT AS DATA_DUMP_DT,
+            FLTRQ3_1.HH_ACCT_INTRL_ID AS HH_ACCT_GRP_ID,
+            FLTRQ3_1.SCRTY_SIC_CD AS SCRTY_SIC_CD,
+            FLTRQ3_1.O_MKTVAL_AM AS O_MKTVAL_AM,
+            ROW_NUMBER() OVER (PARTITION BY FLTRQ3_1.DATA_DUMP_DT,FLTRQ3_1.HH_ACCT_INTRL_ID ORDER BY FLTRQ3_1.O_MKTVAL_AM DESC,FLTRQ3_1.SCRTY_SIC_CD) RNK
+      FROM  FLTRQ3_1 FLTRQ3_1) RHCLS3
+      WHERE RNK=1
+      )
+      ,
+      
+      MAINQRY AS( 
+      SELECT
+            F1.DATA_DUMP_DT, 
+            F1.HH_ACCT_GRP_ID, 
+            NULL EQTY_MKTVAL_SHRT_NOBOX_AM, 
+            F1.HI_CNC_SCRTY_INTRL_ID, 
+            F1.HI_CNC_SCRTY_VAL_AM, 
+            F1.HI_CNC_SCRTY_UNIT_QT, 
+            F1.HI_CNC_SCRTY_EQTY_PT HI_CNC_SCRTY_EQTY_PT, 
+            NULL HI_CNC_SHRT_SCRTY_INTRL_ID, 
+            NULL HI_CNC_SHRT_SCRTY_VAL_AM, 
+            NULL HI_CNC_SHRT_SCRTY_UNIT_QT,
+            NULL HI_CNC_SCTR_NM, 
+            NULL HI_CNC_SCTR_VAL_AM,
+            F1.PRCSNG_BATCH_NM
+      FROM FINAL1 F1 
+      ---------
+      UNION
+      ---------
+      SELECT
+            F2.DATA_DUMP_DT, 
+            F2.HH_ACCT_GRP_ID, 
+            NULL EQTY_MKTVAL_SHRT_NOBOX_AM, 
+            NULL HI_CNC_SCRTY_INTRL_ID, 
+            NULL HI_CNC_SCRTY_VAL_AM, 
+            NULL HI_CNC_SCRTY_UNIT_QT, 
+            NULL HI_CNC_SCRTY_EQTY_PT, 
+            F2.HI_CNC_SHRT_SCRTY_INTRL_ID, 
+            F2.HI_CNC_SHRT_SCRTY_VAL_AM, 
+            F2.HI_CNC_SHRT_SCRTY_UNIT_QT, 
+            NULL HI_CNC_SCTR_NM, 
+            NULL HI_CNC_SCTR_VAL_AM,F2.PRCSNG_BATCH_NM
+      FROM FINAL2 F2 
+      ---------
+      UNION
+      ---------
+      SELECT
+            F3.DATA_DUMP_DT,
+            F3.HH_ACCT_GRP_ID,
+            F3.EQTY_MKTVAL_SHRT_NOBOX_AM, 
+            NULL HI_CNC_SCRTY_INTRL_ID, 
+            NULL HI_CNC_SCRTY_VAL_AM, 
+            NULL HI_CNC_SCRTY_UNIT_QT, 
+            NULL HI_CNC_SCRTY_EQTY_PT, 
+            NULL HI_CNC_SHRT_SCRTY_INTRL_ID, 
+            NULL HI_CNC_SHRT_SCRTY_VAL_AM, 
+            NULL HI_CNC_SHRT_SCRTY_UNIT_QT, 
+            NULL HI_CNC_SCTR_NM, 
+            NULL HI_CNC_SCTR_VAL_AM, 
+            'DLY' PRCSNG_BATCH_NM
+      FROM FINAL3 F3 
+      ---------
+      UNION
+      ---------
+      SELECT
+            F4.DATA_DUMP_DT,
+            F4.HH_ACCT_GRP_ID, 
+            NULL EQTY_MKTVAL_SHRT_NOBOX_AM, 
+            NULL HI_CNC_SCRTY_INTRL_ID, 
+            NULL HI_CNC_SCRTY_VAL_AM, 
+            NULL HI_CNC_SCRTY_UNIT_QT, 
+            NULL HI_CNC_SCRTY_EQTY_PT, 
+            NULL HI_CNC_SHRT_SCRTY_INTRL_ID, 
+            NULL HI_CNC_SHRT_SCRTY_VAL_AM, 
+            NULL HI_CNC_SHRT_SCRTY_UNIT_QT, 
+            F4.HI_CNC_SCTR_NM, 
+            F4.HI_CNC_SCTR_VAL_AM, 
+            'DLY' PRCSNG_BATCH_NM
+      FROM FINAL4 F4
+      --ORDER BY 1,2,3,4,5,6,7
+      ),
+      
+      MAIN_ACCTPOSN AS
+      
+      (SELECT (FF.DATA_DUMP_DT),
+      (FF.HH_ACCT_GRP_ID),
+      MAX(EQTY_MKTVAL_SHRT_NOBOX_AM) AS EQTY_MKTVAL_SHRT_NOBOX_AM,
+      MAX(HI_CNC_SCRTY_INTRL_ID) AS HI_CNC_SCRTY_INTRL_ID,
+      MAX(HI_CNC_SCRTY_VAL_AM) AS HI_CNC_SCRTY_VAL_AM ,
+      MAX(HI_CNC_SCRTY_UNIT_QT) AS HI_CNC_SCRTY_UNIT_QT,
+      MAX(HI_CNC_SCRTY_EQTY_PT) AS HI_CNC_SCRTY_EQTY_PT,
+      MAX(HI_CNC_SHRT_SCRTY_INTRL_ID) AS HI_CNC_SHRT_SCRTY_INTRL_ID,
+      MAX(HI_CNC_SHRT_SCRTY_VAL_AM) AS HI_CNC_SHRT_SCRTY_VAL_AM,
+      MAX(HI_CNC_SHRT_SCRTY_UNIT_QT) AS HI_CNC_SHRT_SCRTY_UNIT_QT,
+      MAX(HI_CNC_SCTR_NM) AS HI_CNC_SCTR_NM ,
+      MAX(HI_CNC_SCTR_VAL_AM) AS HI_CNC_SCTR_VAL_AM
+      FROM MAINQRY FF , ACCT_CHK
+      WHERE ACCT_CHK.HH_ACCT_GRP_ID=FF.HH_ACCT_GRP_ID
+      GROUP BY FF.DATA_DUMP_DT,FF.HH_ACCT_GRP_ID)
+      
+     SELECT
+            M1.HH_ACCT_GRP_ID,
+            M1.DATA_DUMP_DT,
+            (CASE WHEN M1.V_MRGN_EQTY_PT  > 100.0
+                  THEN
+                           100.0
+                    ELSE
+                           (CASE WHEN M1.V_MRGN_EQTY_PT < 0 
+                                THEN
+                                     0
+                                 ELSE
+                                     ROUND(M1.V_MRGN_EQTY_PT)
+                            END)
+             END) AS MRGN_EQTY_PT ,
+              
+             M1.NET_WRTH_AM , 
+			 M1.FUNC_CRNCY_CD,
+			 M1.NET_WRTH_FUNC_AM , 
+             M1.AVAIL_PAY_AM,
+             M1.EQTY_MKTVAL_LNG_AM, 
+             M1.EQTY_MKTVAL_SHRT_AM, 
+             M1.LOW_PRICD_SCRTY_AM, 
+             M1.OPTN_MKTVAL_LNG_AM,
+             M1.OPTN_MKTVAL_SHRT_AM,
+             M1.OPTN_MRGN_RQMT_AM, 
+             M1.NKD_CALL_ASGMT_RISK_AM , 
+             M1.NKD_PUT_ASGMT_RISK_AM, 
+             M1.NKD_PUT_ASGMT_VAL_AM,
+             M1.TOT_OPTN_ASGMT_RISK_AM, 
+             M1.LNG_OPTN_2MO_EXPRN_CT, 
+             M1.LNG_OPTN_6MO_EXPRN_CT ,
+             M1.LNG_OPTN_3MO_6MO_EXPRN_CT, 
+             M1.NKD_OPTN_2MO_EXPRN_CT , 
+             M1.NKD_OPTN_6MO_EXPRN_CT ,
+             M1.NKD_OPTN_3MO_6MO_EXPRN_CT, 
+             M1.MRGN_BAL_AM, 
+             M1.CASH_BAL_AM, 
+             M1.LNG_MRGN_MKTVAL_AM, 
+             M1.SHRT_MRGN_MKTVAL_AM, 
+             M1.TOT_CASH_SCRTY_VAL_AM,
+             M1.MNY_MKT_FUND_BAL_AM , 
+             M1.MRGN_EQTY_AM,
+             M1.CLTRL_RQMT_AM,
+             M1.ADJ_MRGN_DBT_AM,
+             M1.GROSS_ASSETS_AM,
+             M1.CLTRL_VAL_AM,
+             M2.EQTY_MKTVAL_SHRT_NOBOX_AM,
+             M2.HI_CNC_SCRTY_INTRL_ID,
+             M2.HI_CNC_SCRTY_VAL_AM,
+             M2.HI_CNC_SCRTY_UNIT_QT,
+             M2.HI_CNC_SCRTY_EQTY_PT AS HI_CNC_SCRTY_EQTY_PT,
+             M2.HI_CNC_SHRT_SCRTY_INTRL_ID,
+             M2.HI_CNC_SHRT_SCRTY_VAL_AM,
+             M2.HI_CNC_SHRT_SCRTY_UNIT_QT,
+             M2.HI_CNC_SCTR_NM,
+             M2.HI_CNC_SCTR_VAL_AM--,
+			 --M1.RPTNG_CRNCY_CD
+      
+      FROM MAIN_ACCTBAL M1
+      LEFT JOIN MAIN_ACCTPOSN M2
+      ON M1.HH_ACCT_GRP_ID = M2.HH_ACCT_GRP_ID
+      AND M1.DATA_DUMP_DT = M2.DATA_DUMP_DT
+      ]]>
+    </Query>
+			<Field name="HouseholdIdentifier" type="STRING" column="HH_ACCT_GRP_ID"/>
+			<Field name="SubmissionDate" type="DATE" column="DATA_DUMP_DT" />
+			<Field name="UncoveredOptionContractsExpin6Mos" type="INTEGER" column="NKD_OPTN_6MO_EXPRN_CT"/>
+			<Field name="UncoveredOptionContractsExpin3to6Mos" type="INTEGER" column="NKD_OPTN_3MO_6MO_EXPRN_CT"/>
+			<Field name="UncoveredOptionContractsExpin3Mos" type="INTEGER" column="NKD_OPTN_2MO_EXPRN_CT"/>
+			<Field name="LongOptionContractsExpiringMorethan6Months" type="INTEGER" column="LNG_OPTN_6MO_EXPRN_CT"/>
+			<Field name="LongOptionContractsExpiringin3to6Months" type="INTEGER" column="LNG_OPTN_3MO_6MO_EXPRN_CT"/>
+			<Field name="LongOptionContractsExpiringin3Months" type="INTEGER" column="LNG_OPTN_2MO_EXPRN_CT"/>
+			<Field name="ProcessingBatch" type="STRING" column="PRCSNG_BATCH_NM" derivation="PROCESSING_BATCH"/>
+			<Field name="CollateralRequirementAmount" type="REAL" column="CLTRL_RQMT_AM" default="0"/>
+			<Field name="CollateralValueAmount" type="REAL" column="CLTRL_VAL_AM" default="0"/>
+			<Field name="MarginEquityBalance" type="REAL" column="MRGN_EQTY_AM" default="0"/>
+			<Field name="MoneyMarketBalance" type="REAL" column="MNY_MKT_FUND_BAL_AM" default="0"/>
+			<Field name="TotalCashandSecurityValueAmount" type="REAL" column="TOT_CASH_SCRTY_VAL_AM" default="0"/>
+			<Field name="MarginMarketValueShortAmount" type="REAL" column="SHRT_MRGN_MKTVAL_AM" default="0"/>
+			<Field name="MarginMarketValueLongAmount" type="REAL" column="LNG_MRGN_MKTVAL_AM" default="0"/>
+			<Field name="CashBalance" type="REAL" column="CASH_BAL_AM" default="0"/>
+			<Field name="MarginBalance" type="REAL" column="MRGN_BAL_AM" default="0"/>
+			<Field name="HighestConcentrationSectorMarketValue" type="REAL" column="HI_CNC_SCTR_VAL_AM"/>
+			<Field name="HighestConcentrationSector" type="STRING" column="HI_CNC_SCTR_NM"/>
+			<Field name="HighestConcentrationShortEquityUnitQuantity" type="REAL" column="HI_CNC_SHRT_SCRTY_UNIT_QT"/>
+			<Field name="HighestConcentrationShortEquityMarketValue" type="REAL" column="HI_CNC_SHRT_SCRTY_VAL_AM"/>
+			<Field name="HighestConcentrationShortEquity" type="STRING" column="HI_CNC_SHRT_SCRTY_INTRL_ID"/>
+			<Field name="SingleEquityConcentrationPercentage" type="INTEGER" column="HI_CNC_SCRTY_EQTY_PT"/>
+			<Field name="HighestConcentrationEquityUnitQuantity" type="REAL" column="HI_CNC_SCRTY_UNIT_QT"/>
+			<Field name="HighestConcentrationEquityMarketValue" type="REAL" column="HI_CNC_SCRTY_VAL_AM"/>
+			<Field name="HighestConcentrationEquitySecurity" type="STRING" column="HI_CNC_SCRTY_INTRL_ID"/>
+			<Field name="TotalOptionAssignmentRiskAmount" type="REAL" column="TOT_OPTN_ASGMT_RISK_AM"/>
+			<Field name="UncoveredPutAssignmentValueAmount" type="REAL" column="NKD_PUT_ASGMT_VAL_AM"/>
+			<Field name="UncoveredPutAssignmentRiskAmount" type="REAL" column="NKD_PUT_ASGMT_RISK_AM"/>
+			<Field name="UncoveredCallAssignmentRiskAmount" type="REAL" column="NKD_CALL_ASGMT_RISK_AM"/>
+			<Field name="UnboxedEquityMarketValueShort" type="REAL" column="EQTY_MKTVAL_SHRT_NOBOX_AM" default="0"/>
+			<Field name="OptionMarginRequirements" type="REAL" column="OPTN_MRGN_RQMT_AM" default="0"/>
+			<Field name="OptionMarketValueShort" type="REAL" column="OPTN_MKTVAL_SHRT_AM" default="0"/>
+			<Field name="OptionMarketValueLong" type="REAL" column="OPTN_MKTVAL_LNG_AM"/>
+			<Field name="LowPricedEquityBalance" type="REAL" column="LOW_PRICD_SCRTY_AM"/>
+			<Field name="EquityPercentage" type="INTEGER" column="MRGN_EQTY_PT" default="0"/>
+			<Field name="EquityMarketValueShortAmount" type="REAL" column="EQTY_MKTVAL_SHRT_AM"/>
+			<Field name="EquityMarketValueLongAmount" type="REAL" column="EQTY_MKTVAL_LNG_AM"/>
+			<Field name="AvailabletoPayAmount" type="REAL" column="AVAIL_PAY_AM"/>
+			<Field name="NetWorthAmount" type="REAL" column="NET_WRTH_AM"/>
+			<Field name="NetWorthAmount-Functional" type="REAL" column="NET_WRTH_FUNC_AM"/>
+			<Field name="FunctionalCurrency" type="STRING" column="FUNC_CRNCY_CD"/>
+			<Field name="MantasHouseholdBalanceIdentifier" type="INTEGER" column="HH_BAL_SEQ_ID" derivation="SEQUENCE_ID"/>
+			<Field name="AdjustedMarginBalance" type="REAL" column="ADJ_MRGN_DBT_AM"/>
+			<Field name="GrossAssetsAmount" type="REAL" column="GROSS_ASSETS_AM"/>
+</DataMap>

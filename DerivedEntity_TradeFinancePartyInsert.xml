@@ -1,0 +1,130 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="DerivedEntity_FrontOfficeTransactionPartyInsert" table="EXTERNAL_ENTITY"  businessKey="MantasDerivedEntityIdentifier" loadOperation="Append">
+<Query>
+<![CDATA[
+
+WITH ExternalEntityNames AS 
+(
+	/*Select the distinct sets of external names from Trade finance Party Table*/
+	SELECT 
+		DISTINCT
+		TFP.PARTY_AUG_NM,
+		TFP.DATA_DUMP_DT,
+		EE.EXTRL_NTITY_SEQ_ID,
+		'NM' AS EXTRL_NTITY_TYPE_CD,
+		@DefaultJurisdiction AS JURISDICTION
+	FROM
+		TRADE_FIN_PARTY TFP
+	    LEFT OUTER JOIN EXTERNAL_ENTITY EE ON TFP.PARTY_AUG_NM = EE.EXTRL_NTITY_NM
+	    INNER JOIN KDD_PRCSNG_BATCH_CONTROL KPBC ON TFP.PRCSNG_BATCH_NM = KPBC.PRCSNG_BATCH_NM AND TFP.DATA_DUMP_DT = KPBC.DATA_DUMP_DT
+	WHERE
+		TFP.PARTY_AUG_NM IS NOT NULL
+)
+,ExternalEntityPartyIDS AS
+(
+SELECT 
+	DISTINCT	
+	TFP.PARTY_ID,	
+	TFP.PARTY_ID_TYPE_CD,	
+	TFP.DATA_DUMP_DT,	
+	EE.EXTRL_NTITY_SEQ_ID,	
+	@DefaultJurisdiction AS JURISDICTION	
+FROM	
+	TRADE_FIN_PARTY TFP
+	LEFT OUTER JOIN EXTERNAL_ENTITY EE ON TFP.PARTY_ID = EE.EXTRL_NTITY_ID	
+										AND TFP.PARTY_ID_TYPE_CD =EE.EXTRL_NTITY_TYPE_CD	
+	INNER JOIN KDD_PRCSNG_BATCH_CONTROL KPBC ON TFP.PRCSNG_BATCH_NM = KPBC.PRCSNG_BATCH_NM 
+										AND TFP.DATA_DUMP_DT = KPBC.DATA_DUMP_DT
+WHERE 
+	     TFP.PARTY_ID IS NOT NULL
+	     AND TFP.PARTY_ID_TYPE_CD = 'OT'	
+)
+,ExternalEntityInstnIDS AS 
+(
+	/*Select the distinct sets of institution identifiers from Trade finance Party Table*/
+	SELECT 
+		DISTINCT
+		TFP.DATA_DUMP_DT,
+		CASE
+		WHEN TFP.PARTY_ID_TYPE_CD = 'BIC' THEN SUBSTR(TFP.PARTY_ID, 1, 6)
+		ELSE TFP.PARTY_ID
+		END PARTY_ID,
+		EE.EXTRL_NTITY_SEQ_ID,
+		'INST' AS EXTRL_NTITY_TYPE_CD,
+		@DefaultJurisdiction AS JURISDICTION
+	FROM
+	    TRADE_FIN_PARTY TFP
+	    LEFT OUTER JOIN EXTERNAL_ENTITY EE ON (CASE WHEN TFP.PARTY_ID_TYPE_CD = 'BIC' 
+                                              THEN SUBSTR(TFP.PARTY_ID,1,6) 
+                                              ELSE TFP.PARTY_ID 
+                                         END) = EE.EXTRL_NTITY_ID 
+						AND EE.EXTRL_NTITY_TYPE_CD = 'INST'
+	    INNER JOIN KDD_PRCSNG_BATCH_CONTROL KPBC ON TFP.PRCSNG_BATCH_NM = KPBC.PRCSNG_BATCH_NM 
+													AND TFP.DATA_DUMP_DT = KPBC.DATA_DUMP_DT
+	WHERE
+		TFP.PARTY_ID_TYPE_CD IN (@TFBankCodeList)
+)
+SELECT
+	N.PARTY_AUG_NM AS EXTRL_NTITY_NM,
+	NULL AS EXTRL_NTITY_ID,	
+	N.EXTRL_NTITY_TYPE_CD AS EXTRL_NTITY_TYPE_CD,	
+	0 AS EXTRL_NTITY_EFCTV_RISK_NB,
+	N.DATA_DUMP_DT AS LAST_ACTVY_DT,	
+	NULL AS INSTN_SEQ_ID,
+	NULL AS INSTN_CNTRY_CD,
+	N.JURISDICTION AS JRSDCN_CD,	
+	(select KC.BUS_DMN_ST from KDD_CENTRICITY KC where KC.CNTRY_ID = 113000011) as BUS_DMN_LIST_TX
+FROM 
+	ExternalEntityNames N
+WHERE 
+	N.EXTRL_NTITY_SEQ_ID IS NULL
+UNION
+SELECT
+	NULL AS EXTRL_NTITY_NM,
+	P.PARTY_ID AS EXTRL_NTITY_ID,
+	P.PARTY_ID_TYPE_CD AS EXTRL_NTITY_TYPE_CD,
+	0 AS EXTRL_NTITY_EFCTV_RISK_NB,
+	P.DATA_DUMP_DT AS LAST_ACTVY_DT,	
+	NULL AS INSTN_SEQ_ID,
+	NULL AS INSTN_CNTRY_CD,
+	P.JURISDICTION AS JRSDCN_CD,	
+	(select KC.BUS_DMN_ST from KDD_CENTRICITY KC where KC.CNTRY_ID = 113000011) as BUS_DMN_LIST_TX
+FROM 
+	ExternalEntityPartyIDS P
+WHERE 
+	P.EXTRL_NTITY_SEQ_ID IS NULL
+UNION
+SELECT
+	NULL AS EXTRL_NTITY_NM,
+	IM.INSTN_ID  AS EXTRL_NTITY_ID,
+	I.EXTRL_NTITY_TYPE_CD AS EXTRL_NTITY_TYPE_CD,
+	0 AS EXTRL_NTITY_EFCTV_RISK_NB,
+	I.DATA_DUMP_DT AS LAST_ACTVY_DT,	
+	IM.INSTN_SEQ_ID AS INSTN_SEQ_ID,
+	IM.INSTN_CNTRY_CD AS INSTN_CNTRY_CD,
+	I.JURISDICTION AS JRSDCN_CD,	
+	(select KC.BUS_DMN_ST from KDD_CENTRICITY KC where KC.CNTRY_ID = 113000011) as BUS_DMN_LIST_TX
+FROM 
+	ExternalEntityInstnIDS I
+	/*Use the INSTN_SEQ_ID to lookup the INSTN_ID that was first found with this institution. Use that in the EE table.*/
+	LEFT OUTER JOIN INSTN_MASTER IM ON I.PARTY_ID = IM.INSTN_ID
+WHERE 
+	I.EXTRL_NTITY_SEQ_ID IS NULL
+
+]]>
+</Query>
+
+    <Field name="MantasDerivedEntityIdentifier" type="INTEGER" column="EXTRL_NTITY_SEQ_ID" derivation="SEQUENCE_ID"/>
+    <Field name="LastProcessingBatch" type="STRING" column="LAST_PRCSNG_BATCH_NM" derivation="PROCESSING_BATCH"/>
+    <Field name="MantasInstitutionIdentifier" type="INTEGER" column="INSTN_SEQ_ID"/>
+	<Field name="InstitutionCountryCode" type="STRING" column="INSTN_CNTRY_CD"/>
+    <Field name="SubmissionDate" type="DATE" column="DATA_DUMP_DT" derivation="PROCESSING_DATE"/>
+    <Field name="LastUpdateDate" type="DATE" column="LAST_ACTVY_DT"/>
+    <Field name="EffectiveRisk" type="INTEGER" column="EXTRL_NTITY_EFCTV_RISK_NB" default="0"/>
+    <Field name="DerivedEntityType" type="STRING" column="EXTRL_NTITY_TYPE_CD"/>
+    <Field name="DerivedEntityIdentifier" type="STRING" column="EXTRL_NTITY_ID"/>
+    <Field name="DerivedEntityName" type="STRING" column="EXTRL_NTITY_NM"/>
+    <Field name="Jurisdiction" type="STRING" column="JRSDCN_CD"/>
+    <Field name="BusinessDomains" type="STRING" column="BUS_DMN_LIST_TX"/>
+	
+</DataMap>

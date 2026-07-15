@@ -1,0 +1,86 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="FinancialInstitution_AnticipatoryProfile" table="INSTN_MASTER"  businessKey="MantasFinancialInstitutionIdentifier" loadOperation="Append">
+    <Query>
+      <![CDATA[
+      /*
+      Mapping Name: 
+      m_p0439a_NP_InstnSeqId_U
+      
+      Source(s): NTCPTRY_PRFL, ACCT_ID_INSTN_ID_MAP
+      Mode: INSERT
+      Target: INSTN_MASTER
+      
+      Description:
+      This mapping inserts new records in Financial Institution table.
+      INSTN_SEQ_ID should be generated.
+      This datamap should be executed before AccountToClientBank_AnticipatoryProfile datamap.*/
+      
+	WITH NTCPTRY AS
+	(
+	SELECT DISTINCT 
+			(CASE
+                  WHEN NTP.SRC_FUNDS_INSTN_ID_TYPE_CD = 'BIC' THEN
+                   SUBSTR(NTP.SRC_FUNDS_INSTN_ID, 1, 6)
+                  ELSE
+                   NTP.SRC_FUNDS_INSTN_ID
+                END) AS INSTN_ID,
+                NTP.SRC_FUNDS_INSTN_ID_TYPE_CD
+	FROM NTCPTRY_PRFL NTP
+	/*Processing Batch Control*/
+	INNER JOIN KDD_PRCSNG_BATCH_CONTROL KPBC ON KPBC.PRCSNG_BATCH_NM =NTP.PRCSNG_BATCH_NM
+                                            /*Processing Date*/
+                                         AND NTP.DATA_DUMP_DT = KPBC.DATA_DUMP_DT
+
+	WHERE NTP.SRC_FUNDS_INSTN_ID_TYPE_CD IN (@BankCodeListWithIA)
+	AND NTP.SRC_FUNDS_INSTN_ID IS NOT NULL
+
+	),
+
+	ACCT_INSTN AS
+	(
+	SELECT DISTINCT AIIM.INSTN_ID,
+			AIIM.INSTN_ID_TYPE_CD,
+			AIIM.INSTN_SEQ_ID
+
+	FROM ACCT_ID_INSTN_ID_MAP AIIM
+	),
+
+
+	NTCPTRY_MAIN AS
+	(
+	SELECT 
+             AIIIM.INSTN_SEQ_ID,
+             NTP.INSTN_ID,
+             NTP.SRC_FUNDS_INSTN_ID_TYPE_CD AS INSTN_ID_TYPE_CD
+	FROM 
+	/*Anticipatory Profile*/
+	NTCPTRY NTP
+	/*Account To Client Bank*/
+	LEFT OUTER JOIN ACCT_INSTN AIIIM
+	ON NTP.INSTN_ID = AIIIM.INSTN_ID
+	AND NTP.SRC_FUNDS_INSTN_ID_TYPE_CD = AIIIM.INSTN_ID_TYPE_CD
+               
+	)
+
+
+SELECT N.INSTN_ID,
+	   N.INSTN_ID_TYPE_CD
+
+FROM NTCPTRY_MAIN N
+/*the instn_seq_id was not found in the AIIIIM table*/
+WHERE N.INSTN_SEQ_ID IS NULL 
+AND NOT EXISTS (SELECT 1
+                FROM INSTN_MASTER IM
+                WHERE IM.INSTN_ID=N.INSTN_ID
+                 AND IM.INSTN_ID_TYPE_CD=N.INSTN_ID_TYPE_CD)
+
+      ]]>
+    </Query>
+    <Field name="FinancialInstitutionIdentifier" type="STRING" column="INSTN_ID"/>
+    <Field name="FinancialInstitutionIdentifierType" type="STRING" column="INSTN_ID_TYPE_CD"/>
+    <Field name="ProcessingBatch" type="STRING" column="PRCSNG_BATCH_NM" derivation="PROCESSING_BATCH"/>
+    <Field name="SubmissionDate" type="DATE" column="DATA_DUMP_DT" derivation="PROCESSING_DATE"/>
+    <Field name="MantasFinancialInstitutionIdentifier" type="INTEGER" column="INSTN_SEQ_ID" derivation="SEQUENCE_ID"/>
+    <Field name="FinancialInstitutionToEnterpriseIndicator" type="STRING" column="SELF_INSTN_FL" default="N" derivation="CONSTANT"/>
+    <Field name="LargeFinancialInstitutionIndicator" type="STRING" column="LARGE_INSTN_FL" default="N" derivation="CONSTANT"/>
+</DataMap>

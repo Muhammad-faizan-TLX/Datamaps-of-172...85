@@ -1,0 +1,195 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="DerivedEntity_InsuranceTransactionUpd" table="EXTERNAL_ENTITY" businessKey="MantasDerivedEntityIdentifier" loadOperation="Update">
+    <Query>
+      <![CDATA[
+	/*
+	Mapping Name: 
+	m_p1401a_INS_to_EE_Name_UI
+	m_p1401b_INS_to_EE_AcctID_UI
+	m_p1401c_INS_to_EE_InstnID_UI
+	m_p1401d_INS_to_EE_OtherID_UI
+	
+	Source(s): INSURANCE_TRXN, EXTERNAL_ENTITY
+	Mode: UPDATE
+	Target: EXTERNAL_ENTITY
+	
+	Description: 
+	Select the distinct sets of external names, external account identifiers,
+	institution identifiers, party identifiers from todays Insurance Transactions
+	and update matching records in External Entity table
+	*/
+	
+	WITH ExternalEntityNames AS (
+	/*Select the distinct sets of external names
+	from todays Insurance Transactions*/
+	SELECT DISTINCT
+	       IT.DATA_DUMP_DT,
+	       EE.EXTRL_NTITY_SEQ_ID,
+	       IT.PRCSNG_BATCH_NM,
+	       KC.BUS_DMN_ST,
+	       @DefaultJurisdiction AS JURISDICTION
+	FROM
+	    /*Insurance Transactions*/
+	    INSURANCE_TRXN IT
+	    /*Derived Entity*/
+	    LEFT OUTER JOIN EXTERNAL_ENTITY EE 
+	                   ON IT.COUNTER_PARTY_NM = EE.EXTRL_NTITY_NM
+	    /*Processing Batch Control*/
+	    INNER JOIN KDD_PRCSNG_BATCH_CONTROL KPBC 
+	              ON IT.PRCSNG_BATCH_NM = KPBC.PRCSNG_BATCH_NM
+	    /*Centricity*/
+	    LEFT OUTER JOIN KDD_CENTRICITY KC
+	    /*Hard-coded key for the External Entity centricity*/
+	                 ON KC.CNTRY_ID = 113000011
+	WHERE
+	     /*Processing Date*/ 
+	     IT.DATA_DUMP_DT = KPBC.DATA_DUMP_DT
+	     AND IT.COUNTER_PARTY_NM IS NOT NULL
+	),
+	
+	ExternalEntityAcctIDS AS (
+	/*Select the distinct sets of external account identifiers
+	 from todays Insurance Transactions*/
+	SELECT DISTINCT
+	       IT.DATA_DUMP_DT,
+	       IT.PRCSNG_BATCH_NM,
+	       EE.EXTRL_NTITY_SEQ_ID,
+	       KC.BUS_DMN_ST,
+	       @DefaultJurisdiction AS JURISDICTION
+	FROM
+	    /*Insurance Transactions*/
+	    INSURANCE_TRXN IT
+	    /*Derived Entity*/
+	    LEFT OUTER JOIN EXTERNAL_ENTITY EE 
+	                   ON IT.COUNTER_PARTY_ID = EE.EXTRL_NTITY_ID
+	                   AND IT.COUNTER_PARTY_ID_TYPE_CD = EE.EXTRL_NTITY_TYPE_CD
+	                   AND IT.CP_INSTN_SEQ_ID = EE.INSTN_SEQ_ID
+	    /*Processing Batch Control*/               
+	    INNER JOIN KDD_PRCSNG_BATCH_CONTROL KPBC 
+	              ON IT.PRCSNG_BATCH_NM = KPBC.PRCSNG_BATCH_NM
+	    /*Centricity*/
+	    LEFT OUTER JOIN KDD_CENTRICITY KC
+	    /*Hard-coded key for the External Entity centricity*/
+	                 ON KC.CNTRY_ID = 113000011
+	WHERE 
+	      /*Processing Date*/ 
+	      IT.DATA_DUMP_DT = KPBC.DATA_DUMP_DT
+	      AND IT.COUNTER_PARTY_ID IS NOT NULL
+	      AND IT.CP_INSTN_SEQ_ID IS NOT NULL
+	      AND IT.COUNTER_PARTY_ID_TYPE_CD = 'XA'
+	),
+	
+	ExternalEntityInstnIDS AS (
+	/*Select the distinct sets of institution identifiers
+	 from todays Insurance Transactions*/
+	SELECT DISTINCT
+	       IT.DATA_DUMP_DT,
+	       IT.PRCSNG_BATCH_NM,
+	       EE.EXTRL_NTITY_SEQ_ID,
+	       KC.BUS_DMN_ST,
+	       @DefaultJurisdiction AS JURISDICTION
+	FROM
+	    /*Insurance Transactions*/
+	    INSURANCE_TRXN IT
+	    /*Derived Entity*/
+	    LEFT OUTER JOIN EXTERNAL_ENTITY EE 
+	                   ON IT.CP_INSTN_SEQ_ID = EE.INSTN_SEQ_ID
+	                   AND EE.EXTRL_NTITY_TYPE_CD = 'INST'
+	    /*Processing Batch Control*/                                                         
+	    INNER JOIN KDD_PRCSNG_BATCH_CONTROL KPBC 
+	              ON IT.PRCSNG_BATCH_NM = KPBC.PRCSNG_BATCH_NM
+	    /*Centricity*/              
+	    LEFT OUTER JOIN KDD_CENTRICITY KC
+	    /*Hard-coded key for the External Entity centricity*/
+	                 ON KC.CNTRY_ID = 113000011
+	WHERE
+	     /*Processing Date*/ 
+	     IT.DATA_DUMP_DT = KPBC.DATA_DUMP_DT
+	     AND IT.CP_INSTN_SEQ_ID IS NOT NULL
+	     AND IT.COUNTER_PARTY_ID_TYPE_CD IN (@BankCodeList)
+	),
+	
+	ExternalEntityPartyIDS AS (
+	/*Select the distinct sets of party identifiers
+	from todays Insurance Transactions*/
+	SELECT DISTINCT
+	       IT.DATA_DUMP_DT,
+	       IT.PRCSNG_BATCH_NM,
+	       EE.EXTRL_NTITY_SEQ_ID,
+	       KC.BUS_DMN_ST,
+	       @DefaultJurisdiction AS JURISDICTION
+	FROM
+	    /*Insurance Transactions*/
+	    INSURANCE_TRXN IT
+	    /*Derived Entity*/
+	    LEFT OUTER JOIN EXTERNAL_ENTITY EE 
+	                   ON IT.COUNTER_PARTY_ID = EE.EXTRL_NTITY_ID
+	                   AND IT.COUNTER_PARTY_ID_TYPE_CD = EE.EXTRL_NTITY_TYPE_CD
+	    /*Processing Batch Control*/                                                         
+	    INNER JOIN KDD_PRCSNG_BATCH_CONTROL KPBC 
+	              ON IT.PRCSNG_BATCH_NM = KPBC.PRCSNG_BATCH_NM
+	    /*Centricity*/              
+	    LEFT OUTER JOIN KDD_CENTRICITY KC
+	    /*Hard-coded key for the External Entity centricity*/
+	                  ON KC.CNTRY_ID = 113000011
+	WHERE
+	     /*Processing Date*/ 
+	      IT.DATA_DUMP_DT = KPBC.DATA_DUMP_DT
+	      AND IT.COUNTER_PARTY_ID IS NOT NULL
+	      AND  IT.COUNTER_PARTY_ID_TYPE_CD IS NOT NULL
+	      /*Exclude institutions, external accounts, internal accounts,
+	      and customers (handled in separate mappings)*/
+	      AND IT.COUNTER_PARTY_ID_TYPE_CD NOT IN (@BankCodeList)
+	      AND IT.COUNTER_PARTY_ID_TYPE_CD NOT IN ('XA','INST', 'IA', 'GL')
+	)
+	
+	/*Update an existing external entity record.*/
+	SELECT
+	      N.EXTRL_NTITY_SEQ_ID, 
+	      N.DATA_DUMP_DT AS LAST_ACTVY_DT,	
+	      N.JURISDICTION AS JRSDCN_CD,	
+	      N.BUS_DMN_ST AS BUS_DMN_LIST_TX
+	FROM 
+		   EXTERNALENTITYNAMES N
+	WHERE N.EXTRL_NTITY_SEQ_ID IS NOT NULL
+	
+	UNION 
+	
+	SELECT
+	      A.EXTRL_NTITY_SEQ_ID,
+	      A.DATA_DUMP_DT AS LAST_ACTVY_DT,	
+	      A.JURISDICTION AS JRSDCN_CD,	
+	      A.BUS_DMN_ST AS BUS_DMN_LIST_TX
+	FROM 
+		   EXTERNALENTITYACCTIDS A
+	WHERE A.EXTRL_NTITY_SEQ_ID IS NOT NULL
+	
+	UNION
+	
+	SELECT
+	      I.EXTRL_NTITY_SEQ_ID,
+	      I.DATA_DUMP_DT AS LAST_ACTVY_DT,	
+	      I.JURISDICTION AS JRSDCN_CD,	
+	      I.BUS_DMN_ST AS BUS_DMN_LIST_TX
+	FROM 
+		   EXTERNALENTITYINSTNIDS I
+	WHERE I.EXTRL_NTITY_SEQ_ID IS NOT NULL
+	
+	UNION
+	
+	SELECT
+	      P.EXTRL_NTITY_SEQ_ID,
+	      P.DATA_DUMP_DT AS LAST_ACTVY_DT,	
+	      P.JURISDICTION AS JRSDCN_CD,	
+	      P.BUS_DMN_ST AS BUS_DMN_LIST_TX     
+	FROM 
+		   EXTERNALENTITYPARTYIDS P
+	WHERE P.EXTRL_NTITY_SEQ_ID IS NOT NULL
+      ]]>
+    </Query>
+    <Field name="MantasDerivedEntityIdentifier" type="INTEGER" column="EXTRL_NTITY_SEQ_ID"/>
+    <Field name="LastProcessingBatch" type="STRING" column="LAST_PRCSNG_BATCH_NM" derivation="PROCESSING_BATCH"/>
+    <Field name="LastUpdateDate" type="DATE" column="LAST_ACTVY_DT"/>
+    <Field name="Jurisdiction" type="STRING" column="JRSDCN_CD"/>
+    <Field name="BusinessDomains" type="STRING" column="BUS_DMN_LIST_TX"/>
+</DataMap>

@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="DocumentaryCollectionContract" table="DOCMNTRY_COLL_CNTRCT" businessKey="CollectionReferenceIdentifier" loadOperation="Update">
+<Query>
+<![CDATA[
+WITH FotsAmtDt as ( 
+	               SELECT SUM(FTPS.TRXN_ACTVY_AM) TRXN_ACTVY_AM_SUM, 
+	                      MAX(fts.TRXN_EXCTN_DT)  last_liquidation_dt, 
+	                      fts.doc_coll_cntrct_intrl_id,
+				          FTPS.PARTY_ID,
+				          fts.TRXN_EXCTN_DT,  
+	                      ftps.RPTNG_CRNCY_CD,
+				          FTS.data_dump_dt 
+	               FROM FO_TRXN_STAGE FTS 
+	               INNER JOIN FO_TRXN_PARTY_STAGE FTPS ON FTS.TRXN_INTRL_ID=FTPS.FO_TRXN_INTRL_ID 
+	               where doc_coll_cntrct_intrl_id is NOT NUll 
+	               GROUP BY doc_coll_cntrct_intrl_id, FTPS.PARTY_ID, fts.TRXN_EXCTN_DT, ftps.RPTNG_CRNCY_CD, FTS.data_dump_dt
+	               ), 
+BotsAmtDt as ( 
+              SELECT SUM(bts.TRXN_ACTVY_AM) TRXN_ACTVY_AM_SUM, 
+                     MAX(bts.exctn_dt) as last_liquidation_dt, 
+                     bts.doc_coll_cntrct_intrl_id,
+					 bts.TRXN_ACTVY_CRNCY_CD, 
+                     bts.data_dump_dt 
+                FROM BACK_OFFICE_TRXN BTS 
+                WHERE doc_coll_cntrct_intrl_id IS NOT NULL 
+                GROUP BY doc_coll_cntrct_intrl_id, TRXN_ACTVY_CRNCY_CD, bts.data_dump_dt
+			  )
+-- END WITH --
+SELECT 
+DCC.doc_coll_cntrct_intrl_id AS doc_coll_cntrct_intrl_id,
+NVL(DCC.TOT_LIQUIDATION_ACTVY_AMT,0) + NVL(FOTAD.TRXN_ACTVY_AM_SUM,0) + NVL(BOTAD.TRXN_ACTVY_AM_SUM,0)  AS TOT_LIQUIDATION_ACTVY_AMT,
+--DCC.LAST_COLL_CRNCY_CD,
+GREATEST(NVL(FOTAD.last_liquidation_dt,'01-JAN-1901'), NVL(BOTAD.last_liquidation_dt,'01-JAN-1901'), NVL(DCC.last_liquidation_dt,'01-JAN-1901')) AS last_liquidation_dt
+FROM DOCMNTRY_COLL_CNTRCT DCC 
+     LEFT OUTER JOIN FotsAmtDt FOTAD ON DCC.doc_coll_cntrct_intrl_id = FOTAD.doc_coll_cntrct_intrl_id
+	                                 and DCC.LAST_COLL_CRNCY_CD = FOTAD.RPTNG_CRNCY_CD
+	 INNER JOIN TRADE_FIN_PARTY TFP ON (TFP.DOC_COLL_CNTRCT_INTRL_ID = DCC.DOC_COLL_CNTRCT_INTRL_ID
+									   AND TFP.PARTY_ID = FOTAD.PARTY_ID
+									   AND TFP.EVENT_NB = DCC.LAST_TRD_FIN_PARTY_EVENT_NB)
+     LEFT OUTER JOIN BotsAmtDt BOTAD ON DCC.Doc_Coll_Cntrct_Intrl_Id = BOTAD.doc_coll_cntrct_intrl_id
+	                                 and DCC.LAST_COLL_CRNCY_CD = BOTAD.TRXN_ACTVY_CRNCY_CD 
+     INNER JOIN KDD_PRCSNG_BATCH_CONTROL KPBC ON FOTAD.DATA_DUMP_DT = KPBC.DATA_DUMP_DT
+                                             OR BOTAD.data_dump_dt = KPBC.DATA_DUMP_DT
+WHERE TFP.PARTY_ID_TYPE_CD = 'CU'
+ ]]>
+</Query>  
+    <Field name="CollectionReferenceIdentifier" type="STRING" column="DOC_COLL_CNTRCT_INTRL_ID"/>
+	<Field name="TotalLiquidationAmount-Activity" type="REAL" column="TOT_LIQUIDATION_ACTVY_AMT"/>
+    <Field name="LatestLiquidationDate" type="DATE" column="LAST_LIQUIDATION_DT"/>
+</DataMap>

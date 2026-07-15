@@ -1,0 +1,249 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="DerivedEntity_FrontOfficeTransactionPartyInsert" table="EXTERNAL_ENTITY"  businessKey="MantasDerivedEntityIdentifier" loadOperation="Append">
+    <PreQueryCommand>
+      <![CDATA[
+        ALTER session SET "_optimizer_cost_based_transformation" = OFF
+      ]]>
+    </PreQueryCommand>
+
+    <Query>
+      <![CDATA[
+	/*
+	Mapping Name: 
+	m_p0401a_FOTPS_to_EE_Name_UI
+	m_p0401c_FOTPS_to_EE_InstnID_UI
+	m_p0401d_FOTPS_to_EE_OtherID_UI
+	m_p0401b_FOTPS_to_EE_AcctID_UI
+	m_p0401e_File_EE_to_EE_ExtAcctID_Name_U 
+	
+	Source(s): FO_TRXN_PARTY_STAGE, EXTERNAL_ENTITY
+	Mode: INSERT
+	Target: EXTERNAL_ENTITY
+	
+	Description: 
+	Select the distinct sets of external names, external account identifiers,
+	institution identifiers, party identifiers from todays Front Office
+	Transactions and insert new records in External Entity table
+	*/
+	
+	WITH ExternalEntityNames AS (
+	/*Select the distinct sets of external names 
+	from todays Front Office Transactions*/
+	SELECT DISTINCT
+	       FOTPS.PARTY_AUG_NM,
+	       FOTPS.DATA_DUMP_DT,
+	       EE.EXTRL_NTITY_SEQ_ID,
+	       'NM' AS EXTRL_NTITY_TYPE_CD,
+	       FOTPS.PRCSNG_BATCH_NM,
+	       --KC.BUS_DMN_ST,
+	      @DefaultJurisdiction AS JURISDICTION,
+		  FOTPS.JRSDCN_CD AS FOT_JURISDICTION --added for watchlist derivation
+	FROM
+	    /*Front Office Transaction Party*/
+	    FO_TRXN_PARTY_STAGE FOTPS
+	    /*Derived Entity*/
+	    LEFT OUTER JOIN EXTERNAL_ENTITY EE 
+	                    ON FOTPS.PARTY_AUG_NM = EE.EXTRL_NTITY_NM
+						AND COALESCE(FOTPS.JRSDCN_CD,@DefaultJurisdiction)  = EE.JRSDCN_CD --adding filter to fetch all records for one
+	    /*Processing Batch Control*/
+	    INNER JOIN KDD_PRCSNG_BATCH_CONTROL KPBC 
+	               ON FOTPS.PRCSNG_BATCH_NM = KPBC.PRCSNG_BATCH_NM
+	    /*Centricity*/
+	/*     LEFT OUTER JOIN KDD_CENTRICITY KC
+	    /*Hard-coded key for the External Entity centricity*/
+	      /*             ON KC.CNTRY_ID = 113000011 */ 
+	WHERE
+	      /*Processing Date*/
+	      FOTPS.DATA_DUMP_DT = KPBC.DATA_DUMP_DT
+	      AND FOTPS.PARTY_AUG_NM IS NOT NULL
+	),
+	
+	ExternalEntityAcctIDS AS (
+	/*Select the distinct sets of external account identifiers 
+	from todays Front Office Transactions*/
+	SELECT DISTINCT	
+	        FOTPS.PARTY_ID,	
+	        FOTPS.PARTY_ID_TYPE_CD,	
+	        FOTPS.HOLDG_INSTN_SEQ_ID,
+	        FOTPS.DATA_DUMP_DT,	
+	        FOTPS.PRCSNG_BATCH_NM,	
+	        EE.EXTRL_NTITY_SEQ_ID,	
+	      --  KC.BUS_DMN_ST,	
+	        @DefaultJurisdiction AS JURISDICTION,
+            FOTPS.JRSDCN_CD AS FOT_JURISDICTION --added for watchlist derivation			
+	FROM	
+	    /*Front Office Transaction Party*/
+	    FO_TRXN_PARTY_STAGE FOTPS
+	    /*Derived Entity*/
+	    LEFT OUTER JOIN EXTERNAL_ENTITY EE 
+	                    ON FOTPS.PARTY_ID = EE.EXTRL_NTITY_ID	
+	                     AND FOTPS.PARTY_ID_TYPE_CD =	EE.EXTRL_NTITY_TYPE_CD	
+	                     AND FOTPS.HOLDG_INSTN_SEQ_ID = EE.INSTN_SEQ_ID
+						 AND COALESCE(FOTPS.JRSDCN_CD,@DefaultJurisdiction)  = EE.JRSDCN_CD --adding filter to fetch all records for one
+	    /*Processing Batch Control*/
+	    INNER JOIN KDD_PRCSNG_BATCH_CONTROL KPBC 
+	               ON FOTPS.PRCSNG_BATCH_NM = KPBC.PRCSNG_BATCH_NM
+	    /*Centricity*/
+	/*     LEFT OUTER JOIN KDD_CENTRICITY KC
+	    /*Hard-coded key for the External Entity centricity*/
+	                  /* ON KC.CNTRY_ID = 113000011  */
+	WHERE 
+	     /*Processing Date*/
+	     FOTPS.DATA_DUMP_DT = KPBC.DATA_DUMP_DT
+	     AND FOTPS.PARTY_ID IS NOT NULL
+	     AND FOTPS.HOLDG_INSTN_SEQ_ID IS NOT NULL
+	     AND FOTPS.PARTY_ID_TYPE_CD = 'XA'	
+	),
+	
+	ExternalEntityInstnIDS AS (
+	/*Select the distinct sets of institution identifiers
+	from todays Front Office Transactions*/
+	SELECT DISTINCT
+	       FOTPS.INSTN_SEQ_ID,
+	       FOTPS.DATA_DUMP_DT,
+	       FOTPS.PRCSNG_BATCH_NM,
+	       EE.EXTRL_NTITY_SEQ_ID,
+	       'INST' AS EXTRL_NTITY_TYPE_CD,
+	       --KC.BUS_DMN_ST,
+	       @DefaultJurisdiction AS JURISDICTION,
+           FOTPS.JRSDCN_CD AS FOT_JURISDICTION --added for watchlist derivation	
+	FROM
+	    /*Front Office Transaction Party*/
+	    FO_TRXN_PARTY_STAGE FOTPS
+	    /*Derived Entity*/
+	    LEFT OUTER JOIN EXTERNAL_ENTITY EE 
+	                   ON FOTPS.INSTN_SEQ_ID = EE.INSTN_SEQ_ID 
+	                   AND EE.EXTRL_NTITY_TYPE_CD = 'INST'
+					   AND COALESCE(FOTPS.JRSDCN_CD,@DefaultJurisdiction)  = EE.JRSDCN_CD --adding filter to fetch all records for one
+	    /*Processing Batch Control*/
+	    INNER JOIN KDD_PRCSNG_BATCH_CONTROL KPBC 
+	              ON FOTPS.PRCSNG_BATCH_NM = KPBC.PRCSNG_BATCH_NM
+	    /*Centricity*/
+	/*     LEFT OUTER JOIN KDD_CENTRICITY KC */
+	    /*Hard-coded key for the External Entity centricity*/
+	               /*   ON KC.CNTRY_ID = 113000011 */
+	WHERE
+	     /*Processing Date*/
+	     FOTPS.DATA_DUMP_DT = KPBC.DATA_DUMP_DT
+	     AND FOTPS.INSTN_SEQ_ID IS NOT NULL
+	     AND FOTPS.PARTY_ID_TYPE_CD IN (@BankCodeList)
+	),
+	
+	ExternalEntityPartyIDS AS (
+	/*Select the distinct sets of party identifiers
+	from todays Front Office Transactions*/
+	SELECT DISTINCT
+	    FOTPS.PARTY_ID,
+	    FOTPS.PARTY_ID_TYPE_CD,
+	    FOTPS.DATA_DUMP_DT,
+	    FOTPS.PRCSNG_BATCH_NM,
+	    EE.EXTRL_NTITY_SEQ_ID,
+	   --KC.BUS_DMN_ST,
+	    @DefaultJurisdiction AS JURISDICTION,
+		FOTPS.JRSDCN_CD AS FOT_JURISDICTION  --added for watchlist derivation	
+	FROM
+	    /*Front Office Transaction Party*/
+	    FO_TRXN_PARTY_STAGE FOTPS
+	    /*Derived Entity*/
+	    LEFT OUTER JOIN EXTERNAL_ENTITY EE 
+	                   ON FOTPS.PARTY_ID = EE.EXTRL_NTITY_ID
+	                   AND FOTPS.PARTY_ID_TYPE_CD = EE.EXTRL_NTITY_TYPE_CD
+					   AND COALESCE(FOTPS.JRSDCN_CD,@DefaultJurisdiction)  = EE.JRSDCN_CD --adding filter to fetch all records for one
+	    /*Processing Batch Control*/
+	    INNER JOIN KDD_PRCSNG_BATCH_CONTROL KPBC 
+	               ON FOTPS.PRCSNG_BATCH_NM = KPBC.PRCSNG_BATCH_NM
+	    /*Centricity*/
+	 /*    LEFT OUTER JOIN KDD_CENTRICITY KC  */
+	    /*Hard-coded key for the External Entity centricity*/
+/* 	               ON KC.CNTRY_ID = 113000011 */
+	WHERE
+	        /*Processing Date*/       
+	        FOTPS.DATA_DUMP_DT = KPBC.DATA_DUMP_DT
+	    AND FOTPS.PARTY_ID IS NOT NULL
+	    AND FOTPS.PARTY_ID_TYPE_CD IS NOT NULL
+	    /*Exclude institutions, external accounts, internal accounts,
+	    and customers (handled in separate mappings)*/
+	    AND FOTPS.PARTY_ID_TYPE_CD NOT IN (@BankCodeList)
+	    AND FOTPS.PARTY_ID_TYPE_CD NOT IN ('XA','INST', 'IA', 'GL')
+	)
+	
+	/*Insert new external entity record*/
+	SELECT
+	      N.PARTY_AUG_NM AS EXTRL_NTITY_NM,
+	      NULL AS EXTRL_NTITY_ID,	
+	      N.EXTRL_NTITY_TYPE_CD AS EXTRL_NTITY_TYPE_CD,	
+	      0 AS EXTRL_NTITY_EFCTV_RISK_NB,
+	      N.DATA_DUMP_DT AS LAST_ACTVY_DT,	
+	      NULL AS INSTN_SEQ_ID,
+	      COALESCE(N.FOT_JURISDICTION,N.JURISDICTION) AS JRSDCN_CD,	
+	      --N.BUS_DMN_ST AS BUS_DMN_LIST_TX
+		  (select KC.BUS_DMN_ST from KDD_CENTRICITY KC where KC.CNTRY_ID = 113000011) as BUS_DMN_LIST_TX
+	FROM 
+		   EXTERNALENTITYNAMES N
+	WHERE N.EXTRL_NTITY_SEQ_ID IS NULL
+	
+	UNION
+	
+	SELECT
+	      NULL AS EXTRL_NTITY_NM,
+	      A.PARTY_ID AS EXTRL_NTITY_ID,	
+	      A.PARTY_ID_TYPE_CD AS EXTRL_NTITY_TYPE_CD,	
+	      0 AS EXTRL_NTITY_EFCTV_RISK_NB,
+	      A.DATA_DUMP_DT AS LAST_ACTVY_DT,	
+	      A.HOLDG_INSTN_SEQ_ID AS INSTN_SEQ_ID,	
+	      COALESCE(A.FOT_JURISDICTION,A.JURISDICTION) AS JRSDCN_CD,	
+	      --A.BUS_DMN_ST AS BUS_DMN_LIST_TX
+		  (select KC.BUS_DMN_ST from KDD_CENTRICITY KC where KC.CNTRY_ID = 113000011) as BUS_DMN_LIST_TX
+	FROM 
+		   EXTERNALENTITYACCTIDS A
+	WHERE A.EXTRL_NTITY_SEQ_ID IS NULL
+	
+	UNION
+	
+	SELECT
+	      NULL AS EXTRL_NTITY_NM,
+	      IM.INSTN_ID  AS EXTRL_NTITY_ID,
+	      I.EXTRL_NTITY_TYPE_CD AS EXTRL_NTITY_TYPE_CD,
+	      0 AS EXTRL_NTITY_EFCTV_RISK_NB,
+	      I.DATA_DUMP_DT AS LAST_ACTVY_DT,	
+	      I.INSTN_SEQ_ID AS INSTN_SEQ_ID,	        
+	      COALESCE(I.FOT_JURISDICTION,I.JURISDICTION) AS JRSDCN_CD,	
+	      --I.BUS_DMN_ST AS BUS_DMN_LIST_TX
+		  (select KC.BUS_DMN_ST from KDD_CENTRICITY KC where KC.CNTRY_ID = 113000011) as BUS_DMN_LIST_TX
+	FROM 
+		   EXTERNALENTITYINSTNIDS I
+	  /*Use the INSTN_SEQ_ID to lookup the INSTN_ID that was first found
+	  with this institution. Use that in the EE table.*/
+	  LEFT OUTER JOIN INSTN_MASTER IM 
+	            ON I.INSTN_SEQ_ID = IM.INSTN_SEQ_ID
+	WHERE I.EXTRL_NTITY_SEQ_ID IS NULL
+	  
+	UNION
+	
+	SELECT
+	      NULL AS EXTRL_NTITY_NM,
+	      P.PARTY_ID AS EXTRL_NTITY_ID,
+	      P.PARTY_ID_TYPE_CD AS EXTRL_NTITY_TYPE_CD,
+	      0 AS EXTRL_NTITY_EFCTV_RISK_NB,
+	      P.DATA_DUMP_DT AS LAST_ACTVY_DT,	
+	      NULL AS INSTN_SEQ_ID,
+	      COALESCE(P.FOT_JURISDICTION,P.JURISDICTION) AS JRSDCN_CD,	
+	      --P.BUS_DMN_ST AS BUS_DMN_LIST_TX
+		  (select KC.BUS_DMN_ST from KDD_CENTRICITY KC where KC.CNTRY_ID = 113000011) as BUS_DMN_LIST_TX
+	FROM 
+		   EXTERNALENTITYPARTYIDS P
+	WHERE P.EXTRL_NTITY_SEQ_ID IS NULL
+      ]]>
+    </Query>
+    <Field name="MantasDerivedEntityIdentifier" type="INTEGER" column="EXTRL_NTITY_SEQ_ID" derivation="SEQUENCE_ID"/>
+    <Field name="LastProcessingBatch" type="STRING" column="LAST_PRCSNG_BATCH_NM" derivation="PROCESSING_BATCH"/>
+    <Field name="MantasInstitutionIdentifier" type="INTEGER" column="INSTN_SEQ_ID"/>
+    <Field name="SubmissionDate" type="DATE" column="DATA_DUMP_DT" derivation="PROCESSING_DATE"/>
+    <Field name="LastUpdateDate" type="DATE" column="LAST_ACTVY_DT"/>
+    <Field name="EffectiveRisk" type="INTEGER" column="EXTRL_NTITY_EFCTV_RISK_NB" default="0"/>
+    <Field name="DerivedEntityType" type="STRING" column="EXTRL_NTITY_TYPE_CD"/>
+    <Field name="DerivedEntityIdentifier" type="STRING" column="EXTRL_NTITY_ID"/>
+    <Field name="DerivedEntityName" type="STRING" column="EXTRL_NTITY_NM"/>
+    <Field name="Jurisdiction" type="STRING" column="JRSDCN_CD"/>
+    <Field name="BusinessDomains" type="STRING" column="BUS_DMN_LIST_TX"/>
+</DataMap>

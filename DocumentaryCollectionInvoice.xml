@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="DocumentaryCollectionInvoice" table="DOCMNTRY_COLL_INVOICE" businessKey="CollectionReferenceIdentifier,InvoiceNumber" loadOperation="Append">
+    <Field name="CollectionReferenceIdentifier" type="STRING" length="16" column="DOC_COLL_CNTRCT_INTRL_ID" DIS="true" requirement="M" uppercase="true"/>
+    <Field name="InvoiceNumber" type="STRING" length="50" column="INVOICE_NB" DIS="true" requirement="M"/>
+    <Field name="InvoiceDate" type="DATE" column="INVOICE_DT" DIS="true" requirement="O"/>
+    <Field name="InvoiceAmount" type="REAL" length="20" column="INVOICE_AMT" DIS="true" requirement="O"/>
+    <Field name="InvoiceCurrency-Activity" type="STRING" length="3" column="INVOICE_CRNCY_CD" DIS="true" requirement="O"/>
+    <Field name="InvoiceDetails" type="STRING" length="50" column="INVOICE_DTLS" DIS="true" requirement="O"/>
+    <Field name="SourceSystem" type="STRING" length="3" column="SRC_SYS_CD" DIS="true" requirement="O"/>
+    <Field name="InvoiceAmount-Activity" type="REAL" length="20" column="INVOICE_ACTVY_AMT" DIS="true" requirement="O"/>
+    <Field name="OracleCollectionInvoiceIdentifier" type="INTEGER" column="DOC_COLL_INVOICE_SEQ_ID" derivation="SEQUENCE_ID"/>
+    <Field name="ProcessingBatch" type="STRING" column="PRCSNG_BATCH_NM" derivation="PROCESSING_BATCH"/>
+    <Field name="SubmissionDate" type="DATE" column="DATA_DUMP_DT" derivation="PROCESSING_DATE"/>
+</DataMap>

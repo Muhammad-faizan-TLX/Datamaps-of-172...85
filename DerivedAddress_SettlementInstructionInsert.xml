@@ -1,0 +1,117 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="DerivedAddress_SettlementInstructionInsert" table="DERIVED_ADDRESS" businessKey="MantasDerivedAddressIdentifier"  loadOperation="Append">
+    <Query>
+      <![CDATA[
+/*
+Mapping Name: 
+m_p3403a_INST_to_DA_UI
+
+Source(s): INSTRUCTION, DERIVED_ADDRESS
+Mode: INSERT
+Target: DERIVED_ADDRESS
+
+Description:
+This mapping inserts new records into Derived Address table*/
+WITH SQINSTRUCTION AS
+(SELECT DISTINCT
+       INST.PHYS_DLVR_ADDR_LINE1_TX AS ADDR_STRT_LINE1_TX, 
+       INST.PHYS_DLVR_ADDR_LINE2_TX AS ADDR_STRT_LINE2_TX, 
+	   
+       /*Builds the street address from multiple street address lines.*/
+       CASE WHEN rtrim(INST.PHYS_DLVR_ADDR_LINE1_TX)||rtrim(' '||INST.PHYS_DLVR_ADDR_LINE2_TX) IS NOT NULL
+					THEN rtrim(INST.PHYS_DLVR_ADDR_LINE1_TX)||rtrim(' '||INST.PHYS_DLVR_ADDR_LINE2_TX)
+            WHEN INST.PHYS_DLVR_ADDR_CITY_NM IS NULL
+                 AND INST.PHYS_DLVR_ADDR_STATE_CD IS NULL
+                 AND INST.PHYS_DLVR_ADDR_POSTL_CD IS NULL
+					THEN NULL
+            ELSE rtrim(' ' || INST.PHYS_DLVR_ADDR_CITY_NM) ||  
+                 rtrim(' ' || INST.PHYS_DLVR_ADDR_STATE_CD ) || 
+                 rtrim(' ' || INST.PHYS_DLVR_ADDR_CNTRY_CD) ||
+                 rtrim (' '|| INST.PHYS_DLVR_ADDR_POSTL_CD)
+            END AS DPLY_ADDR_TX,      
+
+       CASE WHEN (INST.PHYS_DLVR_ADDR_LINE1_TX IS NOT NULL
+                  AND INST.PHYS_DLVR_ADDR_CITY_NM IS NOT NULL
+                  AND INST.PHYS_DLVR_ADDR_CNTRY_CD IS NOT NULL)
+                OR
+                  (INST.PHYS_DLVR_ADDR_POSTL_CD IS NOT NULL
+                  AND INST.PHYS_DLVR_ADDR_CNTRY_CD IS NOT NULL)
+            THEN 'Y'
+            ELSE 'N'
+            END AS MANTAS_FOCUS_FL,
+		
+		ROW_NUMBER () OVER (
+					PARTITION BY INST.PHYS_DLVR_ADDR_LINE1_TX, INST.PHYS_DLVR_ADDR_LINE2_TX, INST.PHYS_DLVR_ADDR_CITY_NM, INST.PHYS_DLVR_ADDR_STATE_CD, INST.PHYS_DLVR_ADDR_CNTRY_CD
+                    ORDER BY     INST.PHYS_DLVR_ADDR_LINE1_TX, INST.PHYS_DLVR_ADDR_LINE2_TX, INST.PHYS_DLVR_ADDR_CITY_NM, INST.PHYS_DLVR_ADDR_STATE_CD, INST.PHYS_DLVR_ADDR_CNTRY_CD
+					) AS DUP,
+
+       INST.PHYS_DLVR_ADDR_CITY_NM AS ADDR_CITY_NM,
+       INST.PHYS_DLVR_ADDR_STATE_CD AS ADDR_STATE_CD,
+       INST.PHYS_DLVR_ADDR_CNTRY_CD AS ADDR_CNTRY_CD,
+       INST.PHYS_DLVR_ADDR_POSTL_CD AS ADDR_POSTL_CD,
+       INST.DATA_DUMP_DT AS LAST_ACTVY_DT,
+       @DefaultJurisdiction AS JRSDCN_CD,
+       KC.BUS_DMN_ST AS BUS_DMN_LIST_TX
+FROM
+    /*Settlement Instruction*/
+    INSTRUCTION INST
+    /*Derived Address*/ 
+    LEFT OUTER JOIN DERIVED_ADDRESS DA 
+          ON COALESCE(INST.PHYS_DLVR_ADDR_LINE1_TX, '*') = COALESCE(DA.ADDR_STRT_LINE1_TX, '*')
+          AND COALESCE(INST.PHYS_DLVR_ADDR_LINE2_TX, '*') = COALESCE(DA.ADDR_STRT_LINE2_TX, '*')
+          AND COALESCE(INST.PHYS_DLVR_ADDR_CITY_NM , '*') = COALESCE(DA.ADDR_CITY_NM, '*')
+          AND COALESCE(INST.PHYS_DLVR_ADDR_STATE_CD, '*') = COALESCE(DA.ADDR_STATE_CD, '*')
+          AND INST.PHYS_DLVR_ADDR_CNTRY_CD = DA.ADDR_CNTRY_CD
+    /*Processing Batch Control*/
+    INNER JOIN KDD_PRCSNG_BATCH_CONTROL KPBC ON INST.PRCSNG_BATCH_NM = KPBC.PRCSNG_BATCH_NM
+    /*Entity Type*/
+    LEFT OUTER JOIN KDD_CENTRICITY KC ON KC.CNTRY_ID = 113000012
+WHERE
+     /*Processing Date*/
+     INST.DATA_DUMP_DT = KPBC.DATA_DUMP_DT   
+     AND INST.PHYS_DLVR_ADDR_CNTRY_CD IS NOT NULL
+     AND DA.DERVD_ADDR_SEQ_ID IS NULL
+)
+
+SELECT 
+       S.ADDR_STRT_LINE1_TX, 
+       S.ADDR_STRT_LINE2_TX, 
+       S.DPLY_ADDR_TX,      
+       S.MANTAS_FOCUS_FL,
+       S.ADDR_CITY_NM,
+       S.ADDR_STATE_CD,
+       S.ADDR_CNTRY_CD,
+	   S.ADDR_POSTL_CD,
+       S.LAST_ACTVY_DT,
+       0 AS DERVD_ADDR_LIST_RISK_NB,
+       S.JRSDCN_CD,
+       S.BUS_DMN_LIST_TX
+FROM  SQINSTRUCTION S
+Where DUP = 1 
+ORDER BY 
+       S.ADDR_STRT_LINE1_TX, 
+       S.ADDR_STRT_LINE2_TX, 
+       S.ADDR_CITY_NM,
+       S.ADDR_STATE_CD,
+       S.ADDR_CNTRY_CD
+            
+                       
+      ]]>
+    </Query>
+    <Field name="MantasDerivedAddressIdentifier" type="INTEGER" column="DERVD_ADDR_SEQ_ID" derivation="SEQUENCE_ID"/>
+    <Field name="WatchListRisk" type="INTEGER" column="DERVD_ADDR_LIST_RISK_NB" default="0"/>
+    <Field name="LastProcessingBatch" type="STRING" column="PRCSNG_BATCH_NM" derivation="PROCESSING_BATCH"/>
+    <Field name="SubmissionDate" type="DATE" column="DATA_DUMP_DT" derivation="PROCESSING_DATE"/>
+    <Field name="AddressLine2" type="STRING" column="ADDR_STRT_LINE2_TX"/>
+    <Field name="AddressLine1" type="STRING" column="ADDR_STRT_LINE1_TX"/>
+    <Field name="LastUpdateDate" type="DATE" column="LAST_ACTVY_DT"/>
+    <Field name="Country" type="STRING" column="ADDR_CNTRY_CD"/>
+    <Field name="PostalCode" type="STRING" column="ADDR_POSTL_CD"/>
+    <Field name="State" type="STRING" column="ADDR_STATE_CD"/>
+    <Field name="City" type="STRING" column="ADDR_CITY_NM"/>
+    <Field name="Address" type="STRING" column="DPLY_ADDR_TX"/>
+    <Field name="Jurisdiction" type="STRING" column="JRSDCN_CD"/>
+    <Field name="BusinessDomains" type="STRING" column="BUS_DMN_LIST_TX"/>
+    <Field name="MantasFocusFlag" type="STRING" column="MANTAS_FOCUS_FL"/>
+    <Field name="EffectiveRisk" type="INTEGER" column="DERVD_ADDR_EFCTV_RISK_NB" default="0" derivation="CONSTANT"/>
+</DataMap>

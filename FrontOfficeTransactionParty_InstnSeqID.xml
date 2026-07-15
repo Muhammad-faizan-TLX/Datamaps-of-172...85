@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="FrontOfficeTransactionParty" table="FO_TRXN_PARTY_STAGE" businessKey="TransactionReferenceIdentifier,PartyRole" loadOperation="Update">
+<Query>
+<![CDATA[
+/*
+UPDATE THE FOTPS RECORDSA INSTITUTION SEQUENCE ID.
+*/
+SELECT FO_TRXN_INTRL_ID,
+       FO_TRXN_PARTY_ROLE_CD,
+       MAX(INSTN_SEQ_ID) AS INSTN_SEQ_ID
+FROM (SELECT FOTPS.FO_TRXN_INTRL_ID,
+                        FOTPS.FO_TRXN_PARTY_ROLE_CD,
+                        NVL(AIIIM.INSTN_SEQ_ID, 2) AS INSTN_SEQ_ID
+          FROM FO_TRXN_PARTY_STAGE FOTPS
+          LEFT OUTER JOIN ACCT_ID_INSTN_ID_MAP AIIIM ON 
+          CASE WHEN
+                   FOTPS.PARTY_ID_TYPE_CD =  'BIC' THEN SUBSTR(FOTPS.PARTY_ID, 1, 6) 
+               ELSE 
+                   FOTPS.PARTY_ID 
+               END = AIIIM.INSTN_ID AND FOTPS.PARTY_ID_TYPE_CD = AIIIM.INSTN_ID_TYPE_CD
+         INNER JOIN KDD_PRCSNG_BATCH_CONTROL KPBC ON KPBC.PRCSNG_BATCH_NM = FOTPS.PRCSNG_BATCH_NM
+                                                  AND FOTPS.DATA_DUMP_DT =  KPBC.DATA_DUMP_DT
+         WHERE FOTPS.PARTY_ID IS NOT NULL
+           AND FOTPS.PARTY_ID_TYPE_CD IN (@BankCodeList) /*should get the value from dataIngest.xml file*/
+        
+        UNION ALL
+        
+        SELECT FOTPS.FO_TRXN_INTRL_ID,
+               FOTPS.FO_TRXN_PARTY_ROLE_CD,
+               MAX(AIIIM.INSTN_SEQ_ID) AS INSTN_SEQ_ID
+          FROM FO_TRXN_PARTY_STAGE FOTPS
+         INNER JOIN ACCT_ID_INSTN_ID_MAP AIIIM ON FOTPS.PARTY_ID =  AIIIM.ACCT_INTRL_ID
+         INNER JOIN KDD_PRCSNG_BATCH_CONTROL KPBC ON KPBC.PRCSNG_BATCH_NM = FOTPS.PRCSNG_BATCH_NM
+                                                  AND FOTPS.DATA_DUMP_DT =  KPBC.DATA_DUMP_DT
+         WHERE FOTPS.PARTY_ID IS NOT NULL
+           AND FOTPS.PARTY_ID_TYPE_CD = 'IA'
+         GROUP BY FOTPS.FO_TRXN_INTRL_ID, FOTPS.FO_TRXN_PARTY_ROLE_CD)
+WHERE INSTN_SEQ_ID <> 2
+GROUP BY FO_TRXN_INTRL_ID, FO_TRXN_PARTY_ROLE_CD
+]]>
+</Query>
+    <Field name="TransactionReferenceIdentifier" type="STRING" column="FO_TRXN_INTRL_ID" />
+    <Field name="PartyRole" type="STRING"  column="FO_TRXN_PARTY_ROLE_CD" />
+    <Field name="MantasFinancialInstitutionIdentifier" type="INTEGER" column="INSTN_SEQ_ID" />
+ </DataMap>

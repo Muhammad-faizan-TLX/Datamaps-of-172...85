@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="DocumentaryCollectionContractEvent" table="DOCMNTRY_COLL_CNTRCT_EVENT" businessKey="CollectionReferenceIdentifier,CollectionEventNumber" loadOperation="Update">
+ <Query>
+ <![CDATA[       
+    SELECT  
+		DCCAS.ACK_DT,
+        DCCAS.ACK_AMT,
+        DCCAS.ACK_AMT_CRNCY_CD,
+		DCCAS.DOC_COLL_CNTRCT_INTRL_ID,
+		DCCAS.COLL_EVENT_NB,
+		DCCE.COLL_EVENT_TYPE_CD,
+		DCCE.DOC_COLL_CNTRCT_EVENT_SEQ_ID,
+        DCCAS.ACK_ACTVY_AMT
+	  FROM DOCMNTRY_COLL_CNTRCT_ACK_STG DCCAS
+		   INNER JOIN DOCMNTRY_COLL_CNTRCT_EVENT DCCE ON DCCAS.DOC_COLL_CNTRCT_INTRL_ID = DCCE.DOC_COLL_CNTRCT_INTRL_ID
+					  AND DCCAS.Coll_Event_Nb = DCCE.COLL_EVENT_NB
+  ]]>  
+  </Query>
+    <Field name="AcknowledgementDate" type="DATE" column="ACK_DT"/>
+    <Field name="AmountAcknowledged" type="REAL" column="ACK_AMT"/>
+    <Field name="AmountAcknowledgedCurrency-Activity" type="STRING" column="ACK_AMT_CRNCY_CD"/>
+	<Field name="CollectionReferenceIdentifier" type="STRING" column="DOC_COLL_CNTRCT_INTRL_ID"/>
+	<Field name="CollectionEventNumber" type="INTEGER" column="COLL_EVENT_NB"/>
+	<Field name="CollectionEventTypeCode" type="STRING" column="COLL_EVENT_TYPE_CD"/>
+	<Field name="OracleCollectionEventIdentifier" type="INTEGER" column="DOC_COLL_CNTRCT_EVENT_SEQ_ID"/>
+    <Field name="AmountAcknowledged-Activity" type="REAL" column="ACK_ACTVY_AMT"/>
+</DataMap>

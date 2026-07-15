@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="DocCollectionContractAcknowlegementStage" table="DOCMNTRY_COLL_CNTRCT_ACK_STG" businessKey="CollectionReferenceIdentifier,CollectionEventNumber,AcknowledgementDate" loadOperation="Stage">
+    <Field name="CollectionReferenceIdentifier" type="STRING" length="16" column="DOC_COLL_CNTRCT_INTRL_ID" DIS="true" requirement="M" uppercase="true"/>
+    <Field name="CollectionEventNumber" type="INTEGER" length="10" column="COLL_EVENT_NB" DIS="true" requirement="M"/>
+    <Field name="AcknowledgementDate" type="DATE" column="ACK_DT" DIS="true" requirement="M"/>
+    <Field name="AmountAcknowledged" type="REAL" length="20" column="ACK_AMT" DIS="true" requirement="O"/>
+    <Field name="AmountAcknowledgedCurrency-Activity" type="STRING" length="3" column="ACK_AMT_CRNCY_CD" DIS="true" requirement="O"/>
+    <Field name="AmountAcknowledged-Activity" type="REAL" length="20" column="ACK_ACTVY_AMT" DIS="true" requirement="O"/>
+</DataMap>

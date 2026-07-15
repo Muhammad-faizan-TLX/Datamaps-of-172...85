@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="DocumentaryCollectionContractAcceptanceStage" table="DOCMNTRY_COLL_CNTRCT_ACC_STG" businessKey="CollectionReferenceIdentifierUK,CollectionEventNumber,AcceptanceDate" loadOperation="Stage">
+    <Field name="CollectionReferenceIdentifierUK" type="STRING" length="16" column="DOC_COLL_CNTRCT_INTRL_ID" DIS="true" requirement="M" uppercase="true"/>
+    <Field name="CollectionEventNumber" type="INTEGER" length="10" column="COLL_EVENT_NB" DIS="true" requirement="M"/>
+    <Field name="AcceptanceDate" type="DATE" column="ACCPT_DT" DIS="true" requirement="M"/>
+    <Field name="AcceptedAmount" type="REAL" length="20" column="ACCPTD_AMT" DIS="true" requirement="O"/>
+    <Field name="AcceptedAmountCurrency-Activity" type="STRING" length="3" column="ACCPTD_AMT_CRNCY_CD" DIS="true" requirement="O"/>
+    <Field name="AcceptedMaturityDate" type="DATE" column="ACCPTD_MATURITY_DT" DIS="true" requirement="O"/>
+    <Field name="AcceptedInformation" type="STRING" length="255" column="ACCPTD_INFO_TX" DIS="true" requirement="O"/>
+    <Field name="AcceptedAmount-Activity" type="REAL" length="20" column="ACCPTD_ACTVY_AMT" DIS="true" requirement="O"/>
+</DataMap>

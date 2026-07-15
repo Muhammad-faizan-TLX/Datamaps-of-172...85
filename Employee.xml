@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="Employee" table="EMP" businessKey="EmployeeIdentifier" loadOperation="Overwrite" sourceTable="STG_EMPLOYEE_MASTER">
+    <Field name="EmployeeIdentifier" type="STRING" length="50" column="EMP_INTRL_ID" DIS="true" requirement="M" sourceColumn="V_EMPLOYEE_ID"/>
+    <Field name="FirstName" type="STRING" length="30" column="FIRST_NM" DIS="true" requirement="M" sourceColumn="V_FIRST_NAME" uppercase="true"/>
+    <Field name="MiddleName" type="STRING" length="30" column="MIDL_NM" DIS="true" requirement="O" sourceColumn="V_MIDDLE_NAME" uppercase="true"/>
+    <Field name="LastName" type="STRING" length="30" column="LAST_NM" DIS="true" requirement="M" sourceColumn="V_LAST_NAME" uppercase="true"/>
+    <Field name="DisplayName" type="STRING" length="50" column="FULL_NM" DIS="true" requirement="O" sourceColumn="V_DISPLAY_NAME"/>
+    <Field name="TaxIdentifier" type="STRING" length="20" column="TAX_ID_NB" DIS="true" requirement="O" sourceColumn="V_EMPLOYEE_TAX_ID"/>
+    <Field name="TaxIdentifierFormat" type="STRING" length="1" column="TAX_ID_FRMT_CD" DIS="true" requirement="O" sourceColumn="F_EMPLOYEE_TAX_ID_FORMAT_IND"/>
+    <Field name="EmployeeType" type="STRING" length="1" column="EMP_TYPE_CD" DIS="true" requirement="M" domain="E|T|C|B" sourceColumn="V_EMPLOYEE_TYPE"/>
+    <Field name="JobTitle" type="STRING" length="30" column="TITL_NM" DIS="true" requirement="O" sourceColumn="V_JOB_TITLE" uppercase="true"/>
+    <Field name="JobDescription" type="STRING" length="30" column="JOB_DESC_TX" DIS="true" requirement="O" sourceColumn="V_JOB_DESCRIPTION"/>
+    <Field name="PartorFullTime" type="STRING" length="1" column="PART_FULL_TM_CD" DIS="true" requirement="O" domain="F|P" sourceColumn="F_PART_FULL_TIME_IND"/>
+    <Field name="EmploymentStatus" type="STRING" length="1" column="EMP_STAT_CD" DIS="true" requirement="O" domain="A|I|L|P|S|T" sourceColumn="V_EMPLOYMENT_STATUS"/>
+    <Field name="StatusDate" type="DATE" column="EMP_TERM_DT" DIS="true" requirement="O" sourceColumn="D_EMPLOYMENT_STATUS_DATE"/>
+    <Field name="HireDate" type="DATE" column="EMP_HIRE_DT" DIS="true" requirement="O" sourceColumn="D_HIRE_DATE"/>
+    <Field name="CompanyName" type="STRING" length="30" column="EMP_CMPY_NM" DIS="true" requirement="O" sourceColumn="V_COMPANY_NAME" uppercase="true"/>
+    <Field name="OfficeIdentifier" type="STRING" length="50" column="OFC_ID" DIS="true" requirement="O" sourceColumn="V_BRANCH_CODE"/>
+    <Field name="CostCenter" type="STRING" length="10" column="COST_CTR_ID" DIS="true" requirement="O" sourceColumn="V_COST_CENTER"/>
+    <Field name="LineOrganizationIdentifier" type="STRING" length="50" column="LINE_ORG_INTRL_ID" DIS="true" requirement="O" sourceColumn="V_LOB_CODE"/>
+    <Field name="LineOrganizationName" type="STRING" length="60" column="LINE_ORG_NM" DIS="true" requirement="O" sourceColumn="V_LINE_ORG_NAME" uppercase="true"/>
+    <Field name="LineSupervisorsEmployeeIdentifier" type="STRING" length="50" column="SUPVSR_EMP_INTRL_ID" DIS="true" requirement="O" sourceColumn="V_LINE_SUPERVISOR_EMP_ID"/>
+    <Field name="OfficeAddress1" type="STRING" length="60" column="OFC_ADDR_LINE1_TX" DIS="true" requirement="O" sourceColumn="V_OFFICE_ADDRESS_LINE1" uppercase="true"/>
+    <Field name="OfficeAddress2" type="STRING" length="60" column="OFC_ADDR_LINE2_TX" DIS="true" requirement="O" sourceColumn="V_OFFICE_ADDRESS_LINE2"/>
+    <Field name="TraderRepresentativeRole" type="STRING" length="1" column="TRDR_REP_ROLE_CD" DIS="true" requirement="O" domain="1|2|3|4|5|6|7|8" sourceColumn="V_TRADER_REP_ROLE"/>
+    <Field name="RegistrationIdentifier" type="STRING" length="15" column="TRDR_RGSTN_ID" DIS="true" requirement="O" sourceColumn="V_REGISTRATION_ID"/>
+    <Field name="BusinessDomains" type="STRING" length="65" column="BUS_DMN_LIST_TX" DIS="true" requirement="M" sourceColumn="V_BUSINESS_DOMAIN"/>
+    <Field name="Jurisdiction" type="STRING" length="4" column="JRSDCN_CD" DIS="true" requirement="M" sourceColumn="V_DATA_JURISDICTION"/>
+    <Field name="SourceSystem" type="STRING" length="3" column="SRC_SYS_CD" DIS="true" requirement="O" sourceColumn="V_DATA_ORIGIN" sourceCodeset="FSDF_SRC_SYS_CD"/>
+    <Field name="Custom1Date" type="DATE" column="CSTM_1_DT" DIS="true" requirement="O"/>
+    <Field name="Custom2Date" type="DATE" column="CSTM_2_DT" DIS="true" requirement="O"/>
+    <Field name="Custom3Date" type="DATE" column="CSTM_3_DT" DIS="true" requirement="O"/>
+    <Field name="Custom1Real" type="REAL" length="20" column="CSTM_1_RL" DIS="true" requirement="O"/>
+    <Field name="Custom2Real" type="REAL" length="20" column="CSTM_2_RL" DIS="true" requirement="O"/>
+    <Field name="Custom3Real" type="REAL" length="20" column="CSTM_3_RL" DIS="true" requirement="O"/>
+    <Field name="Custom1Text" type="STRING" length="255" column="CSTM_1_TX" DIS="true" requirement="O"/>
+    <Field name="Custom2Text" type="STRING" length="255" column="CSTM_2_TX" DIS="true" requirement="O"/>
+    <Field name="Custom3Text" type="STRING" length="255" column="CSTM_3_TX" DIS="true" requirement="O"/>
+    <Field name="Custom4Text" type="STRING" length="255" column="CSTM_4_TX" DIS="true" requirement="O"/>
+    <Field name="Custom5Text" type="STRING" length="255" column="CSTM_5_TX" DIS="true" requirement="O"/>
+    <Field name="SupervisoryOrganizationIdentifier" type="STRING" length="50" column="SPRVSRY_ORG_INTRL_ID" DIS="true" requirement="O" sourceColumn="V_SUPERVISORY_ORG_ID"/>
+    <Field name="PrimaryServiceTeamIdentifier" type="STRING" length="50" column="SRVC_TEAM_INTRL_ID" DIS="true" requirement="O" sourceColumn="V_PRIM_SERVICE_TEAM_ID"/>
+    <Field name="PrimaryRepresentativeIdentifier" type="STRING" length="50" column="NTWK_LOGON_ID" DIS="true" requirement="O" sourceColumn="V_PRIMARY_REP_SYS_LOGON_ID"/>
+    <Field name="SupervisionCode" type="STRING" length="1" column="SPRVSN_CD" DIS="true" requirement="O" default="1" sourceColumn="V_SUPERVISION_CODE"/>
+    <Field name="BranchOfficeManagerIndicator" type="STRING" length="1" column="BRNCH_OFFC_MGR_FL" DIS="true" requirement="O" domain="Y|N" sourceColumn="F_BRANCH_OFFICE_MANAGER_IND"/>
+    <Field name="RegistrationDate" type="DATE" column="RGSTN_DT" DIS="true" requirement="O" sourceColumn="D_REGISTRATION_DATE"/>
+    <Field name="SupervisoryPrincipalIdentifier" type="STRING" length="50" column="SPRVSRY_PRNPL_INTRL_ID" DIS="true" requirement="O" sourceColumn="V_SUPERVISORY_PRINCIPAL_ID"/>
+    <Field name="InvestmentPolicyManagerIdentifier" type="STRING" length="50" column="NVSMT_PLCY_MGR_INTRL_ID" DIS="true" requirement="O" sourceColumn="V_INVSTMNT_PLCY_MNGR_ID"/>
+    <Field name="ComplianceOfficerIdentifier" type="STRING" length="50" column="CMPLNC_OFFCR_INTRL_ID" DIS="true" requirement="O" sourceColumn="V_COMPLIANCE_OFFICER_ID"/>
+    <Field name="InformationSensitiveIndicator" type="STRING" length="1" column="SNSTV_INFO_FL" DIS="true" requirement="O" domain="Y|N" default="N" sourceColumn="F_SENSITIVE_INFO_ACCESS_IND"/>
+    <Field name="SecondaryLineofBusiness" type="STRING" length="50" column="SCND_LINE_ORG_INTRL_ID" DIS="true" requirement="O" sourceColumn="V_SEC_LOB_CD"/>
+    <Field name="Re-HireDate" type="DATE" column="EMP_REHIRE_DT" DIS="true" requirement="O"/>
+    <Field name="EmployeeMailCode" type="STRING" length="50" column="EMP_MAIL_TX" DIS="true" requirement="O"/>
+    <Field name="InformationAccessCode" type="STRING" length="3" column="INFO_ACCESS_CD" DIS="true" requirement="O" domain="PUB|PRV"/>
+    <Field name="SurveillanceTerminationDate" type="DATE" column="SURVL_TERM_DT" DIS="true" requirement="O" sourceColumn="D_TERMINATN_SURVLNCE_DATE"/>
+    <Field name="TerminationU5SenttoEmployee" type="DATE" column="EMP_U5_TERM_SENT_DT" DIS="true" requirement="O" sourceColumn="D_TERMINATION_U5_SENT_DATE"/>
+    <Field name="TerminationFINRAFullU5Filing" type="DATE" column="EMP_U5_TERM_FINRA_DT" DIS="true" requirement="O" sourceColumn="D_TERMINATION_FINRA_DATE"/>
+    <Field name="SupervisoryPrincipalStartDate" type="DATE" column="SPRVSRY_PRNPL_START_DT" DIS="true" requirement="O" sourceColumn="D_SUP_PRNCL_START_DATE"/>
+    <Field name="SupervisoryPrincipalEndDate" type="DATE" column="SPRVSRY_PRNPL_END_DT" DIS="true" requirement="O" sourceColumn="D_SUP_PRNCL_END_DATE"/>
+    <Field name="InvestmentPolicyManagerStartDate" type="DATE" column="NVSMT_PLCY_MGR_START_DT" DIS="true" requirement="O" sourceColumn="D_INV_POLCY_MGR_START_DATE"/>
+    <Field name="InvestmentPolicyManagerEndDate" type="DATE" column="NVSMT_PLCY_MGR_END_DT" DIS="true" requirement="O" sourceColumn="D_INV_POLCY_MGR_END_DATE"/>
+    <Field name="InvestmentPolicyIdentifier" type="STRING" length="50" column="EMP_NVSMT_PLCY_ID" DIS="true" requirement="O"/>
+    <Field name="ProcessingBatch" type="STRING" column="PRCSNG_BATCH_NM" derivation="PROCESSING_BATCH"/>
+    <Field name="MantasEmployeeIdentifier" type="INTEGER" column="EMP_SEQ_ID" derivation="SEQUENCE_ID"/>
+    <Field name="SubmissionDate" type="DATE" column="DATA_DUMP_DT" derivation="PROCESSING_DATE"/>
+</DataMap>

@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="DocumentaryCollectionContractEvent" table="DOCMNTRY_COLL_CNTRCT_EVENT" businessKey="CollectionReferenceIdentifier,CollectionEventNumber,CollectionEventTypeCode,OracleCollectionEventIdentifier" loadOperation="Update">
+    <Query>
+ <![CDATA[       
+    SELECT  
+		DCCAS.ACCPT_DT,
+        DCCAS.ACCPTD_AMT ACCPTD_TOT_COLL_AMT,
+        DCCAS.ACCPTD_AMT_CRNCY_CD ACCPTD_COLL_CRNCY_CD,
+        DCCAS.ACCPTD_MATURITY_DT,
+        DCCAS.ACCPTD_INFO_TX,
+		DCCAS.DOC_COLL_CNTRCT_INTRL_ID,
+		DCCAS.COLL_EVENT_NB,
+		DCCE.COLL_EVENT_TYPE_CD,
+		DCCE.DOC_COLL_CNTRCT_EVENT_SEQ_ID,
+        DCCAS.ACCPTD_ACTVY_AMT ACCPTD_TOT_COLL_ACTVY_AMT
+	  FROM DOCMNTRY_COLL_CNTRCT_ACC_STG DCCAS
+		   INNER JOIN DOCMNTRY_COLL_CNTRCT_EVENT DCCE ON 
+       DCCAS.DOC_COLL_CNTRCT_INTRL_ID = DCCE.DOC_COLL_CNTRCT_INTRL_ID
+       AND DCCAS.Coll_Event_Nb = DCCE.COLL_EVENT_NB
+  ]]> 
+  </Query>
+    <Field name="AcceptanceDate" type="DATE" column="ACCPT_DT"/>
+    <Field name="AcceptedTotalCollectionAmount" type="REAL" column="ACCPTD_TOT_COLL_AMT"/>
+    <Field name="AcceptedCollectionCurrency-Activity" type="STRING" column="ACCPTD_COLL_CRNCY_CD"/>
+    <Field name="AcceptedMaturityDate" type="DATE" column="ACCPTD_MATURITY_DT"/>
+    <Field name="AcceptedInformation" type="STRING" column="ACCPTD_INFO_TX"/>
+	<Field name="CollectionReferenceIdentifier" type="STRING" column="DOC_COLL_CNTRCT_INTRL_ID"/>
+	<Field name="CollectionEventNumber" type="INTEGER" column="COLL_EVENT_NB"/>
+	<Field name="CollectionEventTypeCode" type="STRING" column="COLL_EVENT_TYPE_CD"/>
+	<Field name="OracleCollectionEventIdentifier" type="INTEGER" column="DOC_COLL_CNTRCT_EVENT_SEQ_ID"/>
+    <Field name="AcceptedTotalCollectionAmount-Activity" type="REAL" column="ACCPTD_TOT_COLL_ACTVY_AMT"/>
+</DataMap>

@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="ExemptionExcludedAccount" table="KDD_EXMPT_XCLD_ACCT" businessKey="AccountIdentifier,ExemptionIdentifier" loadOperation="InsertOrUpdate">
+<Query>
+<![CDATA[  
+SELECT DISTINCT CT.ACCT_INTRL_ID,
+       KE.EXEMPT_DT EXMPT_DT,
+       1 CREAT_ID,
+       KE.TAX_ID,
+       KE.TAX_ID_FRMT_CD,
+       KE.EXMPT_ID,
+       'Y' as ACTV_FL,
+       NULL as RMVL_DT
+  FROM CURRENCY_TRXN            CT,
+       KDD_EXEMPTION            KE,
+       KDD_CENTRICITY           KC,
+       KDD_PRCSNG_BATCH_CONTROL KPBC,
+       CUST_ACCT                CA,
+       CUST_ACCT_ROLE           CAR,
+       CUST                     CU,
+       ACCT                     AC
+ WHERE CT.ACCT_INTRL_ID = CA.ACCT_INTRL_ID
+   AND KE.CNTRY_ID = KC.CNTRY_ID
+   AND KC.CNTRY_TYPE_CD = 'TI'
+   AND CU.TAX_ID = KE.TAX_ID
+   AND CU.TAX_ID_FRMT_CD = KE.TAX_ID_FRMT_CD
+   AND KE.ENTITY_ID = CU.TAX_ID
+   AND CA.CUST_INTRL_ID = CU.CUST_INTRL_ID
+   AND CT.DATA_DUMP_DT = KPBC.DATA_DUMP_DT
+   AND KE.EXEMPT_EXP_DT > KPBC.DATA_DUMP_DT
+   AND CA.CUST_ACCT_ROLE_CD = CAR.CUST_ACCT_ROLE_CD
+   AND CAR.OWNRSHP_FL = 'Y'
+   AND CA.ACCT_INTRL_ID = AC.ACCT_INTRL_ID
+   AND (KPBC.DATA_DUMP_DT-AC.ACCT_OPEN_DT) <= @NewAccountInDays
+   AND NOT EXISTS (SELECT 1 FROM KDD_EXMPT_XCLD_ACCT KAEE    
+                            WHERE KAEE.ACCT_INTRL_ID = CT.ACCT_INTRL_ID)
+
+]]>
+</Query>  
+	<Field name="AccountIdentifier" type="STRING" length="50" column="ACCT_INTRL_ID"/>
+    <Field name="ExemptionDate" type="DATE" column="EXMPT_DT"/>
+    <Field name="CreatorIdentifier" type="INTEGER" length="10" column="CREAT_ID"/>
+    <Field name="ExemptEntityTaxIdentifier" type="STRING" length="20" column="TAX_ID"/>
+    <Field name="ExemptEntityTaxIdentifierFormat" type="STRING" length="1" column="TAX_ID_FRMT_CD"/>
+    <Field name="ExemptionIdentifier" type="INTEGER" length="20" column="EXMPT_ID"/>
+    <Field name="IsActiveIndicator" type="STRING" length="1" column="ACTV_FL"/>
+    <Field name="RemovalDate" type="DATE" column="RMVL_DT"/>
+</DataMap>

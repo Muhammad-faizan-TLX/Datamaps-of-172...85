@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="DailyAggregateStage" table="DAILY_AGG_STAGE" businessKey="CustomerIdentifier,AccountIdentifier,BuySellCode,TradeDate,SecurityIdentifier" loadOperation="Stage">
+    <Query>
+      <![CDATA[   
+      SELECT 
+      	T.CUST_INTRL_ID AS CUST_INTRL_ID,
+      	T.LAST_CUST_ACCT_INTRL_ID AS ACCT_INTRL_ID,
+      	T.CUST_BUY_SELL_CD AS BUY_SELL_CD,
+      	T.TRADE_DT AS TRADE_DT,
+      	T.SCRTY_INTRL_ID AS SCRTY_INTRL_ID,
+      	SUM(T.LAST_TRADE_PRNPL_BASE_AM) AS
+          TOT_TRADE_AM,
+      	COUNT(*) AS TRADE_CT
+      	--KPBC.DATA_DUMP_DT
+      FROM 
+      	TRADE_SMRY_VW  T,
+      	KDD_PRCSNG_BATCH_CONTROL  KPBC
+      WHERE 
+      	T.LAST_DATA_DUMP_DT = KPBC.DATA_DUMP_DT
+      AND 
+      	T.CUST_TYPE_CD = 'CI'
+      AND 
+      	T.PRDCT_CTGRY_CD != 'MM'
+      AND 
+      	T.CNCL_DT IS NULL 
+      GROUP BY 	
+      	T.CUST_INTRL_ID,
+      	T.LAST_CUST_ACCT_INTRL_ID,
+      	T.CUST_BUY_SELL_CD,
+      	T.TRADE_DT,
+      	T.SCRTY_INTRL_ID,
+      	KPBC.DATA_DUMP_DT
+      
+      ]]>
+    </Query>
+    <Field name="CustomerIdentifier" type="STRING" column="CUST_INTRL_ID"/>
+    <Field name="AccountIdentifier" type="STRING" column="ACCT_INTRL_ID"/>
+    <Field name="BuySellCode" type="STRING" column="BUY_SELL_CD"/>
+    <Field name="TradeDate" type="DATE" column="TRADE_DT"/>
+    <Field name="SecurityIdentifier" type="STRING" column="SCRTY_INTRL_ID"/>
+    <Field name="TotalTradeAmount" type="REAL" column="TOT_TRADE_AM"/>
+    <Field name="NumberofTrades" type="INTEGER" column="TRADE_CT"/>
+    <Field name="ProfileDate" type="DATE" column="DATA_DUMP_DT" derivation="PROCESSING_DATE"/>
+</DataMap>

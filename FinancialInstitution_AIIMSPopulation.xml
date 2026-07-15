@@ -1,0 +1,50 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="FinancialInstitution" table="INSTN_MASTER" businessKey="FinancialInstitutionIdentifier,FinancialInstitutionIdentifierType" loadOperation="InsertOrUpdate">
+<Query>
+<![CDATA[
+--MAPPING NAME: M_P0431_NEW_INSTN_FROM_AIMS
+--MODE: INSERT
+--TAGET TABLE: INSTN_MASTER
+SELECT DISTINCT
+	CASE
+         WHEN AIMS.INSTN_ID_TYPE_CD = 'BIC' THEN
+          SUBSTR(AIMS.INSTN_ID, 1, 6)
+         ELSE
+          AIMS.INSTN_ID
+       END                         AS INSTN_ID,
+       AIMS.INSTN_ID_TYPE_CD,
+       NULL                          AS INSTN_NM,
+       NULL                          AS INSTN_CNTRY_CD,
+       NULL                          AS ADDR_ST_TX,
+       NULL                          AS ADDR_CITY_NM,
+       NULL                          AS ADDR_STATE_CD,
+       NULL                          AS ADDR_CNTRY_CD,
+       NULL                          AS ADDR_POSTL_CD
+FROM ACCT_INSTN_MAP_STAGE AIMS
+INNER JOIN KDD_PRCSNG_BATCH_CONTROL KPBC
+   ON KPBC.PRCSNG_BATCH_NM = AIMS.PRCSNG_BATCH_NM AND
+      AIMS.DATA_DUMP_DT = KPBC.DATA_DUMP_DT
+WHERE NOT EXISTS
+ (SELECT 1
+          FROM ACCT_ID_INSTN_ID_MAP AIIIM
+         WHERE AIIIM.INSTN_ID_TYPE_CD = AIMS.INSTN_ID_TYPE_CD
+           AND CASE
+                  WHEN AIMS.INSTN_ID_TYPE_CD = 'BIC' THEN 
+                      SUBSTR(AIMS.INSTN_ID, 1, 6) 
+                  ELSE 
+                      AIMS.INSTN_ID END = AIIIM.INSTN_ID)    
+]]>
+</Query>
+    <Field name="FinancialInstitutionIdentifier" type="STRING" column="INSTN_ID"/>
+    <Field name="FinancialInstitutionIdentifierType" type="STRING" column="INSTN_ID_TYPE_CD"/>
+    <Field name="ProcessingBatch" type="STRING" column="PRCSNG_BATCH_NM" derivation="PROCESSING_BATCH"/>
+    <Field name="SubmissionDate" type="DATE" column="DATA_DUMP_DT" derivation="PROCESSING_DATE"/>
+    <Field name="ZipCode" type="STRING" column="ADDR_POSTL_CD"/>
+    <Field name="Country" type="STRING" column="ADDR_CNTRY_CD"/>
+    <Field name="State" type="STRING" column="ADDR_STATE_CD"/>
+    <Field name="City" type="STRING" column="ADDR_CITY_NM"/>
+    <Field name="Address" type="STRING" column="ADDR_ST_TX"/>
+    <Field name="FinancialInstitutionCountry" type="STRING" column="INSTN_CNTRY_CD"/>
+    <Field name="FinancialInstitutionName" type="STRING" column="INSTN_NM"/>
+    <Field name="MantasFinancialInstitutionIdentifier" type="INTEGER" column="INSTN_SEQ_ID" derivation="SEQUENCE_ID"/>
+</DataMap>

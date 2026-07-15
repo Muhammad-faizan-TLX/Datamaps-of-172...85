@@ -1,0 +1,443 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="InstitutionalAccountDailyProfile" table="INSTL_ACCT_SMRY_DAILY" businessKey="AccountIdentifier,ProfileDate" loadOperation="InsertOrUpdate">
+<Query>
+<![CDATA[
+/* Mapping Name : m_p3212_TRADE_to_IASM_CSM_Files
+Target : INSTL_ACCT_SMRY_DAILY
+Load Operation : Update */
+
+WITH TRADE_SQ AS
+(
+SELECT 
+       ACCT.ACCT_INTRL_ID,
+       ACCT.PRMRY_CUST_INTRL_ID,
+       TRD.TRADE_DT,
+       TRD.TRADE_SEQ_ID,
+       SCRTY.PROD_CTGRY_CD PRDCT_CTGRY_CD,
+       SMD.OPTNS_STRK_BASE_PR,
+       SCRTY.OPTNS_CALL_PUT_CD, 
+       SCRTY.DRVTV_MTRTY_XPRTN_DT,
+       SMD.MKT_CLS_BASE_PR,
+       COALESCE(EXE.LAST_EXCTN_PRNPL_BASE_AM, TRD.LAST_TRADE_PRNPL_BASE_AM) AS PRNPL_BASE_AM,
+       COALESCE(EXE.LAST_CMSN_BASE_AM, TRD.LAST_CMSN_BASE_AM) AS CMSN_BASE_AM,
+       COALESCE(EXE.CUST_BUY_SELL_CD, TRD.CUST_BUY_SELL_CD) AS CUST_BUY_SELL_CD,
+       COALESCE(EXE.LAST_EXCTN_UNIT_QT, TRD.LAST_TRADE_UNIT_QT) AS LAST_TRADE_UNIT_QT,
+       COALESCE(EXE.ORIG_DATA_DUMP_DT, TRD.ORIG_DATA_DUMP_DT) AS ORIG_SUBM_DT, 
+       COALESCE(EXE.EXCTN_CNCL_DT, TRD.CNCL_DT) AS CNCL_DT,
+       COALESCE(EXE.LAST_DATA_DUMP_DT, TRD.LAST_DATA_DUMP_DT) AS SUBM_DT,
+       TRD.ORIG_DATA_DUMP_DT AS TRD_ORIG_SUBM_DT, 
+       TRD.CNCL_DATA_DUMP_DT AS TRD_CNCL_SUBM_DT, 
+       TRD.CNCL_DT AS TRD_CNCL_DT,
+       TRD.CUST_OPEN_CLOS_POSN_CD,
+       KPBC.DATA_DUMP_DT TODAY_DT
+FROM
+    TRADE TRD
+LEFT OUTER JOIN SCRTY ON
+   TRD.SCRTY_INTRL_ID = SCRTY.SCRTY_INTRL_ID
+LEFT OUTER JOIN SCRTY_MKT_DAILY SMD ON
+   TRD.SCRTY_INTRL_ID = SMD.SCRTY_INTRL_ID
+   AND TRD.LAST_DATA_DUMP_DT = SMD.MKT_DT
+JOIN KDD_PRCSNG_BATCH_CONTROL KPBC ON
+   KPBC.DATA_DUMP_DT =TRD.LAST_DATA_DUMP_DT
+   AND KPBC.EOD_PRCSNG_BATCH_FL = 'Y'
+JOIN KDD_PRCSNG_BATCH KPB ON 
+     KPB.PRCSNG_BATCH_NM = TRD.LAST_PRCSNG_BATCH_NM
+     AND KPB.EOD_BATCH_NM=KPBC.PRCSNG_BATCH_NM
+JOIN ACCT ON
+   ACCT.ACCT_INTRL_ID = TRD.LAST_CUST_ACCT_INTRL_ID
+   AND ACCT.MANTAS_ACCT_HOLDR_TYPE_CD = 'CI'
+LEFT OUTER JOIN EXECUTION EXE ON
+     EXE.TRADE_SEQ_ID = TRD.TRADE_SEQ_ID
+     AND EXE.LAST_DATA_DUMP_DT = KPBC.DATA_DUMP_DT
+WHERE  (TRD.TRADE_PURP_CD NOT IN ('OFEA', 'CONB') OR TRD.TRADE_PURP_CD IS NULL)
+),
+
+EXP_TRD AS
+(
+SELECT
+      ACCT_INTRL_ID,
+      PRMRY_CUST_INTRL_ID,
+      TRADE_DT,
+      TRADE_SEQ_ID,
+      CUST_BUY_SELL_CD,
+      LAST_TRADE_UNIT_QT,
+      TRD_ORIG_SUBM_DT,
+      TRD_CNCL_SUBM_DT,
+      TRD_CNCL_DT,
+      PRDCT_CTGRY_CD,
+      OPTNS_STRK_BASE_PR,
+      OPTNS_CALL_PUT_CD,
+      CUST_OPEN_CLOS_POSN_CD,
+      DRVTV_MTRTY_XPRTN_DT,
+      MKT_CLS_BASE_PR,
+      TODAY_DT,
+      (CASE WHEN (SUBM_DT = TODAY_DT) THEN 
+             (CASE WHEN CNCL_DT IS NULL THEN PRNPL_BASE_AM ELSE 
+             (CASE WHEN ORIG_SUBM_DT != TODAY_DT THEN -1  * PRNPL_BASE_AM
+                   ELSE 0 END) END)
+              ELSE 0 END)O_PRNPL_BASE_AM,
+              
+     (CASE WHEN (SUBM_DT = TODAY_DT) THEN
+               (CASE WHEN CNCL_DT IS NULL THEN CMSN_BASE_AM ELSE
+               (CASE WHEN ORIG_SUBM_DT != TODAY_DT THEN -1  * CMSN_BASE_AM
+                     ELSE 0 END) END)
+                ELSE 0 END) O_CMSN_BASE_AM      
+                
+FROM TRADE_SQ
+),
+AGG_SINGLE_TRD AS
+(
+SELECT
+      E.ACCT_INTRL_ID,
+      E.TRADE_DT,
+      E.TRADE_SEQ_ID,
+      MAX(E.PRMRY_CUST_INTRL_ID) PRMRY_CUST_INTRL_ID,
+      MAX(E.PRDCT_CTGRY_CD) PRDCT_CTGRY_CD,
+      MAX(E.OPTNS_STRK_BASE_PR) OPTNS_STRK_BASE_PR,
+      MAX(E.OPTNS_CALL_PUT_CD) OPTNS_CALL_PUT_CD,
+      MAX(E.DRVTV_MTRTY_XPRTN_DT) DRVTV_MTRTY_XPRTN_DT,
+      MAX(E.MKT_CLS_BASE_PR) MKT_CLS_BASE_PR,
+      MAX(E.CUST_BUY_SELL_CD) CUST_BUY_SELL_CD,
+      SUM(E.LAST_TRADE_UNIT_QT) LAST_TRADE_UNIT_QT,
+      MAX(E.CUST_OPEN_CLOS_POSN_CD) CUST_OPEN_CLOS_POSN_CD,
+      SUM(E.O_PRNPL_BASE_AM) LAST_TRADE_PRNPL_BASE_AM,
+      SUM(E.O_CMSN_BASE_AM) LAST_CMSN_BASE_AM,
+      SUM(CASE WHEN TRD_ORIG_SUBM_DT = TODAY_DT AND TRD_CNCL_DT IS NULL THEN 1
+           ELSE
+          (CASE WHEN TRD_CNCL_SUBM_DT = TODAY_DT AND TRD_ORIG_SUBM_DT != TODAY_DT THEN -1
+                ELSE 0 END)
+           END) COUNTER
+   
+FROM EXP_TRD E
+GROUP BY ACCT_INTRL_ID,TRADE_DT,E.TRADE_SEQ_ID),
+
+MAIN_TRD AS
+(
+SELECT
+      ACCT_INTRL_ID,
+      TRADE_DT,
+      TRADE_SEQ_ID,
+      PRMRY_CUST_INTRL_ID,
+      PRDCT_CTGRY_CD,
+      OPTNS_STRK_BASE_PR,
+      OPTNS_CALL_PUT_CD,
+      DRVTV_MTRTY_XPRTN_DT,
+      MKT_CLS_BASE_PR,
+      CUST_BUY_SELL_CD,
+      LAST_TRADE_UNIT_QT,
+      CUST_OPEN_CLOS_POSN_CD,
+      LAST_TRADE_PRNPL_BASE_AM,
+      LAST_CMSN_BASE_AM,
+      COUNTER,
+      OPTNS_STRK_BASE_PR V_OPTNS_STRK_BASE_PR,
+     
+      (CASE WHEN ((PRDCT_CTGRY_CD = 'FI' OR PRDCT_CTGRY_CD = 'PRE') AND
+            CUST_OPEN_CLOS_POSN_CD = 'O' AND (DRVTV_MTRTY_XPRTN_DT - TRADE_DT) <= 7 )
+            THEN 'Y' ELSE 'N' END) V_BOND_NEAR_MTRTY_FG,
+      
+      (CASE WHEN PRDCT_CTGRY_CD = 'OPT' AND CUST_OPEN_CLOS_POSN_CD = 'O' 
+            AND (DRVTV_MTRTY_XPRTN_DT-TRADE_DT) <= 7
+            THEN 'Y' ELSE 'N'
+            END) V_OPTN_NEAR_EXPRN_FG,
+      (CASE WHEN OPTNS_CALL_PUT_CD = 'P' AND
+            OPTNS_STRK_BASE_PR < MKT_CLS_BASE_PR
+            THEN 'Y' ELSE 'N'
+            END) V_PUT_OPTN_FG,
+      (CASE WHEN OPTNS_CALL_PUT_CD = 'C' AND
+            OPTNS_STRK_BASE_PR > MKT_CLS_BASE_PR
+            THEN 'Y' ELSE 'N'
+            END) V_CALL_OPTN_FG
+            
+ FROM AGG_SINGLE_TRD)           
+SELECT
+      ACCT_INTRL_ID,
+	  TRADE_DT AS DATA_DUMP_DT,
+      /*SUM(CASE WHEN PRDCT_CTGRY_CD != 'MM' THEN COUNTER ELSE 0 END) TOT_TRD_CT,*/
+      SUM(CASE WHEN CUST_OPEN_CLOS_POSN_CD = 'O' THEN COUNTER ELSE 0 END) TOT_OPEN_TRD_CT,
+      SUM(CASE WHEN CUST_BUY_SELL_CD='1' AND PRDCT_CTGRY_CD != 'MM' 
+               THEN LAST_TRADE_PRNPL_BASE_AM ELSE 0 END) TOT_BUY_AM,
+      SUM(CASE WHEN CUST_BUY_SELL_CD='1' AND PRDCT_CTGRY_CD != 'MM'
+               THEN COUNTER ELSE 0 END) TOT_BUY_CT,
+      SUM(CASE WHEN CUST_BUY_SELL_CD !='1' AND PRDCT_CTGRY_CD != 'MM'
+               THEN LAST_TRADE_PRNPL_BASE_AM
+               ELSE 0 END) TOT_SELL_AM,
+      SUM(CASE WHEN CUST_BUY_SELL_CD !='1' AND PRDCT_CTGRY_CD != 'MM'
+               THEN COUNTER
+               ELSE 0 END) TOT_SELL_CT,
+     /* SUM(CASE WHEN PRDCT_CTGRY_CD = 'FI'  OR PRDCT_CTGRY_CD = 'PRE' 
+               THEN COUNTER
+               ELSE 0 END) BOND_TRD_CT,
+      SUM(CASE WHEN PRDCT_CTGRY_CD = 'EQT'
+               THEN COUNTER
+               ELSE 0 END)EQTY_TRD_CT,*/
+      SUM(CASE WHEN (CUST_BUY_SELL_CD='1' AND (PRDCT_CTGRY_CD = 'FI' OR PRDCT_CTGRY_CD = 'PRE'))
+               THEN LAST_TRADE_PRNPL_BASE_AM
+               ELSE 0 END) TOT_BOND_BUY_AM,
+      SUM(CASE WHEN (CUST_BUY_SELL_CD='1' AND (PRDCT_CTGRY_CD = 'FI' OR PRDCT_CTGRY_CD = 'PRE'))
+               THEN COUNTER
+               ELSE 0 END) TOT_BOND_BUY_CT,
+      SUM(CASE WHEN (CUST_BUY_SELL_CD='1' AND (PRDCT_CTGRY_CD = 'FI' OR PRDCT_CTGRY_CD = 'PRE'))
+               THEN LAST_TRADE_UNIT_QT
+               ELSE 0
+               END) TOT_BOND_BUY_FACE_AM , 
+      SUM(CASE WHEN (CUST_BUY_SELL_CD !='1' AND (PRDCT_CTGRY_CD = 'FI' OR PRDCT_CTGRY_CD = 'PRE'))
+               THEN LAST_TRADE_PRNPL_BASE_AM
+               ELSE 0
+               END) TOT_BOND_SELL_AM,
+      SUM(CASE WHEN (CUST_BUY_SELL_CD !='1' AND (PRDCT_CTGRY_CD = 'FI' OR PRDCT_CTGRY_CD = 'PRE'))
+               THEN COUNTER
+               ELSE 0
+               END) TOT_BOND_SELL_CT,
+      SUM(CASE WHEN (CUST_BUY_SELL_CD !='1' AND (PRDCT_CTGRY_CD = 'FI' OR PRDCT_CTGRY_CD = 'PRE'))
+               THEN LAST_TRADE_UNIT_QT
+               ELSE 0
+               END) TOT_BOND_SELL_FACE_AM,
+      SUM(CASE WHEN (CUST_BUY_SELL_CD='1' AND PRDCT_CTGRY_CD = 'COM') 
+               THEN LAST_TRADE_PRNPL_BASE_AM
+               ELSE 0
+               END) TOT_CMDTY_BUY_AM,
+      SUM(CASE WHEN (CUST_BUY_SELL_CD='1' AND PRDCT_CTGRY_CD = 'COM')
+               THEN COUNTER
+               ELSE 0
+               END) TOT_CMDTY_BUY_CT,
+      SUM(CASE WHEN (CUST_BUY_SELL_CD !='1' AND PRDCT_CTGRY_CD = 'COM')
+               THEN LAST_TRADE_PRNPL_BASE_AM
+               ELSE 0
+               END) TOT_CMDTY_SELL_AM,
+      SUM(CASE WHEN (CUST_BUY_SELL_CD !='1' AND PRDCT_CTGRY_CD = 'COM')
+               THEN COUNTER
+               ELSE 0
+               END) TOT_CMDTY_SELL_CT,
+      SUM(CASE WHEN  PRDCT_CTGRY_CD = 'COM' THEN COUNTER
+               ELSE 0
+               END) TOT_CMDTY_TRD_CT,
+      SUM(CASE WHEN (CUST_BUY_SELL_CD='1' AND PRDCT_CTGRY_CD = 'EQT')
+               THEN LAST_TRADE_PRNPL_BASE_AM
+               ELSE 0
+               END) TOT_EQTY_BUY_AM,
+      SUM(CASE WHEN (CUST_BUY_SELL_CD='1' AND PRDCT_CTGRY_CD = 'EQT')
+               THEN COUNTER
+               ELSE 0
+               END)TOT_EQTY_BUY_CT,
+      SUM(CASE WHEN (CUST_BUY_SELL_CD !='1' AND PRDCT_CTGRY_CD = 'EQT')
+               THEN LAST_TRADE_PRNPL_BASE_AM
+               ELSE 0
+               END) TOT_EQTY_SELL_AM,
+      SUM(CASE WHEN (CUST_BUY_SELL_CD !='1' AND PRDCT_CTGRY_CD = 'EQT')
+               THEN COUNTER
+               ELSE 0
+               END) TOT_EQTY_SELL_CT,
+      SUM(CASE WHEN (CUST_BUY_SELL_CD='1' AND PRDCT_CTGRY_CD = 'FUT')
+               THEN LAST_TRADE_PRNPL_BASE_AM
+               ELSE 0
+               END) TOT_FUTR_BUY_AM,
+      SUM(CASE WHEN (CUST_BUY_SELL_CD='1' AND PRDCT_CTGRY_CD = 'FUT')
+               THEN COUNTER
+               ELSE 0
+               END) TOT_FUTR_BUY_CT,
+      SUM(CASE WHEN (CUST_BUY_SELL_CD !='1' AND PRDCT_CTGRY_CD = 'FUT')
+               THEN LAST_TRADE_PRNPL_BASE_AM
+               ELSE 0
+               END) TOT_FUTR_SELL_AM,
+      SUM(CASE WHEN  (CUST_BUY_SELL_CD !='1' AND PRDCT_CTGRY_CD = 'FUT')
+               THEN COUNTER
+               ELSE 0
+               END) TOT_FUTR_SELL_CT,
+      SUM(CASE WHEN PRDCT_CTGRY_CD = 'FUT'
+               THEN COUNTER
+               ELSE 0
+               END) TOT_FUTR_TRD_CT,
+      SUM(CASE WHEN (CUST_BUY_SELL_CD='1' AND PRDCT_CTGRY_CD = 'FX')
+               THEN LAST_TRADE_PRNPL_BASE_AM
+               ELSE 0
+               END) TOT_FX_BUY_AM,
+      SUM(CASE WHEN  (CUST_BUY_SELL_CD='1' AND PRDCT_CTGRY_CD = 'FX')
+               THEN COUNTER
+               ELSE 0
+               END) TOT_FX_BUY_CT,
+      SUM(CASE WHEN (CUST_BUY_SELL_CD !='1' AND PRDCT_CTGRY_CD = 'FX')
+               THEN LAST_TRADE_PRNPL_BASE_AM
+               ELSE 0
+               END) TOT_FX_SELL_AM,
+      SUM(CASE WHEN  (CUST_BUY_SELL_CD !='1' AND PRDCT_CTGRY_CD = 'FX')
+               THEN COUNTER
+               ELSE 0
+               END) TOT_FX_SELL_CT,
+       SUM(CASE WHEN PRDCT_CTGRY_CD = 'FX'
+                THEN COUNTER
+                ELSE 0
+                END) TOT_FX_TRD_CT,
+       SUM(CASE WHEN (CUST_BUY_SELL_CD='1' AND PRDCT_CTGRY_CD = 'MF')
+                THEN LAST_TRADE_PRNPL_BASE_AM
+                ELSE 0
+                END) TOT_MFUND_BUY_AM,
+       SUM(CASE WHEN (CUST_BUY_SELL_CD='1' AND PRDCT_CTGRY_CD = 'MF')
+                THEN COUNTER
+                ELSE 0
+                END) TOT_MFUND_BUY_CT,
+       SUM(CASE WHEN (CUST_BUY_SELL_CD !='1' AND PRDCT_CTGRY_CD = 'MF')
+                THEN LAST_TRADE_PRNPL_BASE_AM
+                ELSE 0
+                END) TOT_MFUND_SELL_AM,
+       SUM(CASE WHEN (CUST_BUY_SELL_CD !='1' AND PRDCT_CTGRY_CD = 'MF')
+                THEN COUNTER
+                ELSE 0
+                END) TOT_MFUND_SELL_CT,
+       SUM(CASE WHEN (CUST_BUY_SELL_CD='1' AND PRDCT_CTGRY_CD = 'OPT')
+                THEN LAST_TRADE_PRNPL_BASE_AM
+                ELSE 0
+                END) TOT_OPTN_BUY_AM,
+       SUM(CASE WHEN (CUST_BUY_SELL_CD='1' AND PRDCT_CTGRY_CD = 'OPT')
+                THEN COUNTER
+                ELSE 0
+                END) TOT_OPTN_BUY_CT,
+        SUM(CASE WHEN (CUST_BUY_SELL_CD !='1' AND PRDCT_CTGRY_CD = 'OPT')
+                THEN LAST_TRADE_PRNPL_BASE_AM
+                ELSE 0
+                END) TOT_OPTN_SELL_AM,
+       SUM(CASE WHEN (CUST_BUY_SELL_CD !='1' AND PRDCT_CTGRY_CD = 'OPT')
+                THEN COUNTER
+                ELSE 0
+                END) TOT_OPTN_SELL_CT,
+       SUM(CASE WHEN (CUST_BUY_SELL_CD='1' AND ( PRDCT_CTGRY_CD = 'OTH' 
+                OR PRDCT_CTGRY_CD = 'SWAP' OR PRDCT_CTGRY_CD = 'PRE' OR PRDCT_CTGRY_CD = 'MM'))
+                THEN LAST_TRADE_PRNPL_BASE_AM
+                ELSE 0
+                END) TOT_OTHER_BUY_AM,
+       SUM(CASE WHEN (CUST_BUY_SELL_CD='1' AND ( PRDCT_CTGRY_CD = 'OTH' 
+                OR PRDCT_CTGRY_CD = 'SWAP' OR PRDCT_CTGRY_CD = 'PRE' OR PRDCT_CTGRY_CD = 'MM'))
+                THEN COUNTER
+                ELSE 0
+                END) TOT_OTHER_BUY_CT,
+       SUM(CASE WHEN (CUST_BUY_SELL_CD !='1' AND ( PRDCT_CTGRY_CD = 'OTH' 
+                OR PRDCT_CTGRY_CD = 'SWAP' OR PRDCT_CTGRY_CD = 'PRE' OR PRDCT_CTGRY_CD = 'MM'))
+                THEN LAST_TRADE_PRNPL_BASE_AM
+                ELSE 0
+                END) TOT_OTHER_SELL_AM,
+       SUM(CASE WHEN (CUST_BUY_SELL_CD !='1' AND ( PRDCT_CTGRY_CD = 'OTH' 
+                OR PRDCT_CTGRY_CD = 'SWAP' OR PRDCT_CTGRY_CD = 'PRE' OR PRDCT_CTGRY_CD = 'MM'))
+                THEN COUNTER
+                ELSE 0
+                END) TOT_OTHER_SELL_CT,
+       SUM(CASE WHEN V_BOND_NEAR_MTRTY_FG = 'Y'
+                THEN LAST_TRADE_PRNPL_BASE_AM
+                ELSE 0
+                END) BOND_NEAR_TERM_MTRTY_TRD_AM,
+       SUM(CASE WHEN V_BOND_NEAR_MTRTY_FG = 'Y'
+                THEN LAST_CMSN_BASE_AM
+                ELSE 0
+                END) BOND_NEAR_TERM_MTRTY_CMSN_AM, 
+        SUM(CASE WHEN ((PRDCT_CTGRY_CD = 'FI' OR PRDCT_CTGRY_CD = 'PRE') AND
+                CUST_OPEN_CLOS_POSN_CD = 'O' AND (DRVTV_MTRTY_XPRTN_DT - TRADE_DT) <= 7)
+                THEN COUNTER
+                ELSE 0
+                END) BOND_NEAR_TERM_MTRTY_TRD_CT,
+        SUM(CASE WHEN (V_OPTN_NEAR_EXPRN_FG = 'Y' AND
+                (V_PUT_OPTN_FG = 'Y' OR V_CALL_OPTN_FG = 'Y'))
+                THEN COUNTER
+                ELSE 0
+                END) ITM_OPTN_NEAR_TERM_EXPRN_CT,
+        SUM(CASE WHEN (V_BOND_NEAR_MTRTY_FG = 'Y' OR
+                 V_OPTN_NEAR_EXPRN_FG = 'Y')
+                 THEN LAST_TRADE_PRNPL_BASE_AM
+                 ELSE 0
+                 END) NEAR_TERM_MTRTY_TRD_AM,
+        SUM(CASE WHEN (V_BOND_NEAR_MTRTY_FG = 'Y' OR
+                 V_OPTN_NEAR_EXPRN_FG = 'Y')
+                 THEN LAST_CMSN_BASE_AM
+                 ELSE 0
+                 END) NEAR_TERM_MTRTY_TRD_CMSN_AM,
+        SUM(CASE WHEN (V_BOND_NEAR_MTRTY_FG = 'Y' OR
+                 V_OPTN_NEAR_EXPRN_FG = 'Y')
+                 THEN COUNTER 
+                 ELSE 0
+                 END) NEAR_TERM_MTRTY_TRD_CT,
+        SUM(CASE WHEN V_OPTN_NEAR_EXPRN_FG = 'Y'
+                 THEN LAST_TRADE_PRNPL_BASE_AM
+                 ELSE 0
+                 END) OPTN_NEAR_TERM_EXPRN_TRD_AM,
+        SUM(CASE WHEN V_OPTN_NEAR_EXPRN_FG = 'Y'
+                 THEN LAST_CMSN_BASE_AM
+                 ELSE 0
+                 END) OPTN_NEAR_TERM_EXPRN_CMSN_AM,
+        SUM(CASE WHEN V_OPTN_NEAR_EXPRN_FG = 'Y'
+                 THEN COUNTER
+                 ELSE 0
+                 END) OPTN_NEAR_TERM_EXPRN_TRD_CT,
+        SUM(CASE WHEN CUST_OPEN_CLOS_POSN_CD = 'O' AND 
+                 PRDCT_CTGRY_CD = 'EQT'
+                 THEN COUNTER
+                 ELSE 0
+                 END) TOT_OPEN_EQTY_TRD_CT,
+        SUM(CASE WHEN CUST_OPEN_CLOS_POSN_CD = 'O' AND PRDCT_CTGRY_CD = 'OPT'
+                 THEN COUNTER
+                 ELSE 0
+                 END) TOT_OPEN_OPTN_TRD_CT,
+        SUM(CASE WHEN CUST_OPEN_CLOS_POSN_CD = 'O' AND PRDCT_CTGRY_CD = 'FI'
+                 THEN COUNTER
+                 ELSE 0
+                 END) TOT_OPEN_BOND_TRD_CT
+FROM MAIN_TRD
+GROUP BY ACCT_INTRL_ID,TRADE_DT  
+ ]]>
+</Query>
+		<Field name="AccountIdentifier" type="STRING" column="ACCT_INTRL_ID"/>
+		<Field name="ProfileDate" type="DATE" column="DATA_DUMP_DT" />
+		<Field name="MantasInstitutionalAccountDailyProfileIdentifier" type="INTEGER" column="INSTL_ACCT_DLY_SMRY_SEQ_ID" derivation="SEQUENCE_ID"/>
+		<Field name="ProcessingBatch" type="STRING" column="PRCSNG_BATCH_NM" derivation="PROCESSING_BATCH"/>
+		<Field name="TotalBuyTradeCount" type="INTEGER" column="TOT_BUY_CT" default="0"/>
+		<Field name="TotalSellTradeAmount" type="REAL" column="TOT_SELL_AM"/>
+		<Field name="TotalSellTradeCount" type="INTEGER" column="TOT_SELL_CT"/>
+		<Field name="FixedIncomeTradeswNear-TermMaturity-Amount" type="REAL" column="BOND_NEAR_TERM_MTRTY_TRD_AM" />
+		<Field name="FixedIncomeTradeswNear-TermMaturity-Count" type="INTEGER" column="BOND_NEAR_TERM_MTRTY_TRD_CT"/>
+		<Field name="FixedIncomeTradeswNear-TermMaturity-Comm" type="REAL" column="BOND_NEAR_TERM_MTRTY_CMSN_AM" />
+		<Field name="TotalNearTermExpiryOptionOpeningTradesAmount" type="REAL" column="OPTN_NEAR_TERM_EXPRN_TRD_AM" />
+		<Field name="TotalNearTermExpiryOptionOpeningTradesCount" type="INTEGER" column="OPTN_NEAR_TERM_EXPRN_TRD_CT" />
+		<Field name="TotalNearTermExpiryOptionCommissionAmount" type="REAL" column="OPTN_NEAR_TERM_EXPRN_CMSN_AM" />
+		<Field name="TotalNearExpiryITMOptionOpeningTradesCount" type="INTEGER" column="ITM_OPTN_NEAR_TERM_EXPRN_CT" />
+		<Field name="TotalNearTermMaturityOpeningTradesAmount" type="REAL" column="NEAR_TERM_MTRTY_TRD_AM" />
+		<Field name="TotalNearTermMaturityOpeningTradesCount" type="INTEGER" column="NEAR_TERM_MTRTY_TRD_CT" />
+		<Field name="TotalCommission-NearTermMaturityAmount" type="REAL" column="NEAR_TERM_MTRTY_TRD_CMSN_AM"/>
+		<Field name="TotalOpeningTradesCount" type="INTEGER" column="TOT_OPEN_TRD_CT" />
+		<Field name="TotalPurchaseEquitySecurityAmount" type="REAL" column="TOT_EQTY_BUY_AM" />
+		<Field name="TotalPurchaseEquitySecurityTradesCount" type="INTEGER" column="TOT_EQTY_BUY_CT" />
+		<Field name="TotalSellEquitySecurityAmount" type="REAL" column="TOT_EQTY_SELL_AM" />
+		<Field name="TotalSellEquitySecurityTradesCount" type="INTEGER" column="TOT_EQTY_SELL_CT" />
+		<Field name="TotalPurchaseOptionSecurityAmount" type="REAL" column="TOT_OPTN_BUY_AM" />
+		<Field name="TotalPurchaseOptionSecurityTradesCount" type="INTEGER" column="TOT_OPTN_BUY_CT" />
+		<Field name="TotalSellOptionSecurityAmount" type="REAL" column="TOT_OPTN_SELL_AM" />
+		<Field name="TotalSellOptionSecurityTradesCount" type="INTEGER" column="TOT_OPTN_SELL_CT" />
+		<Field name="TotalPurchaseFISecurityAmount" type="REAL" column="TOT_BOND_BUY_AM" />
+		<Field name="TotalPurchaseFISecurityTradesCount" type="INTEGER" column="TOT_BOND_BUY_CT" />
+		<Field name="TotalSellFISecurityAmount" type="REAL" column="TOT_BOND_SELL_AM" />
+		<Field name="TotalSellFISecurityTradesCount" type="INTEGER" column="TOT_BOND_SELL_CT" />
+		<Field name="TotalPurchaseFISecurityFaceValueAmount" type="REAL" column="TOT_BOND_BUY_FACE_AM" />
+		<Field name="TotalSellFISecurityFaceValueAmount" type="REAL" column="TOT_BOND_SELL_FACE_AM" />
+		<Field name="TotalMutualFundPurchasesAmount" type="REAL" column="TOT_MFUND_BUY_AM" />
+		<Field name="TotalMutualFundPurchaseTradesCount" type="INTEGER" column="TOT_MFUND_BUY_CT"/>
+		<Field name="TotalMutualFundSalesAmount" type="REAL" column="TOT_MFUND_SELL_AM" />
+		<Field name="TotalMutualFundSalesTradesCount" type="INTEGER" column="TOT_MFUND_SELL_CT" />
+		<Field name="TotalCommoditySecurityTradesCount" type="INTEGER" column="TOT_CMDTY_TRD_CT" />
+		<Field name="TotalCommoditySecurityPurchasesAmount" type="REAL" column="TOT_CMDTY_BUY_AM" />
+		<Field name="TotalCommoditySecurityPurchaseTradesCount" type="INTEGER" column="TOT_CMDTY_BUY_CT" />
+		<Field name="TotalCommoditySecuritySalesAmount" type="REAL" column="TOT_CMDTY_SELL_AM" />
+		<Field name="TotalCommoditySecuritySalesTradesCount" type="INTEGER" column="TOT_CMDTY_SELL_CT" />
+		<Field name="TotalFutureContractsTradesCount" type="INTEGER" column="TOT_FUTR_TRD_CT" />
+		<Field name="TotalFutureContractsPurchaseAmount" type="REAL" column="TOT_FUTR_BUY_AM" />
+		<Field name="TotalFutureContractsPurchaseTradesCount" type="INTEGER" column="TOT_FUTR_BUY_CT" />
+		<Field name="TotalFutureContractsSalesAmount" type="REAL" column="TOT_FUTR_SELL_AM" />
+		<Field name="TotalFutureContractsSalesTradesCount" type="INTEGER" column="TOT_FUTR_SELL_CT" />
+		<Field name="TotalForeignExchangeTradesCount" type="INTEGER" column="TOT_FX_TRD_CT" />
+		<Field name="TotalForeignExchangeBuyTradesAmount" type="REAL" column="TOT_FX_BUY_AM" />
+		<Field name="TotalForeignExchangeBuyTradesCount" type="INTEGER" column="TOT_FX_BUY_CT" />
+		<Field name="TotalForeignExchangeSellTradesAmount" type="REAL" column="TOT_FX_SELL_AM" />
+		<Field name="TotalForeignExchangeSellTradesCount" type="INTEGER" column="TOT_FX_SELL_CT" />
+		<Field name="TotalOtherSecuritiesBuyTradesAmount" type="REAL" column="TOT_OTHER_BUY_AM" />
+		<Field name="TotalOtherSecuritiesBuyTradesCount" type="INTEGER" column="TOT_OTHER_BUY_CT" />
+		<Field name="TotalOtherSecuritiesSellTradesAmount" type="REAL" column="TOT_OTHER_SELL_AM" />
+		<Field name="TotalOtherSecuritiesSellTradesCount" type="INTEGER" column="TOT_OTHER_SELL_CT"/>
+		<Field name="TotalOpeningFISecurityTradesCount" type="INTEGER" column="TOT_OPEN_BOND_TRD_CT" />
+		<Field name="TotalOpeningOptionSecurityTradesCount" type="INTEGER" column="TOT_OPEN_OPTN_TRD_CT" />
+		<Field name="TotalOpeningEquitySecurityTradesCount" type="INTEGER" column="TOT_OPEN_EQTY_TRD_CT" />
+		<Field name="TotalBuyTradeAmount" type="REAL" column="TOT_BUY_AM" />
+</DataMap>

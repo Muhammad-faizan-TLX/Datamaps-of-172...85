@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="EmployeePhone" table="EMP_PHON" businessKey="EmployeeIdentifier,PhoneRecordNumber" loadOperation="Overwrite" sourceTable="STG_EMPLOYEE_PHONE" entityKey="EmployeeIdentifier">
+    <Field name="EmployeeIdentifier" type="STRING" length="50" column="EMP_INTRL_ID" DIS="true" requirement="M" sourceColumn="V_EMPLOYEE_ID"/>
+    <Field name="PhoneRecordNumber" type="INTEGER" length="3" column="PHON_SEQ_NB" DIS="true" requirement="M" sourceColumn="N_SEQUENCE_NUMBER"/>
+    <Field name="PhonePurpose" type="STRING" length="1" column="PHON_USAGE_CD" DIS="true" requirement="O" domain="H|B|C|P|F|O" sourceColumn="V_PHONE_PURPOSE_TYPE"/>
+    <Field name="PhoneNumber" type="STRING" length="25" column="PHON_NB" DIS="true" requirement="M" sourceColumn="V_PHONE_NUMBER"/>
+    <Field name="PhoneExtension" type="STRING" length="5" column="PHON_EXT_NB" DIS="true" requirement="O" sourceColumn="V_PHONE_EXTN"/>
+    <Field name="SourceSystem" type="STRING" length="3" column="SRC_SYS_CD" DIS="true" requirement="O" sourceColumn="V_DATA_ORIGIN" sourceCodeset="FSDF_SRC_SYS_CD"/>
+    <Field name="ProcessingBatch" type="STRING" column="PRCSNG_BATCH_NM" derivation="PROCESSING_BATCH"/>
+    <Field name="MantasEmployeePhoneIdentifier" type="INTEGER" column="EMP_PHON_SEQ_ID" derivation="SEQUENCE_ID"/>
+    <Field name="SubmissionDate" type="DATE" column="DATA_DUMP_DT" derivation="PROCESSING_DATE"/>
+</DataMap>

@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="EmployeeControlledAccount" table="NTWK_USER_ACCT_MAP" businessKey="EmployeeIdentifier,AccountIdentifier,EmployeeTaxIdentifier" loadOperation="Stage">
+    <Query>
+      <![CDATA[
+      -- Java version NetworkUserAccountMap
+      
+      -- Query to get the employee personal account 
+      WITH MAIN_QRY AS
+      (
+      SELECT DISTINCT E.EMP_INTRL_ID, 
+             E.TAX_ID_NB, 
+             CA.ACCT_INTRL_ID  
+      FROM EMP E, CUST_ACCT CA, CUST C, ACCT A  
+      WHERE E.TAX_ID_NB = C.TAX_ID  
+      AND E.TAX_ID_FRMT_CD = C.TAX_ID_FRMT_CD  
+      AND C.CUST_INTRL_ID = CA.CUST_INTRL_ID  
+      AND CA.ACCT_INTRL_ID = A.ACCT_INTRL_ID  
+      AND (CA.CUST_ACCT_ROLE_CD IN  
+                                (SELECT CUST_ACCT_ROLE_CD 
+                                   FROM CUST_ACCT_ROLE  
+                                 WHERE TRDNG_AUTH_FL = 'Y'  
+                                 OR WDRWL_AUTH_FL = 'Y'  
+                                 OR POA_FL = 'Y')  
+        OR A.EMP_ACCT_FL = 'Y')  
+        
+      UNION ALL  
+      
+      SELECT DISTINCT E.EMP_INTRL_ID, 
+             E.TAX_ID_NB, A.ACCT_INTRL_ID  
+      FROM EMP E, CUST C, ACCT A  
+      WHERE E.TAX_ID_NB = C.TAX_ID  
+      AND E.TAX_ID_FRMT_CD = C.TAX_ID_FRMT_CD  
+      AND C.CUST_INTRL_ID = A.PRMRY_CUST_INTRL_ID 
+      
+      UNION ALL  
+      
+      SELECT DISTINCT ENA.EMP_INTRL_ID, 
+             E.TAX_ID_NB,  
+             CONCAT(SUBSTR(COALESCE(BRKR_DLR_FIRM_INTRL_ID, BRKR_DLR_FIRM_NM), 
+                           0, 50 - LENGTH(ACCT_INTRL_ID) - 1), 
+                    CONCAT('-', ACCT_INTRL_ID))  ACCT_INTRL_ID 
+      FROM EXTRL_NVSMT_ACCT ENA, 
+           EMP E  
+      WHERE ENA.CLRD_ACCT_FL IS NOT NULL  
+      AND ENA.EMP_INTRL_ID = E.EMP_INTRL_ID  
+      AND E.TAX_ID_NB IS NOT NULL),
+      
+      ---- Query to get the employee's Related Account
+      
+      RELATE_QRY AS
+      (
+      SELECT DISTINCT M.EMP_INTRL_ID,M.TAX_ID_NB,RLTD_ACCT_INTRL_ID 
+      FROM ACCT_RLSHP, MAIN_QRY M
+      WHERE ACCT_GRP_ID IN 
+            (SELECT ACCT_GRP_ID 
+               FROM ACCT_RLSHP 
+              WHERE RLTD_ACCT_INTRL_ID = M.ACCT_INTRL_ID ) 
+      AND RLTD_ACCT_INTRL_ID <> M.ACCT_INTRL_ID)
+      
+      SELECT M.EMP_INTRL_ID, 
+             M.TAX_ID_NB as TAX_ID , 
+             M.ACCT_INTRL_ID
+      FROM MAIN_QRY M
+      UNION
+      SELECT R.EMP_INTRL_ID,
+             R.TAX_ID_NB as TAX_ID,
+             R.RLTD_ACCT_INTRL_ID ACCT_INTRL_ID
+      FROM RELATE_QRY R
+      
+      ]]>
+    </Query>
+    <Field name="LastProcessingBatch" type="STRING" column="PRCSNG_BATCH_NM" derivation="PROCESSING_BATCH"/>
+    <Field name="LastUpdateDate" type="DATE" column="DATA_DUMP_DT" derivation="PROCESSING_DATE"/>
+    <Field name="EmployeeTaxIdentifier" type="STRING" column="TAX_ID"/>
+    <Field name="EmployeeIdentifier" type="STRING" column="EMP_INTRL_ID"/>
+    <Field name="AccountIdentifier" type="STRING" column="ACCT_INTRL_ID"/>
+</DataMap>

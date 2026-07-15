@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="DerivedEntityListMembership" table="EXTERNAL_NTITY_LIST_MEMBERSHIP" businessKey="MantasDerivedEntityIdentifier,WatchListIdentifier,AdditionDate,WatchListMatchType" loadOperation="InsertOrUpdate">
+<Query>
+<![CDATA[ 
+ /*
+Source(s):Watch_list_stage2
+Target:external_ntity_list_membership
+Mode:Insert
+Load Operation Type:Append
+Description:Insert into the External Entity List Membership table.
+*/
+
+WITH MAIN_QRY AS
+(
+SELECT 
+     DISTINCT
+     WLS2.LIST_NTITY_TYPE_CD,
+     WLS2.LIST_NTITY_TX,
+     WLS2.LIST_SRC_CD,
+     WLS2.LIST_DESC_TX,
+     WLS2.ACTION_CD,
+     WLS2.ACTION_DT,
+     WLS2.NTITY_MBRSHP_EXIST_FL,
+     WLS2.NTITY_INTRL_ID,
+     WLS2.NTITY_SEQ_ID,
+     WLS2.NTITY_TAB_NM,
+     WLS2.PRCSNG_BATCH_NM
+FROM
+     WATCH_LIST_STAGE2 WLS2,
+     KDD_PRCSNG_BATCH_CONTROL KPBC
+WHERE
+     WLS2.ACTION_DT = KPBC.DATA_DUMP_DT
+     AND WLS2.LIST_NTITY_STAT_TX NOT LIKE 'ERROR%'
+     AND WLS2.ACTION_CD IN ('A','N','R')
+     /*Exclude entries having no corresponding entity*/
+     AND WLS2.NTITY_TAB_NM IS NOT NULL
+     AND (WLS2.NTITY_INTRL_ID IS NOT NULL
+     OR WLS2.NTITY_SEQ_ID IS NOT NULL)
+     AND NTITY_TAB_NM = 'EXTERNAL_ENTITY' 
+     AND NTITY_MBRSHP_EXIST_FL = 'N' 
+     AND ACTION_CD = 'A'
+)
+SELECT
+     NTITY_SEQ_ID EXTRL_NTITY_SEQ_ID,
+     LIST_SRC_CD LIST_SRC_CD,
+     ACTION_DT LIST_ADD_DT,
+     LIST_NTITY_TX LIST_MATCH_TX,
+     LIST_NTITY_TYPE_CD LIST_NTITY_TYPE_CD,
+     LIST_DESC_TX LIST_DESC_TX
+FROM MAIN_QRY M
+WHERE NOT EXISTS ( SELECT 1
+                    FROM EXTERNAL_NTITY_LIST_MEMBERSHIP EE
+                    WHERE EE.EXTRL_NTITY_SEQ_ID= M.NTITY_SEQ_ID
+                     AND EE.LIST_SRC_CD = M.LIST_SRC_CD
+                     AND EE.LIST_ADD_DT= M.ACTION_DT
+                     AND EE.LIST_NTITY_TYPE_CD=M.LIST_NTITY_TYPE_CD
+                   )
+]]>
+</Query>
+    <Field name="MantasDerivedEntityIdentifier" type="INTEGER" column="EXTRL_NTITY_SEQ_ID"/>
+    <Field name="WatchListIdentifier" type="STRING" column="LIST_SRC_CD"/>
+    <Field name="AdditionDate" type="DATE" column="LIST_ADD_DT"/>
+	<Field name="ProcessingBatch" type="STRING" column="PRCSNG_BATCH_NM" derivation="PROCESSING_BATCH"/>
+    <Field name="WatchListMatchText" type="STRING" column="LIST_MATCH_TX"/>
+    <Field name="WatchListMatchType" type="STRING" column="LIST_NTITY_TYPE_CD"/>
+	<Field name="SubmissionDate" type="DATE" column="DATA_DUMP_DT" derivation="PROCESSING_DATE"/>
+    <Field name="WatchListEntityDescriptionText" type="STRING" column="LIST_DESC_TX"/>
+       
+</DataMap>

@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="ExternalParty_ExternalEntitySeqUpd" table="EXTRL_ORG" businessKey="ExternalOrganizationIdentifier" loadOperation="Update">
+    <Query>
+      <![CDATA[
+      /*
+      Source(s): EXTRL_ORG, EXTERNAL_ENTITY
+      Mode: UPDATE
+      Target: EXTRL_ORG
+      
+      Description:
+      This mapping updates External Party Derived Entity Identifier in the EXTRL_ORG table.*/
+      SELECT DISTINCT
+             IT.EXTRL_ORG_INTRL_ID,
+             DA.EXTRL_NTITY_SEQ_ID AS EXTRL_ORG_EXTRL_NTITY_SEQ_ID
+      FROM   EXTRL_ORG IT 
+             INNER JOIN EXTERNAL_ENTITY DA ON COALESCE(IT.ORG_NM, '*') = COALESCE(DA.EXTRL_NTITY_NM, '*')
+             INNER JOIN KDD_PRCSNG_BATCH_CONTROL KPBC ON IT.PRCSNG_BATCH_NM = KPBC.PRCSNG_BATCH_NM
+             LEFT OUTER JOIN KDD_CENTRICITY KC ON KC.CNTRY_ID = 113000012
+      WHERE
+           IT.DATA_DUMP_DT = KPBC.DATA_DUMP_DT   
+           AND IT.EXTRL_ORG_EXTRL_NTITY_SEQ_ID IS NULL
+      ]]>
+    </Query>
+    <Field name="ExternalOrganizationIdentifier" type="STRING" column="EXTRL_ORG_INTRL_ID"/>
+    <Field name="ExternalOrganizationDerivedEntityIdentifier" type="INTEGER" column="EXTRL_ORG_EXTRL_NTITY_SEQ_ID"/>
+</DataMap>

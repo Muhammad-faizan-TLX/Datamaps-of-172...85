@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xsd:schema xmlns:xsd="http://www.w3.org/2001/XMLSchema" elementFormDefault="unqualified">
+
+  <xsd:simpleType name="load_operation_type">
+    <xsd:restriction base="xsd:string">
+      <xsd:enumeration value="Overwrite"/>
+      <xsd:enumeration value="Append"/>
+      <xsd:enumeration value="Update"/>
+      <xsd:enumeration value="InsertOrUpdate"/>
+      <xsd:enumeration value="Stage"/>
+    </xsd:restriction>
+  </xsd:simpleType>
+
+  <xsd:simpleType name="field_type_type">
+    <xsd:restriction base="xsd:string">
+      <xsd:enumeration value="STRING"/>
+      <xsd:enumeration value="REAL"/>
+      <xsd:enumeration value="INTEGER"/>
+      <xsd:enumeration value="DATE"/>
+      <xsd:enumeration value="TIME"/>
+	  <xsd:enumeration value="CLOB"/>
+    </xsd:restriction>
+  </xsd:simpleType>
+
+  <xsd:simpleType name="field_requirement_type">
+    <xsd:restriction base="xsd:string">
+      <xsd:enumeration value="M"/>
+      <xsd:enumeration value="C"/>
+      <xsd:enumeration value="O"/>
+    </xsd:restriction>
+  </xsd:simpleType>
+
+  <xsd:simpleType name="field_threshold_type">
+    <xsd:restriction base="xsd:string">
+      <xsd:enumeration value="GREATER_THAN_ZERO"/>
+      <xsd:enumeration value="GREATER_THAN_OR_EQUAL_ZERO"/>
+      <xsd:enumeration value="NOT_EQUAL_ZERO"/>
+      <xsd:enumeration value="LESS_THAN_ZERO"/>
+      <xsd:enumeration value="LESS_THAN_OR_EQUAL_ZERO"/>
+    </xsd:restriction>
+  </xsd:simpleType>
+
+  <xsd:simpleType name="field_derivation_type">
+    <xsd:restriction base="xsd:string">
+      <xsd:enumeration value="PROCESSING_DATE"/>
+      <xsd:enumeration value="PROCESSING_BATCH"/>
+      <xsd:enumeration value="SEQUENCE_ID"/>
+      <xsd:enumeration value="UTC_DATE"/>
+      <xsd:enumeration value="UTC_TIME"/>
+      <xsd:enumeration value="UTC_OFFSET"/>
+      <xsd:enumeration value="LOCAL_TIME"/>
+      <xsd:enumeration value="CONSTANT"/>
+    </xsd:restriction>
+  </xsd:simpleType>
+
+  <xsd:simpleType name="partition_type">
+    <xsd:restriction base="xsd:string">
+      <xsd:enumeration value="NONE"/>
+      <xsd:enumeration value="DAILY"/>
+      <xsd:enumeration value="WEEKLY"/>
+      <xsd:enumeration value="MONTHLY"/>
+    </xsd:restriction>
+  </xsd:simpleType>
+
+  <xsd:complexType name="field_type">
+    <xsd:attribute name="name" type="xsd:string" use="required"/>
+    <xsd:attribute name="type" type="field_type_type" use="required"/>
+    <xsd:attribute name="length" type="xsd:nonNegativeInteger" use="optional"/>
+    <xsd:attribute name="column" type="xsd:string" use="optional"/>
+    <xsd:attribute name="DIS" type="xsd:boolean" default="false"/>
+    <xsd:attribute name="requirement" type="field_requirement_type" default="O"/>
+    <xsd:attribute name="condition" type="xsd:string" use="optional"/>
+    <xsd:attribute name="domain" type="xsd:string" use="optional"/>
+    <xsd:attribute name="default" type="xsd:string" use="optional"/>
+    <xsd:attribute name="threshold" type="field_threshold_type" use="optional"/>
+    <xsd:attribute name="refDataType" type="xsd:string" use="optional"/>
+    <xsd:attribute name="refDataKey" type="xsd:string" use="optional"/>
+    <xsd:attribute name="derivation" type="field_derivation_type" use="optional"/>
+    <xsd:attribute name="timeSource" type="xsd:string" use="optional"/>
+    <xsd:attribute name="dateSource" type="xsd:string" use="optional"/>
+    <xsd:attribute name="uppercase" type="xsd:boolean" default="false"/>
+    <xsd:attribute name="sourceTable" type="xsd:string" use="optional"/>
+    <xsd:attribute name="sourceColumn" type="xsd:string" use="optional"/>
+    <xsd:attribute name="sourceCodeset" type="xsd:string" use="optional"/>
+    <xsd:attribute name="sourceType" type="field_type_type" use="optional"/>
+  </xsd:complexType>
+
+  <xsd:complexType name="datamap_type">
+    <xsd:sequence>
+      <xsd:element name="PreQueryCommand" type="xsd:string" minOccurs="0" maxOccurs="unbounded"/>
+      <xsd:element name="PostQueryCommand" type="xsd:string" minOccurs="0" maxOccurs="unbounded"/>
+      <xsd:element name="Query" type="xsd:string" minOccurs="0" maxOccurs="2"/>
+      <xsd:element name="Field" type="field_type" minOccurs="1" maxOccurs="unbounded"/>
+    </xsd:sequence>
+    <xsd:attribute name="name" type="xsd:string" use="required"/>
+    <xsd:attribute name="table" type="xsd:string" use="required"/>
+    <xsd:attribute name="businessKey" type="xsd:string" use="optional"/>
+    <xsd:attribute name="loadOperation" type="load_operation_type" use="required"/>
+    <xsd:attribute name="partition" type="partition_type" default="NONE"/>
+    <xsd:attribute name="sourceTable" type="xsd:string" use="optional"/>
+    <xsd:attribute name="sequenceName" type="xsd:string" use="optional"/>
+    <xsd:attribute name="counterName" type="xsd:string" use="optional"/>
+    <xsd:attribute name="entityKey" type="xsd:string" use="optional"/>
+  </xsd:complexType>
+
+  <xsd:element name="DataMap" type="datamap_type"/>
+
+</xsd:schema>

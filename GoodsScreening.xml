@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="GoodsScreening" table="FCC_PROHIBITON_GOODS_REF_DATA" businessKey="RecordIdentifier" loadOperation="Overwrite">
+    <Field name="RecordIdentifier" type="STRING" length="40" column="V_RECORD_ID" DIS="true" requirement="M"/>
+	<Field name="GoodsCode" type="STRING" length="25" column="V_GOOD_CODE" DIS="true" requirement="M"/>
+	<Field name="GoodsName" type="STRING" length="1000" column="V_GOOD_NAME" DIS="true" requirement="M"/>
+	<Field name="GoodsDescription" type="STRING" length="1000" column="V_GOOD_DESCRIPTION" DIS="true" requirement="O"/>
+	<Field name="GoodsSynonyms" type="STRING" length="1000" column="V_GOOD_SYNONYMS" DIS="true" requirement="M"/>	
+	<Field name="ImportCountryCode" type="STRING" length="7" column="V_IMPORT_COUNTRY_ISO" DIS="true" requirement="M"/>
+    <Field name="ExportCountryCode" type="STRING" length="7" column="V_EXPORT_COUNTRY_ISO" DIS="true" requirement="M"/>
+	<Field name="SourceSystem" type="STRING" length="30" column="V_DATA_ORIGIN" DIS="true" requirement="O"/>
+	<Field name="RiskScore" type="INTEGER" length="3" column="N_RISK_SCORE" DIS="true" requirement="O"/>
+	<Field name="SubmissionDate" type="DATE" column="FIC_MIS_DATE" derivation="PROCESSING_DATE"/>
+</DataMap>

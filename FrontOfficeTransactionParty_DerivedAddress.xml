@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="FrontOfficeTransactionParty" table="FO_TRXN_PARTY_STAGE" businessKey="TransactionReferenceIdentifier,PartyRole" loadOperation="Update">
+    <Query>
+      <![CDATA[
+      
+      SELECT  
+	FOTPS.FO_TRXN_PARTY_ROLE_CD,
+	FOTPS.FO_TRXN_INTRL_ID,
+	DA.DERVD_ADDR_SEQ_ID AS PARTY_ADDR_MSTR_SEQ_ID
+	FROM
+	FO_TRXN_PARTY_STAGE FOTPS
+	INNER JOIN DERIVED_ADDRESS DA 
+		ON NVL(FOTPS.PARTY_ADDR_STRT_LINE1_TX, '~') = NVL(DA.ADDR_STRT_LINE1_TX, '~')
+		   AND NVL(FOTPS.PARTY_ADDR_STRT_LINE2_TX, '~') =NVL(DA.ADDR_STRT_LINE2_TX, '~')
+		   AND NVL(FOTPS.PARTY_ADDR_CITY_NM, '~') =NVL(DA.ADDR_CITY_NM, '~')
+		   AND NVL(FOTPS.PARTY_ADDR_STATE_CD, '~') =NVL(DA.ADDR_STATE_CD, '~')
+		   AND FOTPS.PARTY_ADDR_CNTRY_CD = DA.ADDR_CNTRY_CD
+	INNER JOIN KDD_PRCSNG_BATCH_CONTROL KPBC 
+		ON FOTPS.PRCSNG_BATCH_NM =  KPBC.PRCSNG_BATCH_NM
+			AND FOTPS.DATA_DUMP_DT = KPBC.DATA_DUMP_DT
+			AND DA.LAST_ACTVY_DT =KPBC.DATA_DUMP_DT
+			AND FOTPS.PARTY_ADDR_MSTR_SEQ_ID IS NULL
+			AND FOTPS.PARTY_ADDR_CNTRY_CD IS NOT NULL
+
+      
+	]]>
+    </Query>
+
+    <Field name="TransactionReferenceIdentifier" type="STRING" length="50" column="FO_TRXN_INTRL_ID"/>
+    <Field name="PartyRole" type="STRING" length="20" column="FO_TRXN_PARTY_ROLE_CD"/>
+    <Field name="PartyAddressMasterSequenceIdentifier" type="INTEGER" column="PARTY_ADDR_MSTR_SEQ_ID"/>
+</DataMap>

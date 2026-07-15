@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="FinancialInstitution_InsuranceTransaction" table="INSTN_MASTER" businessKey="MantasFinancialInstitutionIdentifier" loadOperation="Append">
+    <Query>
+      <![CDATA[
+      /*
+      Mapping Name: 
+      m_p0441a_INS_InstnSeqId_U
+      
+      Source(s): INSURANCE_TRXN, ACCT_ID_INSTN_ID_MAP
+      Mode: INSERT
+      Target: INSTN_MASTER
+      
+      Description:
+      This mapping inserts new records in Financial Institution table.
+      INSTN_SEQ_ID should be generated.
+      This datamap should be executed before AccountToClientBank_InsuranceTransaction datamap.*/
+      SELECT DISTINCT
+             CASE WHEN IT.COUNTER_PARTY_ID_TYPE_CD = 'BIC' 
+                  THEN SUBSTR(IT.COUNTER_PARTY_ID,1,6) 
+                  ELSE IT.COUNTER_PARTY_ID 
+             END AS INSTN_ID,
+             IT.COUNTER_PARTY_ID_TYPE_CD AS INSTN_ID_TYPE_CD
+      FROM 
+           /*Insurance Transaction*/
+           INSURANCE_TRXN IT
+           /*Account To Client Bank*/
+           LEFT OUTER JOIN ACCT_ID_INSTN_ID_MAP AIIIM
+                      ON (CASE WHEN IT.COUNTER_PARTY_ID_TYPE_CD = 'BIC' 
+                               THEN SUBSTR(IT.COUNTER_PARTY_ID,1,6) 
+                               ELSE IT.COUNTER_PARTY_ID 
+                          END) = AIIIM.INSTN_ID
+                          AND IT.COUNTER_PARTY_ID_TYPE_CD = AIIIM.INSTN_ID_TYPE_CD
+          /*Processing Batch Control*/                
+          INNER JOIN KDD_PRCSNG_BATCH_CONTROL KPBC 
+                     ON KPBC.PRCSNG_BATCH_NM = IT.PRCSNG_BATCH_NM
+                     /*Processing Date*/
+                     AND IT.DATA_DUMP_DT = KPBC.DATA_DUMP_DT
+      
+      WHERE 
+      IT.COUNTER_PARTY_ID_TYPE_CD IN (@BankCodeListWithIA)
+      AND IT.COUNTER_PARTY_ID IS NOT NULL
+      /*the instn_seq_id was not found in the AIIIIM table*/
+      AND AIIIM.INSTN_SEQ_ID IS NULL
+      
+      UNION
+      
+      SELECT DISTINCT
+             CASE WHEN IT.CP_FNCL_INSTN_ID_TYPE_CD = 'BIC' 
+                  THEN SUBSTR(IT.COUNTER_PARTY_FNCL_INSTN_ID,1,6) 
+                  ELSE IT.COUNTER_PARTY_FNCL_INSTN_ID 
+             END AS INSTN_ID,
+             IT.CP_FNCL_INSTN_ID_TYPE_CD AS INSTN_ID_TYPE_CD
+      FROM 
+           /*Insurance Transaction*/
+           INSURANCE_TRXN IT
+           /*Account To Client Bank*/
+           LEFT OUTER JOIN ACCT_ID_INSTN_ID_MAP AIIIM
+                      ON (CASE WHEN IT.CP_FNCL_INSTN_ID_TYPE_CD = 'BIC' 
+                               THEN SUBSTR(IT.COUNTER_PARTY_FNCL_INSTN_ID,1,6) 
+                               ELSE IT.COUNTER_PARTY_FNCL_INSTN_ID 
+                          END) = AIIIM.INSTN_ID
+                          AND IT.CP_FNCL_INSTN_ID_TYPE_CD = AIIIM.INSTN_ID_TYPE_CD
+          /*Processing Batch Control*/                
+          INNER JOIN KDD_PRCSNG_BATCH_CONTROL KPBC 
+                     ON KPBC.PRCSNG_BATCH_NM = IT.PRCSNG_BATCH_NM
+                     /*Processing Date*/
+                     AND IT.DATA_DUMP_DT = KPBC.DATA_DUMP_DT
+      WHERE
+      IT.CP_FNCL_INSTN_ID_TYPE_CD IN (@BankCodeListWithIA)
+      AND IT.COUNTER_PARTY_FNCL_INSTN_ID IS NOT NULL
+      /*the instn_seq_id was not found in the AIIIIM table*/
+      AND AIIIM.INSTN_SEQ_ID IS NULL
+      ]]>
+    </Query>
+    <Field name="FinancialInstitutionIdentifier" type="STRING" column="INSTN_ID"/>
+    <Field name="FinancialInstitutionIdentifierType" type="STRING" column="INSTN_ID_TYPE_CD"/>
+    <Field name="ProcessingBatch" type="STRING" column="PRCSNG_BATCH_NM" derivation="PROCESSING_BATCH"/>
+    <Field name="SubmissionDate" type="DATE" column="DATA_DUMP_DT" derivation="PROCESSING_DATE"/>
+    <Field name="MantasFinancialInstitutionIdentifier" type="INTEGER" column="INSTN_SEQ_ID" derivation="SEQUENCE_ID"/>
+    <Field name="FinancialInstitutionToEnterpriseIndicator" type="STRING" column="SELF_INSTN_FL" default="N" derivation="CONSTANT"/>
+    <Field name="LargeFinancialInstitutionIndicator" type="STRING" column="LARGE_INSTN_FL" default="N" derivation="CONSTANT"/>
+</DataMap>

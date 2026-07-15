@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="DocumentaryCollectionDiscrepancyDetail" table="DOCMNTRY_COLL_DISCRP_DTL" businessKey="CollectionReferenceIdentifier,CollectionEventNumber,DiscrepancyCode" loadOperation="Update">
+<Query>
+ <![CDATA[       
+    SELECT DCDD.DOC_COLL_CNTRCT_INTRL_ID,
+		   DCDD.COLL_EVENT_NB,
+		   DCDD.DISCRP_CD,
+		   DCCE.COLL_EVENT_DT AS DISCRP_DT,
+		   DCCE.COLL_EVENT_TM AS DISCRP_TM,
+       DCCE.COLL_EVENT_UTC_DT AS DISCRP_UTC_DT,
+       DCCE.COLL_EVENT_UTC_TM AS DISCRP_UTC_TM
+	  FROM DOCMNTRY_COLL_DISCRP_DTL DCDD
+		   INNER JOIN DOCMNTRY_COLL_CNTRCT_EVENT DCCE 
+		   ON DCCE.DOC_COLL_CNTRCT_INTRL_ID = DCDD.DOC_COLL_CNTRCT_INTRL_ID
+              AND DCCE.COLL_EVENT_NB = DCDD.COLL_EVENT_NB
+              AND DCCE.COLL_EVENT_TYPE_CD = 'REFU'
+  ]]> 
+</Query>
+    <Field name="CollectionReferenceIdentifier" type="STRING" column="DOC_COLL_CNTRCT_INTRL_ID"/>
+    <Field name="CollectionEventNumber" type="INTEGER" column="COLL_EVENT_NB"/>
+    <Field name="DiscrepancyCode" type="STRING" column="DISCRP_CD"/>
+    <Field name="DiscrepancyDate" type="DATE" column="DISCRP_DT"/>	
+    <Field name="DiscrepancyTime" type="TIME" column="DISCRP_TM"/>
+    <Field name="DiscrepancyDate-UTC" type="DATE" column="DISCRP_UTC_DT"/>
+    <Field name="DiscrepancyTime-UTC" type="STRING" column="DISCRP_UTC_TM"/>
+</DataMap>

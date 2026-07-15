@@ -1,0 +1,214 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="DerivedEntity_SettlementInstructionInsert" table="EXTERNAL_ENTITY"  businessKey="MantasDerivedEntityIdentifier" loadOperation="Append">
+  <PreQueryCommand>
+    <![CDATA[
+      ALTER session SET "_optimizer_cost_based_transformation" = OFF
+    ]]>
+  </PreQueryCommand>
+
+ <Query>
+ <![CDATA[
+/*
+Mapping Name: 
+m_p3401a_INST_to_EE_Name_UI
+m_p3401b_INST_to_EE_AcctID_UI
+m_p3401c_INST_to_EE_InstnID_UI
+
+Source(s): INSTRUCTION, EXTERNAL_ENTITY
+Mode: INSERT
+Target: EXTERNAL_ENTITY
+
+Description:
+This mapping selects the distinct set of names, accounts, institutions 
+from todays Instructions and inserts new records into External Entity table*/
+
+
+/*Destination Customer Name*/
+SELECT DISTINCT
+       INST.DEST_CSTMR_NM AS EXTRL_NTITY_NM,
+       NULL AS EXTRL_NTITY_ID,       
+       'NM' AS EXTRL_NTITY_TYPE_CD,       
+       0 AS EXTRL_NTITY_EFCTV_RISK_NB,
+       INST.DATA_DUMP_DT AS LAST_ACTVY_DT,
+       NULL AS INSTN_SEQ_ID,
+       @DefaultJurisdiction AS JRSDCN_CD,
+       --KC.BUS_DMN_ST AS BUS_DMN_LIST_TX
+	   (select KC.BUS_DMN_ST from KDD_CENTRICITY KC where KC.CNTRY_ID = 113000011) as BUS_DMN_LIST_TX
+FROM
+    /*Settlement Instruction*/
+    INSTRUCTION INST
+    /*Derived Entity*/
+    LEFT OUTER JOIN EXTERNAL_ENTITY EE ON INST.DEST_CSTMR_NM  = EE.EXTRL_NTITY_NM
+--                                       AND EE.EXTRL_NTITY_TYPE_CD = 'NM'    
+    /*Processing Batch Control*/
+    INNER JOIN KDD_PRCSNG_BATCH_CONTROL KPBC ON INST.PRCSNG_BATCH_NM = KPBC.PRCSNG_BATCH_NM
+    /*Centricity*/
+    --LEFT OUTER JOIN KDD_CENTRICITY KC ON KC.CNTRY_ID = 113000011
+WHERE
+      /*Processing Date*/
+      INST.DATA_DUMP_DT = KPBC.DATA_DUMP_DT
+      AND INST.DEST_CSTMR_NM IS NOT NULL
+      AND EE.EXTRL_NTITY_SEQ_ID IS NULL
+      
+UNION
+
+/*Destination Financial Institution Name*/
+SELECT DISTINCT
+       INST.DEST_FNCL_INSTN_NM AS EXTRL_NTITY_NM,
+       NULL AS EXTRL_NTITY_ID,              
+       'NM' AS EXTRL_NTITY_TYPE_CD,       
+       0 AS EXTRL_NTITY_EFCTV_RISK_NB,
+       INST.DATA_DUMP_DT AS LAST_ACTVY_DT,
+       NULL AS INSTN_SEQ_ID,
+       @DefaultJurisdiction AS JRSDCN_CD,
+       --KC.BUS_DMN_ST AS BUS_DMN_LIST_TX
+	      (select KC.BUS_DMN_ST from KDD_CENTRICITY KC where KC.CNTRY_ID = 113000011) as BUS_DMN_LIST_TX
+FROM
+    /*Settlement Instruction*/
+    INSTRUCTION INST
+    /*Derived Entity*/
+    LEFT OUTER JOIN EXTERNAL_ENTITY EE ON INST.DEST_FNCL_INSTN_NM  = EE.EXTRL_NTITY_NM
+--                                       AND EE.EXTRL_NTITY_TYPE_CD = 'NM'    
+    /*Processing Batch Control*/
+    INNER JOIN KDD_PRCSNG_BATCH_CONTROL KPBC  ON INST.PRCSNG_BATCH_NM = KPBC.PRCSNG_BATCH_NM
+    /*Centricity*/
+    --LEFT OUTER JOIN KDD_CENTRICITY KC ON KC.CNTRY_ID = 113000011
+WHERE
+      /*Processing Date*/
+      INST.DATA_DUMP_DT = KPBC.DATA_DUMP_DT
+      AND INST.DEST_FNCL_INSTN_NM IS NOT NULL
+      AND EE.EXTRL_NTITY_SEQ_ID IS NULL      
+      
+UNION
+
+/*Destination Customer Account Identifier*/
+SELECT DISTINCT
+       NULL AS EXTRL_NTITY_NM,
+       INST.DEST_CUST_ACCT_ID AS EXTRL_NTITY_ID,
+       'XA' as EXTRL_NTITY_TYPE_CD,
+       0 AS EXTRL_NTITY_EFCTV_RISK_NB,              
+       INST.DATA_DUMP_DT AS LAST_ACTVY_DT,
+       INST.DEST_INSTN_SEQ_ID AS INSTN_SEQ_ID,
+       @DefaultJurisdiction AS JRSDCN_CD,
+       --KC.BUS_DMN_ST AS BUS_DMN_LIST_TX
+	      (select KC.BUS_DMN_ST from KDD_CENTRICITY KC where KC.CNTRY_ID = 113000011) as BUS_DMN_LIST_TX
+FROM
+    /*Settlement Instruction*/
+    INSTRUCTION INST
+    /*Derived Entity*/
+    LEFT OUTER JOIN EXTERNAL_ENTITY EE ON INST.DEST_CUST_ACCT_ID = EE.EXTRL_NTITY_ID
+                                        AND INST.DEST_INSTN_SEQ_ID = EE.INSTN_SEQ_ID
+                                        AND EE.EXTRL_NTITY_TYPE_CD = 'XA'
+    /*Processing Batch Control*/
+    INNER JOIN KDD_PRCSNG_BATCH_CONTROL KPBC  ON INST.PRCSNG_BATCH_NM = KPBC.PRCSNG_BATCH_NM
+    /*Centricity*/
+    --LEFT OUTER JOIN KDD_CENTRICITY KC ON KC.CNTRY_ID = 113000011
+WHERE
+      /*Processing Date*/
+      INST.DATA_DUMP_DT = KPBC.DATA_DUMP_DT
+      AND INST.DEST_CUST_ACCT_ID IS NOT NULL
+      AND INST.DEST_INSTN_SEQ_ID IS NOT NULL
+      AND EE.EXTRL_NTITY_SEQ_ID IS NULL
+
+UNION
+
+/*Physical Delivery Account Identifier*/
+SELECT DISTINCT
+       NULL AS EXTRL_NTITY_NM,
+       INST.PHYS_DLVR_ACCT_ID AS EXTRL_NTITY_ID,
+       'XA' as EXTRL_NTITY_TYPE_CD,
+       0 AS EXTRL_NTITY_EFCTV_RISK_NB,              
+       INST.DATA_DUMP_DT AS LAST_ACTVY_DT,
+       INST.PHYS_DLVR_INSTN_SEQ_ID AS INSTN_SEQ_ID,
+       @DefaultJurisdiction AS JRSDCN_CD,
+       --KC.BUS_DMN_ST AS BUS_DMN_LIST_TX
+	      (select KC.BUS_DMN_ST from KDD_CENTRICITY KC where KC.CNTRY_ID = 113000011) as BUS_DMN_LIST_TX
+FROM
+    /*Settlement Instruction*/
+    INSTRUCTION INST
+    /*Derived Entity*/
+    LEFT OUTER JOIN EXTERNAL_ENTITY EE ON INST.PHYS_DLVR_ACCT_ID = EE.EXTRL_NTITY_ID
+                                        AND INST.PHYS_DLVR_INSTN_SEQ_ID = EE.INSTN_SEQ_ID
+                                        AND EE.EXTRL_NTITY_TYPE_CD = 'XA'
+    /*Processing Batch Control*/
+    INNER JOIN KDD_PRCSNG_BATCH_CONTROL KPBC  ON INST.PRCSNG_BATCH_NM = KPBC.PRCSNG_BATCH_NM
+    /*Centricity*/
+    --LEFT OUTER JOIN KDD_CENTRICITY KC ON KC.CNTRY_ID = 113000011
+WHERE
+      /*Processing Date*/
+      INST.DATA_DUMP_DT = KPBC.DATA_DUMP_DT
+      AND INST.PHYS_DLVR_ACCT_ID IS NOT NULL
+      AND INST.PHYS_DLVR_INSTN_SEQ_ID IS NOT NULL
+      AND EE.EXTRL_NTITY_SEQ_ID IS NULL      
+      
+UNION
+
+/*Mantas Destination Institution Identifier*/
+SELECT DISTINCT
+       NULL AS EXTRL_NTITY_NM,
+       NULL AS EXTRL_NTITY_ID,              
+       'INST' as EXTRL_NTITY_TYPE_CD,
+       0 AS EXTRL_NTITY_EFCTV_RISK_NB,       
+       INST.DATA_DUMP_DT AS LAST_ACTVY_DT,
+       INST.DEST_INSTN_SEQ_ID AS INSTN_SEQ_ID,
+       @DefaultJurisdiction AS JRSDCN_CD,
+      --KC.BUS_DMN_ST AS BUS_DMN_LIST_TX
+	     (select KC.BUS_DMN_ST from KDD_CENTRICITY KC where KC.CNTRY_ID = 113000011) as BUS_DMN_LIST_TX
+FROM
+    /*Settlement Instruction*/
+    INSTRUCTION INST
+    /*Derived Entity*/
+    LEFT OUTER JOIN EXTERNAL_ENTITY EE ON INST.DEST_INSTN_SEQ_ID  = EE.INSTN_SEQ_ID
+                                       AND EE.EXTRL_NTITY_TYPE_CD = 'INST'
+    /*Processing Batch Control*/
+    INNER JOIN KDD_PRCSNG_BATCH_CONTROL KPBC  ON INST.PRCSNG_BATCH_NM = KPBC.PRCSNG_BATCH_NM
+    /*Centricity*/
+    --LEFT OUTER JOIN KDD_CENTRICITY KC ON KC.CNTRY_ID = 113000011
+WHERE
+      /*Processing Date*/
+      INST.DATA_DUMP_DT = KPBC.DATA_DUMP_DT
+      AND INST.DEST_INSTN_SEQ_ID IS NOT NULL
+      AND EE.EXTRL_NTITY_SEQ_ID IS NULL
+
+UNION
+
+/*Mantas Physical Delivery Institution Identifier*/
+SELECT DISTINCT
+       NULL AS EXTRL_NTITY_NM,
+       NULL AS EXTRL_NTITY_ID,              
+       'INST' as EXTRL_NTITY_TYPE_CD,
+       0 AS EXTRL_NTITY_EFCTV_RISK_NB,       
+       INST.DATA_DUMP_DT AS LAST_ACTVY_DT,
+       INST.PHYS_DLVR_INSTN_SEQ_ID AS INSTN_SEQ_ID,       
+       @DefaultJurisdiction AS JRSDCN_CD,
+       --KC.BUS_DMN_ST AS BUS_DMN_LIST_TX
+	    (select KC.BUS_DMN_ST from KDD_CENTRICITY KC where KC.CNTRY_ID = 113000011) as BUS_DMN_LIST_TX
+FROM
+    /*Settlement Instruction*/
+    INSTRUCTION INST
+    /*Derived Entity*/
+    LEFT OUTER JOIN EXTERNAL_ENTITY EE ON INST.PHYS_DLVR_INSTN_SEQ_ID  = EE.INSTN_SEQ_ID
+                                       AND EE.EXTRL_NTITY_TYPE_CD = 'INST'
+    /*Processing Batch Control*/
+    INNER JOIN KDD_PRCSNG_BATCH_CONTROL KPBC  ON INST.PRCSNG_BATCH_NM = KPBC.PRCSNG_BATCH_NM
+    /*Centricity*/
+    --LEFT OUTER JOIN KDD_CENTRICITY KC ON KC.CNTRY_ID = 113000011
+WHERE
+      /*Processing Date*/
+      INST.DATA_DUMP_DT = KPBC.DATA_DUMP_DT
+      AND INST.PHYS_DLVR_INSTN_SEQ_ID IS NOT NULL
+      AND EE.EXTRL_NTITY_SEQ_ID IS NULL             
+  ]]> 
+  </Query>
+    <Field name="MantasDerivedEntityIdentifier" type="INTEGER" column="EXTRL_NTITY_SEQ_ID" derivation="SEQUENCE_ID"/>
+    <Field name="LastProcessingBatch" type="STRING" column="LAST_PRCSNG_BATCH_NM" derivation="PROCESSING_BATCH"/>
+    <Field name="MantasInstitutionIdentifier" type="INTEGER" column="INSTN_SEQ_ID"/>
+    <Field name="SubmissionDate" type="DATE" column="DATA_DUMP_DT" derivation="PROCESSING_DATE"/>
+    <Field name="LastUpdateDate" type="DATE" column="LAST_ACTVY_DT"/>
+    <Field name="EffectiveRisk" type="INTEGER" column="EXTRL_NTITY_EFCTV_RISK_NB" default="0"/>
+    <Field name="DerivedEntityType" type="STRING" column="EXTRL_NTITY_TYPE_CD"/>
+    <Field name="DerivedEntityIdentifier" type="STRING" column="EXTRL_NTITY_ID"/>
+    <Field name="DerivedEntityName" type="STRING" column="EXTRL_NTITY_NM"/>
+    <Field name="Jurisdiction" type="STRING" column="JRSDCN_CD"/>
+    <Field name="BusinessDomains" type="STRING" column="BUS_DMN_LIST_TX"/>
+</DataMap>

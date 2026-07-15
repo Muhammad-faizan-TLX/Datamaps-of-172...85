@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="DerivedEntityLink_LinkStage" table="EXTERNAL_ENTITY_LINK" businessKey="MantasDerivedEntityLinkIdentifier" loadOperation="Append">
+    <Query>
+      <![CDATA[
+      /*
+      Mapping Name: m_p0407a_LS_to_EEL_I
+      Source(s): LINK_STAGE, EXTERNAL_ENTITY_LINK
+      Mode: INSERT
+      Target: EXTERNAL_ENTITY_LINK
+      
+      Description: 
+      Select the external entity links
+      from today's Link Stage table and insert records in External Entity Link table
+      */
+      
+      SELECT      
+             EL.PARNT_EXTRL_NTITY_SEQ_ID AS EXTRL_NTITY_1_SEQ_ID,
+             EL.CHILD_EXTRL_NTITY_SEQ_ID AS EXTRL_NTITY_2_SEQ_ID,
+             EL.LINK_TYPE_CD       
+      FROM 
+      
+      (SELECT DISTINCT
+             LS.LINK_TYPE_CD,
+             LS.PARNT_EXTRL_NTITY_SEQ_ID,
+             LS.CHILD_EXTRL_NTITY_SEQ_ID,
+             LS.DATA_DUMP_DT,
+             LS.PRCSNG_BATCH_NM,
+             EEL.EXTRL_NTITY_LINK_SEQ_ID
+       FROM
+          /*Link Stage*/
+          LINK_STAGE LS
+          /*Derived Entity Link*/
+          LEFT OUTER JOIN EXTERNAL_ENTITY_LINK EEL 
+                         ON LS.PARNT_EXTRL_NTITY_SEQ_ID = EEL.EXTRL_NTITY_1_SEQ_ID
+                         AND LS.CHILD_EXTRL_NTITY_SEQ_ID = EEL.EXTRL_NTITY_2_SEQ_ID
+                         AND LS.LINK_TYPE_CD = EEL.LINK_TYPE_CD
+          /*Processing Batch Control*/               
+          INNER JOIN KDD_PRCSNG_BATCH_CONTROL KPBC 
+                    /*Processing Date*/
+                    ON LS.PRCSNG_BATCH_NM = KPBC.PRCSNG_BATCH_NM
+                    AND LS.DATA_DUMP_DT = KPBC.DATA_DUMP_DT
+      
+       WHERE 
+            LS.LINK_TYPE_CD IN ('NAME_INST','NAME_ID','NAME_XACCT',
+                            'NAME_NAME','XACCT_XACCT','XACCT_INST','INST_INST')
+      ) EL      
+      
+      WHERE      
+          /*Filters out link records that already exist in External Entity Link.*/      
+          EL.EXTRL_NTITY_LINK_SEQ_ID IS NULL
+      ]]>
+    </Query>
+    <Field name="DerivedEntityIdentifier1" type="INTEGER" column="EXTRL_NTITY_1_SEQ_ID"/>
+    <Field name="DerivedEntityIdentifier2" type="INTEGER" column="EXTRL_NTITY_2_SEQ_ID"/>
+    <Field name="LinkType" type="STRING" column="LINK_TYPE_CD"/>
+    <Field name="ProcessingBatch" type="STRING" column="PRCSNG_BATCH_NM" derivation="PROCESSING_BATCH"/>
+    <Field name="SubmissionDate" type="DATE" column="DATA_DUMP_DT" derivation="PROCESSING_DATE"/>
+    <Field name="MantasDerivedEntityLinkIdentifier" type="INTEGER" column="EXTRL_NTITY_LINK_SEQ_ID" derivation="SEQUENCE_ID"/>
+</DataMap>

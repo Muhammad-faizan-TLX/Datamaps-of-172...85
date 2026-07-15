@@ -1,0 +1,464 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="DocumentaryCollectionContract" table="DOCMNTRY_COLL_CNTRCT" businessKey="CollectionReferenceIdentifier" loadOperation="InsertOrUpdate">
+<Query>
+    <![CDATA[
+	WITH LatestEvents AS (
+	                      SELECT MAX(dcce.coll_event_nb) coll_event_nb,
+	                             dcce.doc_coll_cntrct_intrl_id
+	                        FROM docmntry_coll_cntrct_event dcce
+							GROUP BY doc_coll_cntrct_intrl_id
+					             ),
+        BookEvents AS (
+                        SELECT dcce.doc_coll_cntrct_intrl_id,
+                               FIRST_VALUE(dcce.prdct_type_cd) IGNORE NULLS OVER
+                               (PARTITION BY dcce.doc_coll_cntrct_intrl_id
+                               ORDER BY dcce.doc_coll_cntrct_event_seq_id desc, dcce.coll_event_nb desc) AS prdct_type_cd,
+                               FIRST_VALUE(dcce.prdct_sub_type_cd) IGNORE NULLS OVER
+                               (PARTITION BY dcce.doc_coll_cntrct_intrl_id
+                               ORDER BY dcce.doc_coll_cntrct_event_seq_id desc, dcce.coll_event_nb desc) AS prdct_sub_type_cd,
+                               FIRST_VALUE(dcce.doc_fl) IGNORE NULLS OVER
+                               (PARTITION BY dcce.doc_coll_cntrct_intrl_id
+                               ORDER BY dcce.doc_coll_cntrct_event_seq_id desc, dcce.coll_event_nb desc) AS doc_fl,
+                               FIRST_VALUE(dcce.trd_fin_cntrct_intrl_id) IGNORE NULLS OVER
+                               (PARTITION BY dcce.doc_coll_cntrct_intrl_id
+                               ORDER BY dcce.doc_coll_cntrct_event_seq_id desc, dcce.coll_event_nb desc) AS trd_fin_cntrct_intrl_id,
+                               FIRST_VALUE(dcce.coll_event_dt) IGNORE NULLS OVER
+                               (PARTITION BY dcce.doc_coll_cntrct_intrl_id
+                               ORDER BY dcce.doc_coll_cntrct_event_seq_id desc, dcce.coll_event_nb desc) AS coll_event_dt,
+                               FIRST_VALUE(dcce.coll_event_tm) IGNORE NULLS OVER
+                               (PARTITION BY dcce.doc_coll_cntrct_intrl_id
+                               ORDER BY dcce.doc_coll_cntrct_event_seq_id desc, dcce.coll_event_nb desc) AS coll_event_tm,
+                               FIRST_VALUE(dcce.coll_event_utc_dt) IGNORE NULLS OVER
+                               (PARTITION BY dcce.doc_coll_cntrct_intrl_id
+                               ORDER BY dcce.doc_coll_cntrct_event_seq_id desc, dcce.coll_event_nb desc) AS coll_event_utc_dt,
+                               FIRST_VALUE(dcce.coll_event_utc_tm) IGNORE NULLS OVER
+                               (PARTITION BY dcce.doc_coll_cntrct_intrl_id
+                               ORDER BY dcce.doc_coll_cntrct_event_seq_id desc, dcce.coll_event_nb desc) AS coll_event_utc_tm,
+                               FIRST_VALUE(dcce.val_dt) IGNORE NULLS OVER
+                               (PARTITION BY dcce.doc_coll_cntrct_intrl_id
+                               ORDER BY dcce.doc_coll_cntrct_event_seq_id desc, dcce.coll_event_nb desc) AS val_dt,
+                               FIRST_VALUE(dcce.base_dt) IGNORE NULLS OVER
+                               (PARTITION BY dcce.doc_coll_cntrct_intrl_id
+                               ORDER BY dcce.doc_coll_cntrct_event_seq_id desc, dcce.coll_event_nb desc) AS base_dt,
+                               FIRST_VALUE(dcce.src_sys_cd) IGNORE NULLS OVER
+                               (PARTITION BY dcce.doc_coll_cntrct_intrl_id
+                               ORDER BY dcce.doc_coll_cntrct_event_seq_id desc, dcce.coll_event_nb desc) AS src_sys_cd
+                         FROM docmntry_coll_cntrct_event dcce
+                              INNER JOIN LatestEvents LES ON LES.doc_coll_cntrct_intrl_id = DCCE.doc_coll_cntrct_intrl_id
+                        WHERE dcce.coll_event_type_cd = 'BOOK'
+                       ),								 
+	     ModiEvents AS (
+                        SELECT dcce.doc_coll_cntrct_intrl_id,
+                               FIRST_VALUE(dcce.coll_event_dt) IGNORE NULLS OVER
+                               (PARTITION BY dcce.doc_coll_cntrct_intrl_id
+                               ORDER BY dcce.doc_coll_cntrct_event_seq_id desc, dcce.coll_event_nb desc) AS coll_event_dt,
+                               FIRST_VALUE(dcce.coll_event_tm) IGNORE NULLS OVER
+                               (PARTITION BY dcce.doc_coll_cntrct_intrl_id
+                               ORDER BY dcce.doc_coll_cntrct_event_seq_id desc, dcce.coll_event_nb desc) AS coll_event_tm,
+                               FIRST_VALUE(dcce.coll_event_utc_dt) IGNORE NULLS OVER
+                               (PARTITION BY dcce.doc_coll_cntrct_intrl_id
+                               ORDER BY dcce.doc_coll_cntrct_event_seq_id desc, dcce.coll_event_nb desc) AS coll_event_utc_dt,
+                               FIRST_VALUE(dcce.coll_event_utc_tm) IGNORE NULLS OVER
+                               (PARTITION BY dcce.doc_coll_cntrct_intrl_id
+                               ORDER BY dcce.doc_coll_cntrct_event_seq_id desc, dcce.coll_event_nb desc) AS coll_event_utc_tm
+                         FROM docmntry_coll_cntrct_event dcce
+                              INNER JOIN LatestEvents LES ON LES.doc_coll_cntrct_intrl_id = DCCE.doc_coll_cntrct_intrl_id
+                        WHERE dcce.coll_event_type_cd = 'MODI'
+                       ),
+		ClosEvents AS (
+                        SELECT DCCE.doc_coll_cntrct_intrl_id,
+                               FIRST_VALUE(dcce.coll_event_dt) IGNORE NULLS OVER
+                               (PARTITION BY dcce.doc_coll_cntrct_intrl_id
+                               ORDER BY dcce.doc_coll_cntrct_event_seq_id desc, dcce.coll_event_nb desc) AS coll_event_dt,
+                               FIRST_VALUE(dcce.coll_event_utc_dt) IGNORE NULLS OVER
+                               (PARTITION BY dcce.doc_coll_cntrct_intrl_id
+                               ORDER BY dcce.doc_coll_cntrct_event_seq_id desc, dcce.coll_event_nb desc) AS coll_event_utc_dt,
+                               FIRST_VALUE(dcce.coll_event_tm) IGNORE NULLS OVER
+                               (PARTITION BY dcce.doc_coll_cntrct_intrl_id
+                               ORDER BY dcce.doc_coll_cntrct_event_seq_id desc, dcce.coll_event_nb desc) AS coll_event_tm,
+                               FIRST_VALUE(dcce.coll_event_utc_tm) IGNORE NULLS OVER
+                               (PARTITION BY dcce.doc_coll_cntrct_intrl_id
+                               ORDER BY dcce.doc_coll_cntrct_event_seq_id desc, dcce.coll_event_nb desc) AS coll_event_utc_tm
+                         FROM docmntry_coll_cntrct_event dcce
+                              INNER JOIN LatestEvents LES ON LES.doc_coll_cntrct_intrl_id = DCCE.doc_coll_cntrct_intrl_id
+                        WHERE dcce.coll_event_type_cd = 'CLOS'
+                       ),
+		CancEvents AS (
+                        SELECT DCCE.doc_coll_cntrct_intrl_id,
+                               FIRST_VALUE(dcce.coll_event_dt) IGNORE NULLS OVER
+                               (PARTITION BY dcce.doc_coll_cntrct_intrl_id
+                               ORDER BY dcce.doc_coll_cntrct_event_seq_id desc, dcce.coll_event_nb desc) AS coll_event_dt,
+                               FIRST_VALUE(dcce.coll_event_tm) IGNORE NULLS OVER
+                               (PARTITION BY dcce.doc_coll_cntrct_intrl_id
+                               ORDER BY dcce.doc_coll_cntrct_event_seq_id desc, dcce.coll_event_nb desc) AS coll_event_tm,
+                               FIRST_VALUE(dcce.coll_event_utc_dt) IGNORE NULLS OVER
+                               (PARTITION BY dcce.doc_coll_cntrct_intrl_id
+                               ORDER BY dcce.doc_coll_cntrct_event_seq_id desc, dcce.coll_event_nb desc) AS coll_event_utc_dt,
+                               FIRST_VALUE(dcce.coll_event_utc_tm) IGNORE NULLS OVER
+                               (PARTITION BY dcce.doc_coll_cntrct_intrl_id
+                               ORDER BY dcce.doc_coll_cntrct_event_seq_id desc, dcce.coll_event_nb desc) AS coll_event_utc_tm
+                         FROM DOCMNTRY_COLL_CNTRCT_EVENT DCCE
+                              INNER JOIN LatestEvents LES ON LES.doc_coll_cntrct_intrl_id = DCCE.doc_coll_cntrct_intrl_id
+                        WHERE DCCE.COLL_EVENT_TYPE_CD = 'CANC'
+                       ),
+		FulfEvents AS (
+                        SELECT DCCE.doc_coll_cntrct_intrl_id,
+                               FIRST_VALUE(dcce.coll_event_dt) IGNORE NULLS OVER
+                               (PARTITION BY dcce.doc_coll_cntrct_intrl_id
+                               ORDER BY dcce.doc_coll_cntrct_event_seq_id desc, dcce.coll_event_nb desc) AS coll_event_dt,
+                               FIRST_VALUE(dcce.coll_event_tm) IGNORE NULLS OVER
+                               (PARTITION BY dcce.doc_coll_cntrct_intrl_id
+                               ORDER BY dcce.doc_coll_cntrct_event_seq_id desc, dcce.coll_event_nb desc) AS coll_event_tm,
+                               FIRST_VALUE(dcce.coll_event_utc_dt) IGNORE NULLS OVER
+                               (PARTITION BY dcce.doc_coll_cntrct_intrl_id
+                               ORDER BY dcce.doc_coll_cntrct_event_seq_id desc, dcce.coll_event_nb desc) AS coll_event_utc_dt,
+                               FIRST_VALUE(dcce.coll_event_utc_tm) IGNORE NULLS OVER
+                               (PARTITION BY dcce.doc_coll_cntrct_intrl_id
+                               ORDER BY dcce.doc_coll_cntrct_event_seq_id desc, dcce.coll_event_nb desc) AS coll_event_utc_tm
+                         FROM DOCMNTRY_COLL_CNTRCT_EVENT DCCE
+                              INNER JOIN LatestEvents LES ON LES.doc_coll_cntrct_intrl_id = DCCE.doc_coll_cntrct_intrl_id
+                        WHERE DCCE.COLL_EVENT_TYPE_CD = 'FULF'
+                       ),
+	    AmndEvents AS (
+                        SELECT DCCE.doc_coll_cntrct_intrl_id,
+                               FIRST_VALUE(dcce.coll_event_dt) IGNORE NULLS OVER
+                               (PARTITION BY dcce.doc_coll_cntrct_intrl_id
+                               ORDER BY dcce.doc_coll_cntrct_event_seq_id desc, dcce.coll_event_nb desc) AS coll_event_dt,
+                               FIRST_VALUE(dcce.coll_event_tm) IGNORE NULLS OVER
+                               (PARTITION BY dcce.doc_coll_cntrct_intrl_id
+                               ORDER BY dcce.doc_coll_cntrct_event_seq_id desc, dcce.coll_event_nb desc) AS coll_event_tm,
+                               FIRST_VALUE(dcce.coll_event_utc_dt) IGNORE NULLS OVER
+                               (PARTITION BY dcce.doc_coll_cntrct_intrl_id
+                               ORDER BY dcce.doc_coll_cntrct_event_seq_id desc, dcce.coll_event_nb desc) AS coll_event_utc_dt,
+                               FIRST_VALUE(dcce.coll_event_utc_tm) IGNORE NULLS OVER
+                               (PARTITION BY dcce.doc_coll_cntrct_intrl_id
+                               ORDER BY dcce.doc_coll_cntrct_event_seq_id desc, dcce.coll_event_nb desc) AS coll_event_utc_tm
+                         FROM DOCMNTRY_COLL_CNTRCT_EVENT DCCE
+                              INNER JOIN LatestEvents LES ON LES.doc_coll_cntrct_intrl_id = DCCE.doc_coll_cntrct_intrl_id
+                        WHERE DCCE.COLL_EVENT_TYPE_CD = 'AMND'
+                       ),
+		RefuEvents AS (
+                        SELECT DCCE.doc_coll_cntrct_intrl_id,
+                               FIRST_VALUE(dcce.coll_event_dt) IGNORE NULLS OVER
+                               (PARTITION BY dcce.doc_coll_cntrct_intrl_id
+                               ORDER BY dcce.doc_coll_cntrct_event_seq_id desc, dcce.coll_event_nb desc) AS coll_event_dt,
+                               FIRST_VALUE(dcce.coll_event_tm) IGNORE NULLS OVER
+                               (PARTITION BY dcce.doc_coll_cntrct_intrl_id
+                               ORDER BY dcce.doc_coll_cntrct_event_seq_id desc, dcce.coll_event_nb desc) AS coll_event_tm,
+                               FIRST_VALUE(dcce.coll_event_utc_dt) IGNORE NULLS OVER
+                               (PARTITION BY dcce.doc_coll_cntrct_intrl_id
+                               ORDER BY dcce.doc_coll_cntrct_event_seq_id desc, dcce.coll_event_nb desc) AS coll_event_utc_dt,
+                               FIRST_VALUE(dcce.coll_event_utc_tm) IGNORE NULLS OVER
+                               (PARTITION BY dcce.doc_coll_cntrct_intrl_id
+                               ORDER BY dcce.doc_coll_cntrct_event_seq_id desc, dcce.coll_event_nb desc) AS coll_event_utc_tm
+                         FROM DOCMNTRY_COLL_CNTRCT_EVENT DCCE
+                              INNER JOIN LatestEvents LES ON LES.doc_coll_cntrct_intrl_id = DCCE.doc_coll_cntrct_intrl_id
+                        WHERE DCCE.COLL_EVENT_TYPE_CD = 'REFU'
+                       ),
+		BookORAmndEvents AS (
+                        SELECT DCCE.doc_coll_cntrct_intrl_id,
+                               FIRST_VALUE(dcce.snd_rcv_info_tx) IGNORE NULLS OVER
+                               (PARTITION BY dcce.doc_coll_cntrct_intrl_id
+                               ORDER BY dcce.doc_coll_cntrct_event_seq_id desc, dcce.coll_event_nb desc) AS snd_rcv_info_tx,
+                               FIRST_VALUE(dcce.multitnr_fl) IGNORE NULLS OVER
+                               (PARTITION BY dcce.doc_coll_cntrct_intrl_id
+                               ORDER BY dcce.doc_coll_cntrct_event_seq_id desc, dcce.coll_event_nb desc) AS multitnr_fl,
+                               FIRST_VALUE(dcce.maturity_dt) IGNORE NULLS OVER
+                               (PARTITION BY dcce.doc_coll_cntrct_intrl_id
+                               ORDER BY dcce.doc_coll_cntrct_event_seq_id desc, dcce.coll_event_nb desc) AS maturity_dt,
+                               FIRST_VALUE(dcce.tnr_days) IGNORE NULLS OVER
+                               (PARTITION BY dcce.doc_coll_cntrct_intrl_id
+                               ORDER BY dcce.doc_coll_cntrct_event_seq_id desc, dcce.coll_event_nb desc) AS tnr_days,
+                               FIRST_VALUE(dcce.trnst_days) IGNORE NULLS OVER
+                               (PARTITION BY dcce.doc_coll_cntrct_intrl_id
+                               ORDER BY dcce.doc_coll_cntrct_event_seq_id desc, dcce.coll_event_nb desc) AS trnst_days,
+                               FIRST_VALUE(dcce.paymt_mthd_cd) IGNORE NULLS OVER
+                               (PARTITION BY dcce.doc_coll_cntrct_intrl_id
+                               ORDER BY dcce.doc_coll_cntrct_event_seq_id desc, dcce.coll_event_nb desc) AS paymt_mthd_cd,
+                               FIRST_VALUE(dcce.prncl_amt) IGNORE NULLS OVER
+                               (PARTITION BY dcce.doc_coll_cntrct_intrl_id
+                               ORDER BY dcce.doc_coll_cntrct_event_seq_id desc, dcce.coll_event_nb desc) AS prncl_amt,
+                               FIRST_VALUE(dcce.tot_cmsn_charge_amt) IGNORE NULLS OVER
+                               (PARTITION BY dcce.doc_coll_cntrct_intrl_id
+                               ORDER BY dcce.doc_coll_cntrct_event_seq_id desc, dcce.coll_event_nb desc) AS tot_cmsn_charge_amt,
+                               FIRST_VALUE(dcce.orig_benef_charge_cd) IGNORE NULLS OVER
+                               (PARTITION BY dcce.doc_coll_cntrct_intrl_id
+                               ORDER BY dcce.doc_coll_cntrct_event_seq_id desc, dcce.coll_event_nb desc) AS orig_benef_charge_cd,
+                               FIRST_VALUE(dcce.tot_coll_amt) IGNORE NULLS OVER
+                               (PARTITION BY dcce.doc_coll_cntrct_intrl_id
+                               ORDER BY dcce.doc_coll_cntrct_event_seq_id desc, dcce.coll_event_nb desc) AS tot_coll_amt,
+                               FIRST_VALUE(dcce.coll_crncy_cd) IGNORE NULLS OVER
+                               (PARTITION BY dcce.doc_coll_cntrct_intrl_id
+                               ORDER BY dcce.doc_coll_cntrct_event_seq_id desc, dcce.coll_event_nb desc) AS coll_crncy_cd,
+                               --DCCE.prncl_amt,
+                               FIRST_VALUE(dcce.extrl_nsrnc_plcy_intrl_id) IGNORE NULLS OVER
+                               (PARTITION BY dcce.doc_coll_cntrct_intrl_id
+                               ORDER BY dcce.doc_coll_cntrct_event_seq_id desc, dcce.coll_event_nb desc) AS extrl_nsrnc_plcy_intrl_id,
+                               FIRST_VALUE(dcce.prncl_actvy_amt) IGNORE NULLS OVER
+                               (PARTITION BY dcce.doc_coll_cntrct_intrl_id
+                               ORDER BY dcce.doc_coll_cntrct_event_seq_id desc, dcce.coll_event_nb desc) AS prncl_actvy_amt,
+                               FIRST_VALUE(dcce.tot_cmsn_charge_actvy_amt) IGNORE NULLS OVER
+                               (PARTITION BY dcce.doc_coll_cntrct_intrl_id
+                               ORDER BY dcce.doc_coll_cntrct_event_seq_id desc, dcce.coll_event_nb desc) AS tot_cmsn_charge_actvy_amt,
+                               FIRST_VALUE(dcce.tot_coll_actvy_amt) IGNORE NULLS OVER
+                               (PARTITION BY dcce.doc_coll_cntrct_intrl_id
+                               ORDER BY dcce.doc_coll_cntrct_event_seq_id desc, dcce.coll_event_nb desc) AS tot_coll_actvy_amt
+                         FROM DOCMNTRY_COLL_CNTRCT_EVENT DCCE
+                              INNER JOIN LatestEvents LES ON LES.doc_coll_cntrct_intrl_id = DCCE.doc_coll_cntrct_intrl_id
+                        WHERE DCCE.COLL_EVENT_TYPE_CD in ('BOOK','AMND')
+                       ),
+		BookORModiEvents AS (
+                        SELECT DCCE.doc_coll_cntrct_intrl_id,
+							   FIRST_VALUE(dcce.prdct_type_cd) IGNORE NULLS OVER
+							   (PARTITION BY dcce.doc_coll_cntrct_intrl_id
+							   ORDER BY dcce.doc_coll_cntrct_event_seq_id desc, dcce.coll_event_nb desc) AS prdct_type_cd,
+                               FIRST_VALUE(dcce.oprtn_cd) IGNORE NULLS OVER
+							   (PARTITION BY dcce.doc_coll_cntrct_intrl_id
+							   ORDER BY dcce.doc_coll_cntrct_event_seq_id desc, dcce.coll_event_nb desc) AS oprtn_cd,
+                               FIRST_VALUE(dcce.cntrct_entry_user_id) IGNORE NULLS OVER
+                               (PARTITION BY dcce.doc_coll_cntrct_intrl_id
+                               ORDER BY dcce.doc_coll_cntrct_event_seq_id desc, dcce.coll_event_nb desc) AS cntrct_entry_user_id,
+                               FIRST_VALUE(dcce.cntrct_entry_sys_logon_id) IGNORE NULLS OVER
+                               (PARTITION BY dcce.doc_coll_cntrct_intrl_id
+                               ORDER BY dcce.doc_coll_cntrct_event_seq_id desc, dcce.coll_event_nb desc) AS cntrct_entry_sys_logon_id,
+                               FIRST_VALUE(dcce.purch_adv_disc_amt) IGNORE NULLS OVER
+                               (PARTITION BY dcce.doc_coll_cntrct_intrl_id
+                               ORDER BY dcce.doc_coll_cntrct_event_seq_id desc, dcce.coll_event_nb desc) AS purch_adv_disc_amt,
+                               FIRST_VALUE(dcce.loan_id) IGNORE NULLS OVER
+                               (PARTITION BY dcce.doc_coll_cntrct_intrl_id
+                               ORDER BY dcce.doc_coll_cntrct_event_seq_id desc, dcce.coll_event_nb desc) AS loan_id,
+                               FIRST_VALUE(dcce.purch_adv_disc_actvy_amt) IGNORE NULLS OVER
+                               (PARTITION BY dcce.doc_coll_cntrct_intrl_id
+                               ORDER BY dcce.doc_coll_cntrct_event_seq_id desc, dcce.coll_event_nb desc) AS purch_adv_disc_actvy_amt
+                         FROM DOCMNTRY_COLL_CNTRCT_EVENT DCCE
+                              INNER JOIN LatestEvents LES ON LES.doc_coll_cntrct_intrl_id = DCCE.doc_coll_cntrct_intrl_id
+                        WHERE DCCE.COLL_EVENT_TYPE_CD in ('BOOK','MODI')
+                       ), 
+		NotCCFEvents AS (
+                        SELECT DCCE.doc_coll_cntrct_intrl_id,
+                               FIRST_VALUE(dcce.brnch_id) IGNORE NULLS OVER
+                               (PARTITION BY dcce.doc_coll_cntrct_intrl_id
+                               ORDER BY dcce.doc_coll_cntrct_event_seq_id desc, dcce.coll_event_nb desc) AS brnch_id
+                         FROM DOCMNTRY_COLL_CNTRCT_EVENT DCCE
+                              INNER JOIN LatestEvents LES ON LES.doc_coll_cntrct_intrl_id = DCCE.doc_coll_cntrct_intrl_id
+                        WHERE DCCE.COLL_EVENT_TYPE_CD NOT in ('CLOS','CANC','FULF')
+                       ),
+		LastEventType AS (
+                     SELECT DCCE.doc_coll_cntrct_intrl_id,
+                            DCCE.coll_event_type_cd
+                       FROM DOCMNTRY_COLL_CNTRCT_EVENT DCCE
+                            INNER JOIN LatestEvents LE ON LE.doc_coll_cntrct_intrl_id = DCCE.doc_coll_cntrct_intrl_id
+													AND LE.coll_event_nb = DCCE.coll_event_nb
+                       )			   
+					   SELECT
+                            DCCE.doc_coll_cntrct_intrl_id DOC_COLL_CNTRCT_INTRL_ID,
+                            MAX(LET.coll_event_type_cd) LAST_COLL_EVENT_TYPE_CD,
+                            MAX(CCFE.brnch_id) BRNCH_ID,
+                            MAX(BES.prdct_type_cd) PRDCT_TYPE_CD,
+                            MAX(BES.prdct_sub_type_cd) PRDCT_SUB_TYPE_CD,
+                            MAX(BES.doc_fl) DOC_FL,
+                            MAX(BAES.multitnr_fl) LAST_MULTITNR_FL,
+							              (CASE WHEN MAX(BMES.prdct_type_cd) = 'IDC'
+									                     AND MAX(BMES.oprtn_cd) in ('ADVAN','PYMNT','COLLE','ACCEP','DISCO')
+								                  THEN MAX(BMES.oprtn_cd)
+								                  WHEN MAX(BMES.prdct_type_cd) = 'EDC'
+									                     AND MAX(BMES.oprtn_cd) in ('NEGOT','PYMNT','COLLE','ACCEP','DISCO','PURCH')
+								                  THEN MAX(BMES.oprtn_cd)
+								                  ELSE NULL
+                                  END) LAST_OPERATION,
+							              MAX(MES.coll_event_dt) LAST_MODIFIED_DT,
+                            MAX(MES.coll_event_tm) LAST_MODIFIED_TM,
+                            MAX(MES.coll_event_utc_dt) LAST_MODIFIED_UTC_DT,
+                            MAX(MES.coll_event_utc_tm) LAST_MODIFIED_UTC_TM,
+                            MAX(BES.trd_fin_cntrct_intrl_id) TRD_FIN_CNTRCT_INTRL_ID,
+                            MAX(BES.coll_event_dt) BOOK_DT,
+                            MAX(BES.coll_event_tm) BOOK_TM,
+                            MAX(BES.coll_event_utc_dt) BOOK_UTC_DT,
+                            MAX(BES.coll_event_utc_tm) BOOK_UTC_TM,
+                            MAX(BES.val_dt) VAL_DT,
+                            MAX(BES.base_dt) BASE_DT,
+                            MAX(BAES.maturity_dt) LAST_MATURITY_DT,
+                            MAX(CES.coll_event_dt) CLOSED_DT,
+                            MAX(CES.coll_event_utc_dt) CLOSED_UTC_DT,
+                            MAX(CES.coll_event_tm) CLOSED_TM,
+                            MAX(CES.coll_event_utc_tm) CLOSED_UTC_TM,
+                            MAX(CAES.coll_event_dt) CNCLD_DT,
+                            MAX(CAES.coll_event_tm) CNCLD_TM,
+                            MAX(CAES.coll_event_utc_dt) CNCLD_UTC_DT,
+                            MAX(CAES.coll_event_utc_tm) CNCLD_UTC_TM,
+                            MAX(FES.coll_event_dt) FULLFLD_DT,
+                            MAX(FES.coll_event_utc_dt) FULLFLD_UTC_DT,
+                            MAX(FES.coll_event_tm) FULLFLD_TM,
+                            MAX(FES.coll_event_utc_tm) FULLFLD_UTC_TM,
+                            MAX(BAES.tnr_days) LAST_TNR_DAYS,
+                            MAX(BAES.trnst_days) LAST_TRNST_DAYS,
+                            MAX(BAES.paymt_mthd_cd) LAST_PAYMT_MTHD_CD,
+                            MAX(BAES.prncl_amt) LAST_PRNCL_AMT,
+                            MAX(BAES.tot_cmsn_charge_amt) LAST_TOT_CMSN_CHARGE_AMT,
+                            MAX(BAES.orig_benef_charge_cd) LAST_ORIG_BENEF_CHARGE_CD,
+                            MAX(BAES.tot_coll_amt) LAST_TOT_COLL_AMT,
+                            MAX(BAES.coll_crncy_cd) LAST_COLL_CRNCY_CD,
+                            --TotalLiquidationAmount TOT_LIQUIDATION_AMT
+                            --LatestLiquidationDate  LAST_LIQUIDATION_DT
+                            MAX(BMES.purch_adv_disc_amt) LAST_PURCH_ADV_DISC_AMT,
+                            MAX(BMES.loan_id) LAST_LOAN_ID,
+                            MAX(BAES.prncl_amt) LAST_REBATE_AMT,
+                            MAX(DCCE.accpt_dt) ACCPT_DT,
+                            MAX(DCCE.accptd_tot_coll_amt) ACCPTD_TOT_COLL_AMT,
+							              MAX(DCCE.accptd_coll_crncy_cd) ACCPTD_COLL_CRNCY_CD,
+                            MAX(DCCE.accptd_maturity_dt) ACCPTD_MATURITY_DT,
+                            MAX(DCCE.accptd_info_tx) ACCPTD_INFO_TX,
+                            MAX(RES.coll_event_dt) LAST_REFUSAL_DT,
+                            MAX(RES.coll_event_tm) LAST_REFUSAL_TM,
+                            MAX(RES.coll_event_utc_dt) LAST_REFUSAL_UTC_DT,
+                            MAX(RES.coll_event_utc_tm) LAST_REFUSAL_UTC_TM,
+                            MAX(BAES.snd_rcv_info_tx) LAST_SND_RCV_INFO_TX,
+                            MAX(BMES.cntrct_entry_sys_logon_id) CNTRCT_ENTRY_SYS_LOGON_ID,
+                            MAX(BMES.cntrct_entry_user_id) CNTRCT_ENTRY_USER_ID,
+                            MAX(BAES.extrl_nsrnc_plcy_intrl_id) EXTRL_NSRNC_PLCY_INTRL_ID,
+                            MAX(DCCE.cstm_1_dt) LAST_CSTM_1_DT,  
+                            MAX(DCCE.cstm_2_dt) LAST_CSTM_2_DT,
+                            MAX(DCCE.cstm_3_dt) LAST_CSTM_3_DT,
+                            MAX(DCCE.cstm_1_rl) LAST_CSTM_1_RL,
+                            MAX(DCCE.cstm_2_rl) LAST_CSTM_2_RL,
+                            MAX(DCCE.cstm_3_rl) LAST_CSTM_3_RL,
+                            MAX(DCCE.cstm_1_tx) LAST_CSTM_1_TX,
+                            MAX(DCCE.cstm_2_tx) LAST_CSTM_2_TX,
+                            MAX(DCCE.cstm_3_tx) LAST_CSTM_3_TX,
+                            MAX(DCCE.cstm_4_tx) LAST_CSTM_4_TX,
+                            MAX(DCCE.cstm_5_tx) LAST_CSTM_5_TX,
+                            (SELECT MAX(EVENT_NB)
+	    	                       FROM TRADE_FIN_GOOD_SRVC
+  		                        WHERE doc_coll_cntrct_intrl_id = DCCE.doc_coll_cntrct_intrl_id) LAST_TRD_FIN_GOODSRVC_EVENT_NB,
+                            (SELECT MAX(EVENT_NB)
+    		                       FROM TRADE_FIN_DOC
+		                          WHERE doc_coll_cntrct_intrl_id = DCCE.doc_coll_cntrct_intrl_id) LAST_TRD_FIN_DOC_EVENT_NB,                                                                                              
+                            (SELECT MAX(EVENT_NB)
+                               FROM TRADE_FIN_PARTY
+                              WHERE doc_coll_cntrct_intrl_id = DCCE.doc_coll_cntrct_intrl_id) LAST_TRD_FIN_PARTY_EVENT_NB,
+                            MAX(BES.src_sys_cd) LAST_SRC_SYS_CD,
+                            MAX(BAES.prncl_actvy_amt) LAST_PRNCL_ACTVY_AMT,
+                            MAX(BAES.tot_cmsn_charge_actvy_amt) LAST_TOT_CMSN_CHARGE_ACTVY_AMT,
+                            MAX(BAES.prncl_actvy_amt) LAST_REBATE_ACTVY_AMT,
+                            MAX(BAES.tot_coll_actvy_amt) LAST_TOT_COLL_ACTVY_AMT,
+                            MAX(BMES.purch_adv_disc_actvy_amt) LAST_PURCH_ADV_DISC_ACTVY_AMT,
+                            MAX(to_char(DCCE.GOOD_SRVC_DESC_TX)) as LAST_GOOD_SRVC_DESC_TX,
+                            MAX(DCCE.CHANL_CD) as LAST_CHANL_CD,
+                            MAX(DCCE.CHANL_RISK_NB) as LAST_CHANL_RISK_NB,
+                            MAX(DCCE.PRDCT_RISK_NB) as LAST_PRDCT_RISK_NB,
+                            MAX(DCCE.ACTVY_RISK_NB) as LAST_ACTVY_RISK_NB,
+                            MAX(DCCE.ACCPTD_TOT_COLL_ACTVY_AMT) ACCPTD_TOT_COLL_ACTVY_AMT,
+                            --MAX(DCCE.prcsng_batch_nm) LAST_PRCSNG_BATCH_NM,
+                            --SYSDATE LAST_DATA_DUMP_DT,
+                            MAX(AES.coll_event_dt) LAST_AMD_DT,
+                            MAX(AES.coll_event_tm) LAST_AMD_TM,
+                            MAX(AES.coll_event_utc_dt) LAST_AMD_UTC_DT,
+                            MAX(AES.coll_event_utc_tm) LAST_AMD_UTC_TM
+                       FROM DOCMNTRY_COLL_CNTRCT_EVENT DCCE
+                            LEFT OUTER JOIN LatestEvents LES ON DCCE.doc_coll_cntrct_intrl_id = LES.doc_coll_cntrct_intrl_id
+                            LEFT OUTER JOIN BookEvents   BES ON DCCE.doc_coll_cntrct_intrl_id = BES.doc_coll_cntrct_intrl_id
+                            LEFT OUTER JOIN ModiEvents   MES ON DCCE.doc_coll_cntrct_intrl_id = MES.doc_coll_cntrct_intrl_id
+                            LEFT OUTER JOIN ClosEvents   CES ON DCCE.doc_coll_cntrct_intrl_id = CES.doc_coll_cntrct_intrl_id
+                            LEFT OUTER JOIN CancEvents  CAES ON DCCE.doc_coll_cntrct_intrl_id = CAES.doc_coll_cntrct_intrl_id
+                            LEFT OUTER JOIN FulfEvents   FES ON DCCE.doc_coll_cntrct_intrl_id = FES.doc_coll_cntrct_intrl_id
+                            LEFT OUTER JOIN AmndEvents   AES ON DCCE.doc_coll_cntrct_intrl_id = AES.doc_coll_cntrct_intrl_id
+                            LEFT OUTER JOIN RefuEvents   RES ON DCCE.doc_coll_cntrct_intrl_id = AES.doc_coll_cntrct_intrl_id
+                            LEFT OUTER JOIN BookORAmndEvents BAES ON DCCE.doc_coll_cntrct_intrl_id = BAES.doc_coll_cntrct_intrl_id
+                            LEFT OUTER JOIN BookORModiEvents BMES ON DCCE.doc_coll_cntrct_intrl_id = BMES.doc_coll_cntrct_intrl_id 
+                            LEFT OUTER JOIN NotCCFEvents CCFE ON DCCE.doc_coll_cntrct_intrl_id = CCFE.doc_coll_cntrct_intrl_id   
+                            LEFT OUTER JOIN LastEventType LET ON DCCE.doc_coll_cntrct_intrl_id = LET.doc_coll_cntrct_intrl_id                           
+                       GROUP BY DCCE.DOC_COLL_CNTRCT_INTRL_ID
+    ]]>
+  </Query>
+    <Field name="OracleCollectionIdentifier" type="INTEGER" column="DOC_COLL_CNTRCT_SEQ_ID" derivation="SEQUENCE_ID"/>
+    <Field name="CollectionReferenceIdentifier" type="STRING" column="DOC_COLL_CNTRCT_INTRL_ID"/>
+    <Field name="LastCollectionEventTypeCode" type="STRING" column="LAST_COLL_EVENT_TYPE_CD"/>
+    <Field name="BranchIdentifier" type="STRING" column="BRNCH_ID"/>
+    <Field name="OracleCollectionProductType" type="STRING" column="PRDCT_TYPE_CD"/>
+    <Field name="OracleCollectionProductSubtype" type="STRING" column="PRDCT_SUB_TYPE_CD"/>
+    <Field name="DocumentIndicator" type="STRING" column="DOC_FL"/>
+    <Field name="LastMulti-tenorIndicator" type="DATE" column="LAST_MULTITNR_FL"/>
+    <Field name="LastOperation" type="STRING" column="LAST_OPERATION"/>
+    <Field name="LastModifiedDate" type="DATE" column="LAST_MODIFIED_DT"/>
+    <Field name="LastModifiedTime" type="TIME" column="LAST_MODIFIED_TM"/>
+    <Field name="LastModifiedDate-UTC" type="DATE" column="LAST_MODIFIED_UTC_DT"/>
+    <Field name="LastModifiedTime-UTC" type="TIME" column="LAST_MODIFIED_UTC_TM"/>
+    <Field name="ContractReferenceIdentifier" type="STRING" column="TRD_FIN_CNTRCT_INTRL_ID"/>
+    <Field name="BookDate" type="DATE" column="BOOK_DT"/>
+    <Field name="BookTime" type="TIME" column="BOOK_TM"/>
+    <Field name="BookDate-UTC" type="DATE" column="BOOK_UTC_DT"/>
+    <Field name="BookTime-UTC" type="TIME" column="BOOK_UTC_TM"/>
+    <Field name="ValueDate" type="DATE" column="VAL_DT"/>
+    <Field name="BaseDate" type="DATE" column="BASE_DT"/>
+    <Field name="LastMaturityDate" type="DATE" column="LAST_MATURITY_DT"/>
+    <Field name="ClosedDate" type="DATE" column="CLOSED_DT"/>
+    <Field name="ClosedDate-UTC" type="DATE" column="CLOSED_UTC_DT"/>
+    <Field name="ClosedTime" type="TIME" column="CLOSED_TM"/>
+    <Field name="ClosedTime-UTC" type="TIME" column="CLOSED_UTC_TM"/>
+    <Field name="CancelledDate" type="DATE" column="CNCLD_DT"/>
+    <Field name="CancelledTime" type="TIME" column="CNCLD_TM"/>
+    <Field name="CancelledDate-UTC" type="DATE" column="CNCLD_UTC_DT"/>
+    <Field name="CancelledTime-UTC" type="TIME" column="CNCLD_UTC_TM"/>
+    <Field name="FulfilledDate" type="DATE" column="FULLFLD_DT"/>
+    <Field name="FulfilledDate-UTC" type="DATE" column="FULLFLD_UTC_DT"/>
+    <Field name="FulfilledTime" type="TIME" column="FULLFLD_TM"/>
+    <Field name="FulfilledTime-UTC" type="TIME" column="FULLFLD_UTC_TM"/>
+    <Field name="LastTenorDays" type="INTEGER" column="LAST_TNR_DAYS"/>
+    <Field name="LastTransitDays" type="INTEGER" column="LAST_TRNST_DAYS"/>
+    <Field name="LastPaymentMethod" type="STRING" column="LAST_PAYMT_MTHD_CD"/>
+    <Field name="LastPrincipalAmount" type="REAL" column="LAST_PRNCL_AMT"/>
+    <Field name="LastTotalCommissionChargesAmount" type="REAL" column="LAST_TOT_CMSN_CHARGE_AMT"/>
+    <Field name="LastOriginatorBeneficiaryCharges" type="STRING" column="LAST_ORIG_BENEF_CHARGE_CD"/>
+    <Field name="LastTotalCollectionAmount" type="REAL" column="LAST_TOT_COLL_AMT"/>
+    <Field name="LastCollectionCurrency-Activity" type="STRING" column="LAST_COLL_CRNCY_CD"/>
+<!--    <Field name="TotalLiquidationAmount" type="REAL" column="TOT_LIQUIDATION_AMT"/>
+    <Field name="LatestLiquidationDate" type="DATE" column="LAST_LIQUIDATION_DT"/>  -->
+    <Field name="LastPurchaseAdvanceDiscountAmount" type="REAL" column="LAST_PURCH_ADV_DISC_AMT"/>
+    <Field name="LastLoanIdentifier" type="STRING" column="LAST_LOAN_ID"/>
+    <Field name="LastRebateAmount" type="REAL" column="LAST_REBATE_AMT"/>
+    <Field name="AcceptanceDate" type="DATE" column="ACCPT_DT"/>
+    <Field name="AcceptedTotalCollectionAmount" type="REAL" column="ACCPTD_TOT_COLL_AMT"/>
+    <Field name="AcceptedCollectionCurrency" type="STRING" column="ACCPTD_COLL_CRNCY_CD"/>
+    <Field name="AcceptedMaturityDate" type="DATE" column="ACCPTD_MATURITY_DT"/>
+    <Field name="AcceptedInformation" type="STRING" column="ACCPTD_INFO_TX"/>
+    <Field name="LastRefusalDate" type="DATE" column="LAST_REFUSAL_DT"/>
+    <Field name="LastRefusalTime" type="TIME" column="LAST_REFUSAL_TM"/>
+    <Field name="LastRefusalDate-UTC" type="DATE" column="LAST_REFUSAL_UTC_DT"/>
+    <Field name="LastRefusalTime-UTC" type="TIME" column="LAST_REFUSAL_UTC_TM"/>
+    <Field name="LastSendertoReceiverInformation" type="STRING" column="LAST_SND_RCV_INFO_TX"/>
+    <Field name="ContractEntrySystemLogonIdentifier" type="STRING" column="CNTRCT_ENTRY_SYS_LOGON_ID"/>
+    <Field name="ContractEntryUserIdentifier" type="STRING" column="CNTRCT_ENTRY_USER_ID"/>
+    <Field name="ExternalInsurancePolicyIdentifier" type="STRING" column="EXTRL_NSRNC_PLCY_INTRL_ID"/>
+    <Field name="LastCustom1Date" type="DATE" column="LAST_CSTM_1_DT"/>
+    <Field name="LastCustom2Date" type="DATE" column="LAST_CSTM_2_DT"/>
+    <Field name="LastCustom3Date" type="DATE" column="LAST_CSTM_3_DT"/>
+    <Field name="LastCustom1Real" type="REAL" column="LAST_CSTM_1_RL"/>
+    <Field name="LastCustom2Real" type="REAL" column="LAST_CSTM_2_RL"/>
+    <Field name="LastCustom3Real" type="REAL" column="LAST_CSTM_3_RL"/>
+    <Field name="LastCustom1Text" type="STRING" column="LAST_CSTM_1_TX"/>
+    <Field name="LastCustom2Text" type="STRING" column="LAST_CSTM_2_TX"/>
+    <Field name="LastCustom3Text" type="STRING" column="LAST_CSTM_3_TX"/>
+    <Field name="LastCustom4Text" type="STRING" column="LAST_CSTM_4_TX"/>
+    <Field name="LastCustom5Text" type="STRING" column="LAST_CSTM_5_TX"/>
+    <Field name="LastSourceSystem" type="STRING" column="LAST_SRC_SYS_CD"/>
+    <Field name="LastProcessingBatch" type="STRING" column="LAST_PRCSNG_BATCH_NM" derivation="PROCESSING_BATCH"/>
+    <Field name="LastSubmissionDate" type="DATE" column="LAST_DATA_DUMP_DT" derivation="PROCESSING_DATE"/>
+    <Field name="LastAmendmentDate" type="DATE" column="LAST_AMD_DT"/>
+    <Field name="LastAmendmentTime" type="TIME" column="LAST_AMD_TM"/>
+    <Field name="LastAmendmentDate-UTC" type="DATE" column="LAST_AMD_UTC_DT"/>
+    <Field name="LastAmendmentTime-UTC" type="TIME" column="LAST_AMD_UTC_TM"/>
+	<Field name="LastTradeFinanceGoodServiceEventNumber" type="INTEGER" column="LAST_TRD_FIN_GOODSRVC_EVENT_NB"/>
+    <Field name="LastTradeFinanceDocumentEventNumber" type="INTEGER" column="LAST_TRD_FIN_DOC_EVENT_NB"/>
+    <Field name="LastTradeFinancePartyEventNumber" type="INTEGER" column="LAST_TRD_FIN_PARTY_EVENT_NB"/>
+    <Field name="LastPrincipalAmount-Activity" type="REAL" column="LAST_PRNCL_ACTVY_AMT"/>
+    <Field name="LastTotalCommissionChargesAmount-Activity" type="REAL" column="LAST_TOT_CMSN_CHARGE_ACTVY_AMT"/>
+    <Field name="LastRebateAmount-Activity" type="REAL" column="LAST_REBATE_ACTVY_AMT"/>
+    <Field name="LastTotalCollectionAmount-Activity" type="REAL" column="LAST_TOT_COLL_ACTVY_AMT"/>
+    <Field name="LastPurchaseAdvanceDiscountAmount-Activity" type="REAL" column="LAST_PURCH_ADV_DISC_ACTVY_AMT"/>
+    <Field name="LastGoodsServiceDescription" type="STRING" column="LAST_GOOD_SRVC_DESC_TX"/>
+    <Field name="LastChannelCode" type="STRING" column="LAST_CHANL_CD"/>
+    <Field name="LastChannelRisk" type="INTEGER" column="LAST_CHANL_RISK_NB"/>
+    <Field name="LastProductRisk" type="INTEGER" column="LAST_PRDCT_RISK_NB"/>
+    <Field name="LastActivityRisk" type="INTEGER" column="LAST_ACTVY_RISK_NB" default="0"/>
+    <Field name="AcceptedTotalCollectionAmount-Activity" type="REAL" column="ACCPTD_TOT_COLL_ACTVY_AMT"/>
+</DataMap>

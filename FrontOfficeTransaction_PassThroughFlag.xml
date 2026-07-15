@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="FrontOfficeTransaction_PassThroughFlag" table="FO_TRXN_STAGE" businessKey="TransactionReferenceIdentifier" loadOperation="Update">
+  <Query>
+    <![CDATA[
+    SELECT trxn_intrl_id,
+      UPPER(bank_to_bank_instr_tx) bank_to_bank,
+      UPPER(orig_to_benef_instr_Tx) orig_to_bene,
+      pass_thru_fl
+    FROM fo_trxn_stage fot
+    WHERE (bank_to_bank_instr_tx IS NOT NULL
+      OR orig_to_benef_instr_tx IS NOT NULL)
+    ]]>
+  </Query>
+
+  <Field name="TransactionReferenceIdentifier" type="STRING" column="TRXN_INTRL_ID"/>
+  <Field name="PassThroughIndicator" type="STRING" column="PASS_THRU_FL"/>
+</DataMap>

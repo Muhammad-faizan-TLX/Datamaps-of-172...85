@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="GoodsorService" table="GOOD_SRVC" businessKey="GoodsServiceCode" loadOperation="Overwrite">
+    <Field name="GoodsServiceCode" type="STRING" length="25" column="GOOD_SRVC_CD" DIS="true" requirement="M"/>
+    <Field name="GoodsServiceDescription" type="STRING" length="1000" column="GOOD_SRVC_DESC_TX" DIS="true" requirement="O"/>
+    <Field name="GoodsServiceCategory" type="STRING" length="20" column="GOOD_SRVC_CAT_CD" DIS="true" requirement="O"/>
+	<Field name="GoodsServiceCategoryDescription" type="STRING" length="1000" column="GOOD_SRVC_CAT_TX" DIS="true" requirement="O"/>
+    <Field name="GoodsServiceType" type="STRING" length="20" column="GOOD_SRVC_TYP_CD" DIS="true" requirement="O"/>
+	<Field name="GoodsServiceTypeDescription" type="STRING" length="1000" column="GOOD_SRVC_TYP_TX" DIS="true" requirement="O"/>
+	<Field name="GoodsServiceSubtype" type="STRING" length="20" column="GOOD_SRVC_SUB_TYP_CD" DIS="true" requirement="O"/>
+	<Field name="GoodsServiceSubtypeDescription" type="STRING" length="1000" column="GOOD_SRVC_SUB_TYP_TX" DIS="true" requirement="O"/>
+	<Field name="HarmonizedSystemCode" type="STRING" length="50" column="HARMONIZED_SYS_CD" DIS="true" requirement="O"/>
+	<Field name="UnitofMeasurement" type="STRING" length="255" column="UNIT_MEASR" DIS="true" requirement="O"/>
+	<Field name="Segment" type="STRING" length="4" column="SEGMNT_CD" DIS="true" requirement="M"/>
+	<Field name="GoodsServiceRisk" type="INTEGER" length="3" column="GOOD_SRVC_RISK_NB" DIS="true" requirement="O"/>
+	<Field name="BusinessDomains" type="STRING" length="65" column="BUS_DMN_LIST_TX" DIS="true" requirement="M"/>
+    <Field name="SourceSystem" type="STRING" length="3" column="SRC_SYS_CD" DIS="true" requirement="O"/>
+    <Field name="OracleGoodsServiceIdentifier" type="INTEGER" column="GOOD_SRVC_SEQ_ID" derivation="SEQUENCE_ID"/>
+    <Field name="ProcessingBatch" type="STRING" column="PRCSNG_BATCH_NM" derivation="PROCESSING_BATCH"/>
+    <Field name="SubmissionDate" type="DATE" column="DATA_DUMP_DT" derivation="PROCESSING_DATE"/>
+</DataMap>
+
+

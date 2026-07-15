@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="DocumentaryCollectionShipmentDetail" table="DOCMNTRY_COLL_SHPMT_DTL" businessKey="CollectionReferenceIdentifier,DocumentNumber,TransportationType,PlaceofOrigin,PlaceofDestinationTransshipment" loadOperation="Append">
+    <Field name="CollectionReferenceIdentifier" type="STRING" length="16" column="DOC_COLL_CNTRCT_INTRL_ID" DIS="true" requirement="M" uppercase="true"/>
+    <Field name="DocumentNumber" type="STRING" length="50" column="DOC_NB" DIS="true" requirement="M"/>
+    <Field name="TrackingNumber" type="STRING" length="50" column="TRACK_NB" DIS="true" requirement="O"/>
+    <Field name="TransportationType" type="STRING" length="20" column="TRANS_TYPE_CD" DIS="true" requirement="M" domain="S|A|R|T"/>
+    <Field name="TransportationExternalOrganizationIdentifier" type="STRING" length="50" column="TRANS_EXTRL_ORG_INTRL_ID" DIS="true" requirement="O"/>
+    <Field name="TransportationIdentificationNumber" type="STRING" length="50" column="TRANS_ID_NB" DIS="true" requirement="O"/>
+    <Field name="PlaceofOrigin" type="STRING" length="50" column="ORIGIN_PLACE" DIS="true" requirement="M"/>
+    <Field name="PlaceofDestinationTransshipment" type="STRING" length="50" column="DESTN_PLACE" DIS="true" requirement="M"/>
+    <Field name="SourceSystem" type="STRING" length="3" column="SRC_SYS_CD" DIS="true" requirement="O"/>
+	<Field name="TransportationCarrierName" type="STRING" length="100" column="TRANS_CARRIER_NM" DIS="true" requirement="O"/>
+	<Field name="TransportationCarrierOwnerCompany" type="STRING" length="100" column="TRANS_CARRIER_OWNER_CO" DIS="true" requirement="O"/>
+	<Field name="TransportationCarrierFlag" type="STRING" length="3" column="TRANSPORT_FLAG_CNTRY_CD" DIS="true" requirement="O"/>
+    <Field name="OracleShipmentDetailIdentifier" type="INTEGER" column="DOC_COLL_SHPMNT_DTL_SEQ_ID" derivation="SEQUENCE_ID"/>
+    <Field name="ProcessingBatch" type="STRING" column="PRCSNG_BATCH_NM" derivation="PROCESSING_BATCH"/>
+    <Field name="SubmissionDate" type="DATE" column="DATA_DUMP_DT" derivation="PROCESSING_DATE"/>
+</DataMap>

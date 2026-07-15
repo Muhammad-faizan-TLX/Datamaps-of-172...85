@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="DerivedAddresstoInternalAccount_LinkStage" table="DERIVED_ACCT_ADDRESS" businessKey="MantasAccountToAddressIdentifier" loadOperation="Append">
+    <Query>
+      <![CDATA[
+      /*
+      Mapping Name: m_p0407d_LS_to_DAA_I
+      Source(s): LINK_STAGE, DERIVED_ACCT_ADDRESS
+      Mode: INSERT
+      Target: DERIVED_ACCT_ADDRESS
+      
+      Description: 
+      Select the external account-address links 
+      from today's Link Stage table and insert records in Derived Account Address table
+      */
+      
+      SELECT 
+        AA.ADDR_MSTR_SEQ_ID AS DERVD_ADDR_SEQ_ID,
+        AA.ACCT_INTRL_ID
+      
+      FROM
+      
+       (SELECT DISTINCT
+               LS.ACCT_INTRL_ID,
+               LS.ADDR_MSTR_SEQ_ID,
+               LS.DATA_DUMP_DT,
+               LS.PRCSNG_BATCH_NM,
+               DAA.ACCT_ADDR_SEQ_ID
+       FROM
+          /*Link Stage*/
+          LINK_STAGE LS 
+          /*Derived Address to Internal Account*/
+          LEFT OUTER JOIN DERIVED_ACCT_ADDRESS DAA 
+                          ON LS.ACCT_INTRL_ID = DAA.ACCT_INTRL_ID
+                          AND LS.ADDR_MSTR_SEQ_ID = DAA.DERVD_ADDR_SEQ_ID
+          /*Processing Batch Control*/                
+          INNER JOIN KDD_PRCSNG_BATCH_CONTROL KPBC 
+                     /*Processing Date*/
+                     ON LS.PRCSNG_BATCH_NM = KPBC.PRCSNG_BATCH_NM
+                     AND LS.DATA_DUMP_DT = KPBC.DATA_DUMP_DT
+       WHERE
+           LS.LINK_TYPE_CD = 'IACCT_ADDR'
+      ) AA
+      
+      WHERE
+       /*Filters out link records that already exist in Derived Account Address.*/
+       AA.ACCT_ADDR_SEQ_ID IS NULL
+      ]]>
+    </Query>
+    <Field name="ProcessingBatch" type="STRING" column="PRCSNG_BATCH_NM" derivation="PROCESSING_BATCH"/>
+    <Field name="SubmissionDate" type="DATE" column="DATA_DUMP_DT" derivation="PROCESSING_DATE"/>
+    <Field name="AccountIdentifier" type="STRING" column="ACCT_INTRL_ID"/>
+    <Field name="MantasDerivedAddressIdentifier" type="INTEGER" column="DERVD_ADDR_SEQ_ID"/>
+    <Field name="MantasAccountToAddressIdentifier" type="INTEGER" column="ACCT_ADDR_SEQ_ID" derivation="SEQUENCE_ID"/>
+</DataMap>

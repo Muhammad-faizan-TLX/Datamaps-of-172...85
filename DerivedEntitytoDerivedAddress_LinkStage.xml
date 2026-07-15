@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="DerivedEntitytoDerivedAddress_LinkStage" table="EXTERNAL_ENTITY_ADDR" businessKey="MantasDerivedEntitytoAddressIdentifier" loadOperation="Append">
+    <Query>
+      <![CDATA[
+      /*
+      Mapping Name: m_p0407b_LS_to_EEAddr_I
+      Source(s): LINK_STAGE, EXTERNAL_ENTITY_ADDR
+      Mode: INSERT
+      Target: EXTERNAL_ENTITY_ADDR
+      
+      Description: 
+      Select the external entity-to-address links 
+      from today's Link Stage table and insert records in External Entity Address table
+      */
+      
+      SELECT      
+          EA.ADDR_MSTR_SEQ_ID AS DERVD_ADDR_SEQ_ID,
+          EA.PARNT_EXTRL_NTITY_SEQ_ID AS EXTRL_NTITY_SEQ_ID
+          
+      FROM
+      
+       (SELECT DISTINCT
+              LS.PARNT_EXTRL_NTITY_SEQ_ID,
+              LS.ADDR_MSTR_SEQ_ID,
+              LS.DATA_DUMP_DT,
+              LS.PRCSNG_BATCH_NM,
+              EEA.EXTRL_NTITY_ADDR_SEQ_ID
+       FROM
+          /*Link Stage*/
+          LINK_STAGE LS
+          /*Derived Entity to Derived Address*/
+          LEFT OUTER JOIN EXTERNAL_ENTITY_ADDR EEA
+                         ON LS.PARNT_EXTRL_NTITY_SEQ_ID = EEA.EXTRL_NTITY_SEQ_ID
+                         AND LS.ADDR_MSTR_SEQ_ID = EEA.DERVD_ADDR_SEQ_ID
+          /*Processing Batch Control*/ 
+          INNER JOIN KDD_PRCSNG_BATCH_CONTROL KPBC
+                     /*Processing Date*/
+                     ON LS.PRCSNG_BATCH_NM = KPBC.PRCSNG_BATCH_NM
+                     AND LS.DATA_DUMP_DT = KPBC.DATA_DUMP_DT
+       WHERE
+           LS.LINK_TYPE_CD IN ('INST_ADDR','NAME_ADDR','XACCT_ADDR','ID_ADDR','EP_ID_NAME_ADDR')  
+           AND LS.LINK_TYPE_CD != 'IACCT_ADDR'
+      ) EA
+      
+      WHERE         
+          /*Filters out link records that already exist in External Entity Address.*/  
+          EA.EXTRL_NTITY_ADDR_SEQ_ID IS NULL
+      ]]>
+    </Query>
+    <Field name="MantasDerivedEntityIdentifier" type="INTEGER" column="EXTRL_NTITY_SEQ_ID"/>
+    <Field name="MantasDerivedAddressIdentifier" type="INTEGER" column="DERVD_ADDR_SEQ_ID"/>
+    <Field name="ProcessingBatch" type="STRING" column="PRCSNG_BATCH_NM" derivation="PROCESSING_BATCH"/>
+    <Field name="SubmissionDate" type="DATE" column="DATA_DUMP_DT" derivation="PROCESSING_DATE"/>
+    <Field name="MantasDerivedEntitytoAddressIdentifier" type="INTEGER" column="EXTRL_NTITY_ADDR_SEQ_ID" derivation="SEQUENCE_ID"/>
+</DataMap>

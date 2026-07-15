@@ -1,0 +1,150 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="DerivedEntity_SettlementInstructionUpd" table="EXTERNAL_ENTITY" businessKey="MantasDerivedEntityIdentifier" loadOperation="Update">
+ <Query>
+ <![CDATA[ 
+/*
+Mapping Name: 
+m_p3401a_INST_to_EE_Name_UI
+m_p3401b_INST_to_EE_AcctID_UI
+m_p3401c_INST_to_EE_InstnID_UI
+
+Source(s): INSTRUCTION, EXTERNAL_ENTITY
+Mode: UPDATE
+Target: EXTERNAL_ENTITY
+
+Description:
+This mapping selects the distinct set of names, accounts, institutions 
+from todays Instructions and updates matching records in the External Entity table*/
+
+/*Destination Customer Name*/
+SELECT DISTINCT
+       EE.EXTRL_NTITY_SEQ_ID,
+       INST.DATA_DUMP_DT AS LAST_ACTVY_DT
+FROM
+    /*Settlement Instruction*/
+    INSTRUCTION INST
+    /*Derived Entity*/
+    LEFT OUTER JOIN EXTERNAL_ENTITY EE ON INST.DEST_CSTMR_NM  = EE.EXTRL_NTITY_NM
+--                                       AND EE.EXTRL_NTITY_TYPE_CD = 'NM'    
+    /*Processing Batch Control*/
+    INNER JOIN KDD_PRCSNG_BATCH_CONTROL KPBC  ON INST.PRCSNG_BATCH_NM = KPBC.PRCSNG_BATCH_NM
+
+WHERE
+      /*Processing Date*/
+      INST.DATA_DUMP_DT = KPBC.DATA_DUMP_DT
+      AND INST.DEST_CSTMR_NM IS NOT NULL
+      AND EE.EXTRL_NTITY_SEQ_ID IS NOT NULL
+      
+UNION
+
+/*Destination Financial Institution Name*/
+SELECT DISTINCT
+       EE.EXTRL_NTITY_SEQ_ID,
+       INST.DATA_DUMP_DT AS LAST_ACTVY_DT
+FROM
+    /*Settlement Instruction*/
+    INSTRUCTION INST
+    /*Derived Entity*/
+    LEFT OUTER JOIN EXTERNAL_ENTITY EE ON INST.DEST_FNCL_INSTN_NM  = EE.EXTRL_NTITY_NM
+--                                       AND EE.EXTRL_NTITY_TYPE_CD = 'NM'    
+    /*Processing Batch Control*/
+    INNER JOIN KDD_PRCSNG_BATCH_CONTROL KPBC  ON INST.PRCSNG_BATCH_NM = KPBC.PRCSNG_BATCH_NM
+
+WHERE
+      /*Processing Date*/
+      INST.DATA_DUMP_DT = KPBC.DATA_DUMP_DT
+      AND INST.DEST_FNCL_INSTN_NM IS NOT NULL
+      AND EE.EXTRL_NTITY_SEQ_ID IS NOT NULL      
+
+UNION
+
+/*Destination Customer Account Identifier*/
+SELECT DISTINCT
+       EE.EXTRL_NTITY_SEQ_ID,
+       INST.DATA_DUMP_DT AS LAST_ACTVY_DT
+FROM
+    /*Settlement Instruction*/
+    INSTRUCTION INST
+    /*Derived Entity*/
+    LEFT OUTER JOIN EXTERNAL_ENTITY EE ON INST.DEST_CUST_ACCT_ID = EE.EXTRL_NTITY_ID
+                                        AND INST.DEST_INSTN_SEQ_ID = EE.INSTN_SEQ_ID
+                                        AND EE.EXTRL_NTITY_TYPE_CD = 'XA'
+    /*Processing Batch Control*/
+    INNER JOIN KDD_PRCSNG_BATCH_CONTROL KPBC  ON INST.PRCSNG_BATCH_NM = KPBC.PRCSNG_BATCH_NM
+
+WHERE
+      /*Processing Date*/
+      INST.DATA_DUMP_DT = KPBC.DATA_DUMP_DT
+      AND INST.DEST_CUST_ACCT_ID IS NOT NULL
+      AND INST.DEST_INSTN_SEQ_ID IS NOT NULL
+      AND EE.EXTRL_NTITY_SEQ_ID IS NOT NULL
+
+UNION
+
+/*Physical Delivery Account Identifier*/
+SELECT DISTINCT
+       EE.EXTRL_NTITY_SEQ_ID,
+       INST.DATA_DUMP_DT AS LAST_ACTVY_DT
+FROM
+    /*Settlement Instruction*/
+    INSTRUCTION INST
+    /*Derived Entity*/
+    LEFT OUTER JOIN EXTERNAL_ENTITY EE ON INST.PHYS_DLVR_ACCT_ID = EE.EXTRL_NTITY_ID
+                                        AND INST.PHYS_DLVR_INSTN_SEQ_ID = EE.INSTN_SEQ_ID
+                                        AND EE.EXTRL_NTITY_TYPE_CD = 'XA'
+    /*Processing Batch Control*/
+    INNER JOIN KDD_PRCSNG_BATCH_CONTROL KPBC  ON INST.PRCSNG_BATCH_NM = KPBC.PRCSNG_BATCH_NM
+
+WHERE
+      /*Processing Date*/
+      INST.DATA_DUMP_DT = KPBC.DATA_DUMP_DT
+      AND INST.PHYS_DLVR_ACCT_ID IS NOT NULL
+      AND INST.PHYS_DLVR_INSTN_SEQ_ID IS NOT NULL
+      AND EE.EXTRL_NTITY_SEQ_ID IS NOT NULL      
+      
+UNION
+
+/*Mantas Destination Institution Identifier*/
+SELECT DISTINCT
+       EE.EXTRL_NTITY_SEQ_ID,
+       INST.DATA_DUMP_DT AS LAST_ACTVY_DT
+FROM
+    /*Settlement Instruction*/
+    INSTRUCTION INST
+    /*Derived Entity*/
+    LEFT OUTER JOIN EXTERNAL_ENTITY EE ON INST.DEST_INSTN_SEQ_ID  = EE.INSTN_SEQ_ID
+                                       AND EE.EXTRL_NTITY_TYPE_CD = 'INST'
+    /*Processing Batch Control*/
+    INNER JOIN KDD_PRCSNG_BATCH_CONTROL KPBC  ON INST.PRCSNG_BATCH_NM = KPBC.PRCSNG_BATCH_NM
+WHERE
+      /*Processing Date*/
+      INST.DATA_DUMP_DT = KPBC.DATA_DUMP_DT
+      AND INST.DEST_INSTN_SEQ_ID IS NOT NULL
+      AND EE.EXTRL_NTITY_SEQ_ID IS NOT NULL
+
+UNION
+
+/*Mantas Physical Delivery Institution Identifier*/
+SELECT DISTINCT
+       EE.EXTRL_NTITY_SEQ_ID,
+       INST.DATA_DUMP_DT AS LAST_ACTVY_DT
+FROM
+    /*Settlement Instruction*/
+    INSTRUCTION INST
+    /*Derived Entity*/
+    LEFT OUTER JOIN EXTERNAL_ENTITY EE ON INST.PHYS_DLVR_INSTN_SEQ_ID  = EE.INSTN_SEQ_ID
+                                       AND EE.EXTRL_NTITY_TYPE_CD = 'INST'
+    /*Processing Batch Control*/
+    INNER JOIN KDD_PRCSNG_BATCH_CONTROL KPBC  ON INST.PRCSNG_BATCH_NM = KPBC.PRCSNG_BATCH_NM
+
+WHERE
+      /*Processing Date*/
+      INST.DATA_DUMP_DT = KPBC.DATA_DUMP_DT
+      AND INST.PHYS_DLVR_INSTN_SEQ_ID IS NOT NULL
+      AND EE.EXTRL_NTITY_SEQ_ID IS NOT NULL            
+  ]]> 
+ </Query>
+    <Field name="MantasDerivedEntityIdentifier" type="INTEGER" column="EXTRL_NTITY_SEQ_ID"/>
+    <Field name="LastProcessingBatch" type="STRING" column="LAST_PRCSNG_BATCH_NM" derivation="PROCESSING_BATCH"/>
+    <Field name="LastUpdateDate" type="DATE" column="LAST_ACTVY_DT"/>
+</DataMap>

@@ -1,0 +1,55 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="InstitutionalAccountDailyProfile" table="INSTL_ACCT_SMRY_DAILY" businessKey="AccountIdentifier,ProfileDate" loadOperation="InsertOrUpdate">
+<Query>
+<![CDATA[
+WITH INSTRUCTION_DATA AS  
+(SELECT
+        INSTR.INSTR_SEQ_ID, 
+        INSTR.ACCT_INTRL_ID, 
+        INSTR.PRDCT_CTGRY_CD, 
+        INSTR.PRDCT_TYPE_CD, 
+        INSTR.PRDCT_SUB_TYPE_CD, 
+        INSTR.INSTR_TYPE_CD, 
+        ACCT.PRMRY_CUST_INTRL_ID,        
+        INSTR.DATA_DUMP_DT
+FROM
+ INSTRUCTION INSTR,
+ ACCT,
+ KDD_PRCSNG_BATCH KPB,
+ KDD_PRCSNG_BATCH_CONTROL KPBC
+WHERE 
+    INSTR.DATA_DUMP_DT = KPBC.DATA_DUMP_DT
+    AND KPBC.EOD_PRCSNG_BATCH_FL = 'Y'
+    AND ACCT.ACCT_INTRL_ID = INSTR.ACCT_INTRL_ID
+    AND ACCT.MANTAS_ACCT_HOLDR_TYPE_CD = 'CI'
+    AND KPB.PRCSNG_BATCH_NM = INSTR.PRCSNG_BATCH_NM
+    AND KPB.EOD_BATCH_NM=KPBC.PRCSNG_BATCH_NM), 
+ACCT_DATA AS(
+SELECT INSTRN.ACCT_INTRL_ID AS ACCT_INTRL_ID,
+       INSTRN.DATA_DUMP_DT AS DATA_DUMP_DT,
+  	   CASE WHEN (INSTRN.INSTR_TYPE_CD ='T') THEN
+       	    COUNT(INSTRN.ACCT_INTRL_ID) OVER (PARTITION BY INSTRN.ACCT_INTRL_ID,INSTRN.DATA_DUMP_DT)
+  	       ELSE 0 
+       END AS NON_STNDG_INSTN_CHG_CT,   	  
+       CASE WHEN (INSTRN.INSTR_TYPE_CD='S')
+            THEN 
+                 COUNT(INSTRN.ACCT_INTRL_ID) OVER (PARTITION BY INSTRN.ACCT_INTRL_ID,INSTRN.DATA_DUMP_DT)
+            ELSE 0
+       END AS STNDG_INSTN_CHG_CT
+FROM INSTRUCTION_DATA INSTRN 
+)
+SELECT ACCT_INTRL_ID,
+          MAX(NON_STNDG_INSTN_CHG_CT) AS NON_STNDG_INSTN_CHG_CT,
+          MAX(STNDG_INSTN_CHG_CT) AS STNDG_INSTN_CHG_CT,
+	DATA_DUMP_DT
+FROM   ACCT_DATA   
+GROUP BY ACCT_INTRL_ID,DATA_DUMP_DT
+]]>
+</Query>
+    <Field name="AccountIdentifier" type="STRING" column="ACCT_INTRL_ID"/>
+    <Field name="ProfileDate" type="DATE" column="DATA_DUMP_DT" />
+	<Field name="MantasInstitutionalAccountDailyProfileIdentifier" type="INTEGER" column="INSTL_ACCT_DLY_SMRY_SEQ_ID" derivation="SEQUENCE_ID"/>
+    <Field name="ProcessingBatch" type="STRING" column="PRCSNG_BATCH_NM" derivation="PROCESSING_BATCH"/>
+    <Field name="ChangedStandingInstructionCount" type="INTEGER" column="STNDG_INSTN_CHG_CT" />
+    <Field name="ChangedNon-StandingInstructionCount" type="INTEGER" column="NON_STNDG_INSTN_CHG_CT" />
+   </DataMap>

@@ -1,0 +1,82 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="InstitutionalAccountDailyProfile" table="INSTL_ACCT_SMRY_DAILY" businessKey="AccountIdentifier,ProfileDate" loadOperation="InsertOrUpdate">
+<Query>
+<![CDATA[
+SELECT DEAL.ACCT_INTRL_ID AS ACCT_INTRL_ID,                 
+       SUM(CASE
+             WHEN DEAL.LONG_SHORT_CD IS NULL THEN
+              0
+             ELSE
+              CASE
+             WHEN DEAL.LONG_SHORT_CD = 'L' THEN
+              1
+             ELSE
+              0
+           END END) AS TOT_OTC_SELL_CT,
+       
+       SUM(CASE
+             WHEN DEAL.LONG_SHORT_CD IS NULL THEN
+              0.00000
+             ELSE
+              CASE
+             WHEN DEAL.LONG_SHORT_CD = 'L' THEN
+              PNCPL_VAL_AM
+             ELSE
+              0.00000
+           END END) AS TOT_OTC_SELL_AM,
+       
+       SUM(CASE
+             WHEN DEAL.LONG_SHORT_CD IS NULL THEN
+              0
+             ELSE
+              CASE
+             WHEN DEAL.LONG_SHORT_CD = 'S' THEN
+              1
+             ELSE
+              0
+           END END) AS TOT_OTC_BUY_CT,
+       
+       SUM(CASE
+             WHEN DEAL.LONG_SHORT_CD IS NULL THEN
+              0.00000
+             ELSE
+              CASE
+             WHEN DEAL.LONG_SHORT_CD = 'S' THEN
+              PNCPL_VAL_AM
+             ELSE
+              0.00000
+           END END) AS TOT_OTC_BUY_AM,
+       
+       SUM(1) AS TOT_OTC_TRD_CT,
+       
+       SUM(CASE
+             WHEN END_DT IS NOT NULL AND END_DT >= DEAL.DATA_DUMP_DT AND
+                  (END_DT - DEAL.DATA_DUMP_DT) <= @DealNearTermMaturityDays THEN
+              1
+             ELSE
+              0
+           END) OTC_TRD_NEAR_TERM_MTRTY_CT,
+ KPBC.DATA_DUMP_DT
+
+  FROM DEAL, ACCT, KDD_PRCSNG_BATCH_CONTROL KPBC, KDD_PRCSNG_BATCH KPB
+ WHERE DEAL.DATA_DUMP_DT = KPBC.DATA_DUMP_DT
+   AND KPBC.EOD_PRCSNG_BATCH_FL = 'Y'
+   AND ACCT.ACCT_INTRL_ID = DEAL.ACCT_INTRL_ID
+   AND ACCT.MANTAS_ACCT_HOLDR_TYPE_CD = 'CI'
+   AND KPB.PRCSNG_BATCH_NM = DEAL.PRCSNG_BATCH_NM
+   AND KPB.EOD_BATCH_NM = KPBC.PRCSNG_BATCH_NM
+   AND DEAL.ACCT_INTRL_ID IS NOT NULL
+   GROUP BY DEAL.ACCT_INTRL_ID, KPBC.DATA_DUMP_DT
+]]>
+</Query>
+    <Field name="AccountIdentifier" type="STRING" column="ACCT_INTRL_ID"/>
+    <Field name="ProfileDate" type="DATE" column="DATA_DUMP_DT" />
+	<Field name="MantasInstitutionalAccountDailyProfileIdentifier" type="INTEGER" column="INSTL_ACCT_DLY_SMRY_SEQ_ID" derivation="SEQUENCE_ID"/>
+	<Field name="ProcessingBatch" type="STRING" column="PRCSNG_BATCH_NM" derivation="PROCESSING_BATCH"/>   
+    <Field name="TotalOTCTradeCount" type="INTEGER" column="TOT_OTC_TRD_CT" />
+    <Field name="TotalOTCBuyTradeAmount" type="REAL" column="TOT_OTC_BUY_AM" />
+    <Field name="TotalOTCBuyTradeCount" type="INTEGER" column="TOT_OTC_BUY_CT" />
+    <Field name="TotalOTCSellTradeAmount" type="REAL" column="TOT_OTC_SELL_AM" />
+    <Field name="TotalOTCSellTradeCount" type="INTEGER" column="TOT_OTC_SELL_CT" />   
+    <Field name="TotalNearDayEndDateOTCTradesCount" type="INTEGER" column="OTC_TRD_NEAR_TERM_MTRTY_CT" />   
+</DataMap>

@@ -1,0 +1,322 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="HouseholdProfile" table="HH_SMRY_MNTH" businessKey="HouseholdIdentifier,SummaryStartDate" loadOperation="Stage">
+    <Query>
+      <![CDATA[
+      /*MAPPING NAME:m_p1701_ASM_to_HHSM_I
+      MODE: STAGE
+      TAGET TABLE: HH_SMRY_MNTH
+      Aggregates monthly account summaries into their respective households. All monthly records must be
+       processed each day since account households are subject to change daily.*/
+      
+      WITH HHQUERY AS(
+      SELECT ACCT.HH_ACCT_GRP_ID,
+             ASM.MNTH_SMRY_START_DT,
+             SUM(ASM.TOT_TRD_PRFT_LOSS_AM) AS TOT_TRD_PRFT_LOSS_AM,
+             SUM(ASM.OPTN_TRD_PRFT_LOSS_AM) AS OPTN_TRD_PRFT_LOSS_AM,
+             SUM(ASM.DAY_TRD_PRFT_LOSS_AM) AS DAY_TRD_PRFT_LOSS_AM,
+             SUM(ASM.TOT_TRD_CMSN_AM) AS TOT_TRD_CMSN_AM,
+             SUM(ASM.OPTN_TRD_CMSN_AM) AS OPTN_TRD_CMSN_AM,
+             SUM(ASM.NON_OPTN_TRD_CMSN_AM) AS NON_OPTN_TRD_CMSN_AM,
+             SUM(ASM.SOLCD_TRD_CMSN_AM) AS SOLCD_TRD_CMSN_AM,
+             SUM(ASM.DAY_TRD_CMSN_AM) AS DAY_TRD_CMSN_AM,
+             SUM(ASM.TOT_TRD_CT) AS TOT_TRD_CT,
+             SUM(ASM.OPTN_TRD_CT) AS OPTN_TRD_CT,
+             SUM(ASM.NON_OPTN_TRD_CT) AS NON_OPTN_TRD_CT,
+             SUM(ASM.SOLCD_TRD_CT) AS SOLCD_TRD_CT,
+             SUM(ASM.DAY_TRD_CT) AS DAY_TRD_CT,
+             SUM(ASM.ERR_ACCT_CRCTD_TRD_CT) AS ERR_ACCT_CRCTD_TRD_CT,
+             SUM(ASM.ACCT_NB_CRCTD_TRD_CT) AS ACCT_NB_CRCTD_TRD_CT,
+             SUM(ASM.CMSN_RDCTN_AM) AS CMSN_RDCTN_AM,
+             SUM(ASM.INTER_HH_JRNL_OUT_CT) AS INTER_HH_JRNL_OUT_CT,
+             SUM(ASM.INTER_HH_JRNL_OUT_AM) AS INTER_HH_JRNL_OUT_AM,
+			 SUM(ASM.INTER_HH_JRNL_OUT_FUNC_AM) AS INTER_HH_JRNL_OUT_FUNC_AM,
+             SUM(ASM.INTER_HH_JRNL_IN_CT) AS INTER_HH_JRNL_IN_CT,
+             SUM(ASM.INTER_HH_JRNL_IN_AM) AS INTER_HH_JRNL_IN_AM,
+			 SUM(ASM.INTER_HH_JRNL_IN_FUNC_AM) AS INTER_HH_JRNL_IN_FUNC_AM,
+             SUM(ASM.THRD_PARTY_WDRWL_CT) AS THRD_PARTY_WDRWL_CT,
+             SUM(ASM.THRD_PARTY_WDRWL_AM) AS THRD_PARTY_WDRWL_AM,
+			 SUM(ASM.THRD_PARTY_WDRWL_FUNC_AM) AS THRD_PARTY_WDRWL_FUNC_AM,
+             SUM(ASM.THRD_PARTY_CHK_DSBMT_CT) AS THRD_PARTY_CHK_DSBMT_CT,
+             SUM(ASM.THRD_PARTY_CHK_DSBMT_AM) AS THRD_PARTY_CHK_DSBMT_AM,
+			 SUM(ASM.THRD_PARTY_CHK_DSBMT_FUNC_AM) AS THRD_PARTY_CHK_DSBMT_FUNC_AM,
+             SUM(ASM.THRD_PARTY_WIRES_OUT_CT) AS THRD_PARTY_WIRES_OUT_CT,
+             SUM(ASM.THRD_PARTY_WIRES_OUT_AM) AS THRD_PARTY_WIRES_OUT_AM,
+			 SUM(ASM.THRD_PARTY_WIRES_OUT_FUNC_AM) AS THRD_PARTY_WIRES_OUT_FUNC_AM,
+             SUM(ASM.TOT_WDRWL_AM) AS TOT_WDRWL_AM,
+			 SUM(ASM.TOT_WDRWL_FUNC_AM) AS TOT_WDRWL_FUNC_AM,
+             SUM(ASM.TOT_NVSMT_MGR_FEE_AM) AS TOT_NVSMT_MGR_FEE_AM,
+             SUM(ASM.TOT_NON_OPTN_BUY_AM) AS TOT_NON_OPTN_BUY_AM,
+             SUM(ASM.TOT_BUY_AM) AS TOT_BUY_AM,
+             MAX(ASM.SMRY_DY_CT) AS SMRY_DY_CT,
+             SUM(AVG_DLY_NET_WRTH_AM * SMRY_DY_CT) AS TOTAL_MONTHLY_NET_WRTH_AM,
+			 SUM(AVG_DLY_NET_WRTH_FUNC_AM * SMRY_DY_CT) AS TOTAL_MONTHLY_NET_WRTH_FUNC,
+             SUM(ASM.SCRTY_TRXN_IN_CT) AS SCRTY_TRXN_IN_CT,
+             SUM(ASM.SCRTY_TRXN_OUT_CT) AS SCRTY_TRXN_OUT_CT,
+             SUM(ASM.SCRTY_TRXN_IN_AM) AS SCRTY_TRXN_IN_AM,
+             SUM(ASM.SCRTY_TRXN_OUT_AM) AS SCRTY_TRXN_OUT_AM,
+             SUM(ASM.FEE_AM) AS FEE_AM,
+             SUM(ASM.SUPR_CMSN_AM) AS SUPR_CMSN_AM,
+             SUM(ASM.CURR_YTD_PRFT_LOSS_AM) AS CURR_YTD_PRFT_LOSS_AM,
+             SUM(ASM.PREV_YRND_PRFT_LOSS_AM) AS PREV_YRND_PRFT_LOSS_AM,
+             SUM(AVG_DLY_GROSS_ASSETS_AM * GROSS_ASSET_SMRY_DY_CT) AS TOTAL_MONTHLY_GROSS_ASSETS_AM,
+             MAX(ASM.GROSS_ASSET_SMRY_DY_CT) AS GROSS_ASSET_SMRY_DY_CT,
+             SUM(ASM.TOT_SELL_AM) AS TOT_SELL_AM,
+			 MAX(ASM.FUNC_CRNCY_CD) AS FUNC_CRNCY_CD
+        FROM ACCT_SMRY_MNTH ASM, KDD_PRCSNG_BATCH_CONTROL KPBC, ACCT
+       WHERE ACCT.ACCT_INTRL_ID = ASM.ACCT_INTRL_ID
+       AND KPBC.EOD_PRCSNG_BATCH_FL = 'Y'
+         AND ACCT.HH_ACCT_GRP_ID IS NOT NULL
+       GROUP BY ACCT.HH_ACCT_GRP_ID, ASM.MNTH_SMRY_START_DT),
+       
+       /*Calculates household average daily net worth*/
+      HHEXP AS ( 
+      SELECT   HH_ACCT_GRP_ID,
+               MNTH_SMRY_START_DT,
+               TOT_TRD_PRFT_LOSS_AM,
+               OPTN_TRD_PRFT_LOSS_AM,
+               DAY_TRD_PRFT_LOSS_AM,
+               TOT_TRD_CMSN_AM,
+               OPTN_TRD_CMSN_AM,
+               NON_OPTN_TRD_CMSN_AM,
+               SOLCD_TRD_CMSN_AM,
+               DAY_TRD_CMSN_AM,
+               TOT_TRD_CT,
+               OPTN_TRD_CT,
+               NON_OPTN_TRD_CT,
+               SOLCD_TRD_CT,
+               DAY_TRD_CT,
+               ERR_ACCT_CRCTD_TRD_CT,
+               ACCT_NB_CRCTD_TRD_CT,
+               CMSN_RDCTN_AM,
+               INTER_HH_JRNL_OUT_CT,
+               INTER_HH_JRNL_OUT_AM,
+			   INTER_HH_JRNL_OUT_FUNC_AM,
+               INTER_HH_JRNL_IN_CT,
+               INTER_HH_JRNL_IN_AM,
+			   INTER_HH_JRNL_IN_FUNC_AM,
+               THRD_PARTY_WDRWL_CT,
+               THRD_PARTY_WDRWL_AM,
+			   THRD_PARTY_WDRWL_FUNC_AM,
+               THRD_PARTY_CHK_DSBMT_CT,
+               THRD_PARTY_CHK_DSBMT_AM,
+			   THRD_PARTY_CHK_DSBMT_FUNC_AM,
+               THRD_PARTY_WIRES_OUT_CT,
+               THRD_PARTY_WIRES_OUT_AM,
+			   THRD_PARTY_WIRES_OUT_FUNC_AM,
+               TOT_WDRWL_AM,
+			   TOT_WDRWL_FUNC_AM,
+               TOT_NVSMT_MGR_FEE_AM,
+               TOT_NON_OPTN_BUY_AM,
+               TOT_BUY_AM,
+               SMRY_DY_CT,
+               TOTAL_MONTHLY_NET_WRTH_AM,
+			   TOTAL_MONTHLY_NET_WRTH_FUNC,
+               SCRTY_TRXN_IN_CT,
+               SCRTY_TRXN_OUT_CT,
+               SCRTY_TRXN_IN_AM,
+               SCRTY_TRXN_OUT_AM,
+               FEE_AM,
+               SUPR_CMSN_AM,
+               CURR_YTD_PRFT_LOSS_AM,
+               PREV_YRND_PRFT_LOSS_AM,
+               TOTAL_MONTHLY_GROSS_ASSETS_AM,
+               GROSS_ASSET_SMRY_DY_CT,
+               TOT_SELL_AM,
+               CASE WHEN SMRY_DY_CT IS NULL OR SMRY_DY_CT = 0 THEN 0
+                    ELSE 
+                         TO_NUMBER(TOTAL_MONTHLY_NET_WRTH_AM/SMRY_DY_CT) END
+                AS HH_AVG_DLY_NET_WRTH,
+				CASE WHEN SMRY_DY_CT IS NULL OR SMRY_DY_CT = 0 THEN 0
+                    ELSE 
+                         TO_NUMBER(TOTAL_MONTHLY_NET_WRTH_FUNC/SMRY_DY_CT) END
+                AS HH_AVG_DLY_NET_WRTH_FUNC,
+                        
+                CASE WHEN GROSS_ASSET_SMRY_DY_CT IS NULL OR GROSS_ASSET_SMRY_DY_CT = 0 THEN 0
+                     ELSE 
+                         TO_NUMBER(TOTAL_MONTHLY_GROSS_ASSETS_AM/GROSS_ASSET_SMRY_DY_CT) END
+                AS AVG_DLY_GROSS_ASSETS_AM,
+				FUNC_CRNCY_CD AS FUNC_CRNCY_CD
+      FROM HHQUERY)
+      
+      /*Main Query*/
+       SELECT  
+               HH_ACCT_GRP_ID,
+               MNTH_SMRY_START_DT,
+               TOT_TRD_PRFT_LOSS_AM,
+               OPTN_TRD_PRFT_LOSS_AM,
+               DAY_TRD_PRFT_LOSS_AM,
+               TOT_TRD_CMSN_AM,
+               OPTN_TRD_CMSN_AM,
+               NON_OPTN_TRD_CMSN_AM,
+               SOLCD_TRD_CMSN_AM,
+               DAY_TRD_CMSN_AM,
+               TOT_TRD_CT,
+               OPTN_TRD_CT,
+               NON_OPTN_TRD_CT,
+               SOLCD_TRD_CT,
+               DAY_TRD_CT,
+               HH_AVG_DLY_NET_WRTH  AS AVG_DLY_NET_WRTH_AM,
+			   HH_AVG_DLY_NET_WRTH_FUNC  AS AVG_DLY_NET_WRTH_FUNC_AM,
+               ERR_ACCT_CRCTD_TRD_CT,
+               ACCT_NB_CRCTD_TRD_CT,
+               CMSN_RDCTN_AM,
+               INTER_HH_JRNL_OUT_CT,
+               INTER_HH_JRNL_OUT_AM,
+			   INTER_HH_JRNL_OUT_FUNC_AM,
+               INTER_HH_JRNL_IN_CT,
+               INTER_HH_JRNL_IN_AM,
+			   INTER_HH_JRNL_IN_FUNC_AM,
+               THRD_PARTY_WDRWL_CT,
+               THRD_PARTY_WDRWL_AM,
+			   THRD_PARTY_WDRWL_FUNC_AM,
+               THRD_PARTY_CHK_DSBMT_CT,
+               THRD_PARTY_CHK_DSBMT_AM,
+			   THRD_PARTY_CHK_DSBMT_FUNC_AM,
+               THRD_PARTY_WIRES_OUT_CT,
+               THRD_PARTY_WIRES_OUT_AM,
+			   THRD_PARTY_WIRES_OUT_FUNC_AM,
+               TOT_WDRWL_AM,
+			   TOT_WDRWL_FUNC_AM,
+               TOT_NVSMT_MGR_FEE_AM,
+               TOT_NON_OPTN_BUY_AM,
+               TOT_BUY_AM,
+               SMRY_DY_CT,
+               SCRTY_TRXN_IN_CT,
+               SCRTY_TRXN_OUT_CT,
+               SCRTY_TRXN_IN_AM,
+               SCRTY_TRXN_OUT_AM,
+               FEE_AM,
+               SUPR_CMSN_AM,
+               CURR_YTD_PRFT_LOSS_AM,
+               PREV_YRND_PRFT_LOSS_AM,
+               TOT_SELL_AM,
+               AVG_DLY_GROSS_ASSETS_AM,
+              CASE
+                WHEN HH_AVG_DLY_NET_WRTH <= 0 OR TOT_TRD_CMSN_AM <= 0 THEN
+                 NULL
+                ELSE
+                 CASE
+                    WHEN ROUND(100 * (TOT_TRD_CMSN_AM/HH_AVG_DLY_NET_WRTH),2) >= @HouseHoldCommissionEquityPercentUpperLimit THEN 
+                     @HouseHoldCommissionEquityPercentUpperLimit - .01
+                    ELSE
+                     ROUND(100 * (TOT_TRD_CMSN_AM/HH_AVG_DLY_NET_WRTH),2)
+                  END
+               END AS CMSN_VS_AVG_DLY_EQTY_RT,
+             CASE 
+                WHEN HH_AVG_DLY_NET_WRTH <= 0 OR TOT_NVSMT_MGR_FEE_AM <= 0 THEN
+                  NULL
+                ELSE 
+                 CASE 
+                     WHEN ROUND(100 * (TOT_NVSMT_MGR_FEE_AM /HH_AVG_DLY_NET_WRTH),2) >= @HouseHoldCommissionEquityPercentUpperLimit  THEN
+                          @HouseHoldCommissionEquityPercentUpperLimit - .01
+                      ELSE
+                          ROUND(100 * (TOT_NVSMT_MGR_FEE_AM /HH_AVG_DLY_NET_WRTH),2)  
+                 END
+               END AS  IM_FEES_VS_AVG_DLY_EQTY_RT   ,     
+             
+             CASE 
+                 WHEN HH_AVG_DLY_NET_WRTH <= 0 OR TOT_NON_OPTN_BUY_AM <=0 THEN
+                      NULL
+                 ELSE
+                   CASE 
+                     WHEN  ROUND(TOT_NON_OPTN_BUY_AM/ HH_AVG_DLY_NET_WRTH,2) >=  @HouseHoldTurnOverRateUpperLimit  THEN
+                           @HouseHoldTurnOverRateUpperLimit - .01
+                      ELSE  
+                           ROUND(TOT_NON_OPTN_BUY_AM / HH_AVG_DLY_NET_WRTH,2)
+                      END         
+               END AS NON_OPTN_TRNOVR_RT ,         
+             
+            CASE 
+                WHEN HH_AVG_DLY_NET_WRTH <= 0 OR TOT_BUY_AM <= 0 THEN
+                      NULL
+                 ELSE 
+                   CASE 
+                      WHEN ROUND(TOT_BUY_AM /HH_AVG_DLY_NET_WRTH,2) >= @HouseHoldTurnOverRateUpperLimit  THEN
+                           @HouseHoldTurnOverRateUpperLimit - .01
+                      ELSE
+                           ROUND(TOT_BUY_AM /HH_AVG_DLY_NET_WRTH,2)   
+                    END
+              END AS TOT_TRNOVR_RT,
+              
+            CASE 
+                WHEN TOT_TRD_CMSN_AM <=  0 OR AVG_DLY_GROSS_ASSETS_AM<= 0 THEN
+                     NULL
+                ELSE
+                  CASE 
+                      WHEN ROUND(100 * (TOT_TRD_CMSN_AM/AVG_DLY_GROSS_ASSETS_AM),2) >= @HouseHoldCommissionEquityPercentUpperLimit THEN   
+                            @HouseHoldCommissionEquityPercentUpperLimit - .01
+                       ELSE
+                           ROUND(100 * (TOT_TRD_CMSN_AM /AVG_DLY_GROSS_ASSETS_AM),2)     
+                  END
+             END AS   CMSN_VS_AVG_DLY_GROSS_ASSET_PT,  
+             FUNC_CRNCY_CD AS FUNC_CRNCY_CD
+            
+      
+      FROM HHEXP
+                
+                
+                
+            
+      ]]>
+    </Query>
+			<Field name="HouseholdIdentifier" type="STRING" column="HH_ACCT_GRP_ID"/>
+			<Field name="SummaryStartDate" type="DATE" column="MNTH_SMRY_START_DT"/>
+			<Field name="LastProcessingBatch" type="STRING" column="LAST_PRCSNG_BATCH_NM" derivation="PROCESSING_BATCH"/>
+			<Field name="LastUpdateDate" type="DATE" column="LAST_UPDT_DT" derivation="PROCESSING_DATE"/>
+			<Field name="SummaryDayCount" type="INTEGER" column="SMRY_DY_CT"/>
+			<Field name="TotalTradePurchaseAmount" type="REAL" column="TOT_BUY_AM"/>
+			<Field name="Non-OptionTradePurchaseAmount" type="REAL" column="TOT_NON_OPTN_BUY_AM"/>
+			<Field name="IAFeesVersusAverageDailyEquityRatio" type="REAL" column="IM_FEES_VS_AVG_DLY_EQTY_RT"/>
+			<Field name="TotalInvestmentAdvisorFees" type="REAL" column="TOT_NVSMT_MGR_FEE_AM"/>
+			<Field name="TotalWithdrawalAmount" type="REAL" column="TOT_WDRWL_AM"/>
+			<Field name="TotalWithdrawalAmount-Functional" type="REAL" column="TOT_WDRWL_FUNC_AM"/>
+			<Field name="CommissionVersusAverageDailyEquityPercentage" type="REAL" column="CMSN_VS_AVG_DLY_EQTY_RT"/>
+			<Field name="ThirdPartyOutgoingWireAmount" type="REAL" column="THRD_PARTY_WIRES_OUT_AM"/>
+			<Field name="ThirdPartyOutgoingWireAmount-Functional" type="REAL" column="THRD_PARTY_WIRES_OUT_FUNC_AM"/>
+			<Field name="ThirdPartyOutgoingWireCount" type="INTEGER" column="THRD_PARTY_WIRES_OUT_CT"/>
+			<Field name="ThirdPartyOutgoingCheckAmount" type="REAL" column="THRD_PARTY_CHK_DSBMT_AM"/>
+			<Field name="ThirdPartyOutgoingCheckAmount-Functional" type="REAL" column="THRD_PARTY_CHK_DSBMT_FUNC_AM"/>
+			<Field name="ThirdPartyOutgoingCheckCount" type="INTEGER" column="THRD_PARTY_CHK_DSBMT_CT"/>
+			<Field name="ThirdPartyWithdrawalAmount" type="REAL" column="THRD_PARTY_WDRWL_AM"/>
+			<Field name="ThirdPartyWithdrawalAmount-Functional" type="REAL" column="THRD_PARTY_WDRWL_FUNC_AM"/>
+			<Field name="ThirdPartyWithdrawalCount" type="INTEGER" column="THRD_PARTY_WDRWL_CT"/>
+			<Field name="IncomingJournalswithUnrelatedAccounts-Amount" type="REAL" column="INTER_HH_JRNL_IN_AM"/>
+			<Field name="IncomingJournalswithUnrelatedAccounts-Amount-Functional" type="REAL" column="INTER_HH_JRNL_IN_FUNC_AM"/>
+			<Field name="IncomingJournalswithUnrelatedAccounts-Count" type="INTEGER" column="INTER_HH_JRNL_IN_CT"/>
+			<Field name="OutgoingJournalstoUnrelatedAccounts-Amount" type="REAL" column="INTER_HH_JRNL_OUT_AM"/>
+			<Field name="OutgoingJournalstoUnrelatedAccounts-Amount-Functional" type="REAL" column="INTER_HH_JRNL_OUT_FUNC_AM"/>
+			<Field name="OutgoingJournalstoUnrelatedAccounts-Count" type="INTEGER" column="INTER_HH_JRNL_OUT_CT"/>
+			<Field name="TotalCommissionReductionAmount" type="REAL" column="CMSN_RDCTN_AM"/>
+			<Field name="CountofTradeswithAccountNumberCorrections" type="INTEGER" column="ACCT_NB_CRCTD_TRD_CT"/>
+			<Field name="CountofTradesCorrectedinErrorAccount" type="INTEGER" column="ERR_ACCT_CRCTD_TRD_CT"/>
+			<Field name="AverageDailyEquity" type="REAL" column="AVG_DLY_NET_WRTH_AM"/>
+			<Field name="AverageDailyEquity-Functional" type="REAL" column="AVG_DLY_NET_WRTH_FUNC_AM"/>
+			<Field name="Non-OptionTurnoverRate" type="REAL" column="NON_OPTN_TRNOVR_RT"/>
+			<Field name="TotalTurnoverRate" type="REAL" column="TOT_TRNOVR_RT"/>
+			<Field name="DayTradeCount" type="INTEGER" column="DAY_TRD_CT"/>
+			<Field name="SolicitedTradeCount" type="INTEGER" column="SOLCD_TRD_CT"/>
+			<Field name="Non-OptionTradeCount" type="INTEGER" column="NON_OPTN_TRD_CT"/>
+			<Field name="OptionTradeCount" type="INTEGER" column="OPTN_TRD_CT"/>
+			<Field name="TotalTradeCount" type="INTEGER" column="TOT_TRD_CT"/>
+			<Field name="Day-TradeCommissionAmount" type="REAL" column="DAY_TRD_CMSN_AM"/>
+			<Field name="SolicitedTradeCommissionAmount" type="REAL" column="SOLCD_TRD_CMSN_AM"/>
+			<Field name="Non-OptionCommissionAmount" type="REAL" column="NON_OPTN_TRD_CMSN_AM"/>
+			<Field name="OptionCommissionAmount" type="REAL" column="OPTN_TRD_CMSN_AM"/>
+			<Field name="TotalCommissionAmount" type="REAL" column="TOT_TRD_CMSN_AM"/>
+			<Field name="Day-TradeProfitLossAmount" type="REAL" column="DAY_TRD_PRFT_LOSS_AM"/>
+			<Field name="OptionProfitLossAmount" type="REAL" column="OPTN_TRD_PRFT_LOSS_AM"/>
+			<Field name="TotalProfitLossAmount" type="REAL" column="TOT_TRD_PRFT_LOSS_AM"/>
+			<Field name="MantasHouseholdProfileIdentifier" type="INTEGER" column="HH_SMRY_SEQ_ID" derivation="SEQUENCE_ID"/>
+			<Field name="OutgoingSecurityTransactionAmount" type="REAL" column="SCRTY_TRXN_OUT_AM"/>
+			<Field name="IncomingSecurityTransactionAmount" type="REAL" column="SCRTY_TRXN_IN_AM"/>
+			<Field name="OutgoingSecurityTransactionCount" type="INTEGER" column="SCRTY_TRXN_OUT_CT"/>
+			<Field name="IncomingSecurityTransactionCount" type="INTEGER" column="SCRTY_TRXN_IN_CT"/>
+			<Field name="FeeAmount" type="REAL" column="FEE_AM"/>
+			<Field name="SuppressedCommissionAmount" type="REAL" column="SUPR_CMSN_AM"/>
+			<Field name="Year-to-DateRealizedProfitLoss-Base" type="REAL" column="CURR_YTD_PRFT_LOSS_AM" />
+			<Field name="PreviousYearEndRealizedProfitLoss-Base" type="REAL" column="PREV_YRND_PRFT_LOSS_AM" />
+			<Field name="AverageDailyGrossAssets" type="REAL" column="AVG_DLY_GROSS_ASSETS_AM"/>
+			<Field name="CommissionVersusAverageDailyGrossAssetsPercentage" type="REAL" column="CMSN_VS_AVG_DLY_GROSS_ASSET_PT"/>
+			<Field name="TotalTradeSellAmount" type="REAL" column="TOT_SELL_AM"/>
+			<Field name="FunctionalCurrency" type="STRING"  column="FUNC_CRNCY_CD"/>
+</DataMap>

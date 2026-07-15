@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="FinancialInstitution" table="INSTN_MASTER" businessKey="FinancialInstitutionIdentifier,FinancialInstitutionIdentifierType" loadOperation="InsertOrUpdate">
+<Query>
+<![CDATA[
+
+WITH INSTN_MASTER_QRY AS
+(
+SELECT 
+	TFP.PARTY_AUG_NM,
+	CASE
+		WHEN TFP.PARTY_ID_TYPE_CD = 'BIC' THEN SUBSTR(TFP.PARTY_ID, 1, 6)
+		ELSE TFP.PARTY_ID
+	END PARTY_ID,
+	TFP.PARTY_ID_TYPE_CD,
+	COALESCE((RTRIM(TFPS.ADDR_STRT_LINE1_TX) ||
+			RTRIM(' ' || TFPS.ADDR_STRT_LINE2_TX) ||
+			RTRIM(' ' || TFPS.ADDR_STRT_LINE3_TX) ||
+			RTRIM(' ' || TFPS.ADDR_STRT_LINE4_TX) ||
+			RTRIM(' ' || TFPS.ADDR_STRT_LINE5_TX) ||
+			RTRIM(' ' || TFPS.ADDR_STRT_LINE6_TX)),
+			(RTRIM(' ' || TFPS.ADDR_CITY_NM) ||
+			RTRIM(' ' || TFPS.ADDR_STATE_CD) ||
+			RTRIM(' ' || TFPS.ADDR_CNTRY_CD) ||
+			RTRIM(' ' || TFPS.ADDR_POSTL_CD)))  AS V_ADDR_ST, 
+	TFPS.ADDR_CNTRY_CD AS PARTY_ADDR_CNTRY_CD,
+	TFPS.ADDR_CITY_NM AS PARTY_ADDR_CITY_NM,
+	TFPS.ADDR_STATE_CD AS PARTY_ADDR_STATE_CD,
+	TFPS.ADDR_POSTL_CD AS PARTY_ADDR_POSTL_CD,
+	IM.INSTN_NM,
+	IM.INSTN_CNTRY_CD,
+	IM.ADDR_ST_TX,
+	IM.ADDR_CITY_NM,
+	IM.ADDR_STATE_CD,
+	IM.ADDR_CNTRY_CD,
+	IM.ADDR_POSTL_CD,
+	ROW_NUMBER()OVER (PARTITION BY (CASE 
+										WHEN TFP.PARTY_ID_TYPE_CD = 'BIC' THEN SUBSTR(TFP.PARTY_ID, 1, 6) 
+										ELSE TFP.PARTY_ID 
+									END),TFP.PARTY_ID_TYPE_CD ORDER BY 
+									(CASE WHEN TFP.PARTY_ID_TYPE_CD = 'BIC' THEN SUBSTR(TFP.PARTY_ID, 1, 6)
+											ELSE TFP.PARTY_ID END),TFP.PARTY_ID_TYPE_CD) DUP 
+FROM 
+	TRADE_FIN_PARTY TFP
+	INNER JOIN TRADE_FIN_PARTY_STG TFPS ON NVL(TFP.TRD_FIN_CNTRCT_INTRL_ID,'1') = NVL(TFPS.TRD_FIN_CNTRCT_INTRL_ID,'1')
+										AND NVL(TFP.DOC_COLL_CNTRCT_INTRL_ID,'1') = NVL(TFPS.DOC_COLL_CNTRCT_INTRL_ID,'1')
+										AND TFP.EVENT_NB = TFPS.EVENT_NB
+										AND TFP.PARTY_ROLE_CD = TFPS.PARTY_ROLE_CD
+	INNER JOIN KDD_PRCSNG_BATCH_CONTROL KPBC ON KPBC.PRCSNG_BATCH_NM = TFP.PRCSNG_BATCH_NM AND
+                                                 TFP.DATA_DUMP_DT = KPBC.DATA_DUMP_DT
+	LEFT OUTER JOIN INSTN_MASTER IM ON (CASE WHEN TFP.PARTY_ID_TYPE_CD = 'BIC' 
+                                              THEN SUBSTR(TFP.PARTY_ID,1,6) 
+                                              ELSE TFP.PARTY_ID 
+                                         END) = IM.INSTN_ID
+					AND TFP.PARTY_ID_TYPE_CD = IM.INSTN_ID_TYPE_CD
+WHERE 
+	TFP.PARTY_ROLE_CD IN ('SEND','APPB','ISSU','ADVS','RCV','REIM','NEGT','DISC','COLL','REMI') AND
+	TFP.PARTY_ID_TYPE_CD IN (@TFBankCodeList)
+)
+
+SELECT  
+	TF.PARTY_ID                                			AS INSTN_ID,
+	TF.PARTY_ID_TYPE_CD                       			AS INSTN_ID_TYPE_CD,
+	SUBSTR(COALESCE(TF.PARTY_AUG_NM,INSTN_NM),1,105)          	AS INSTN_NM,
+	COALESCE(TF.PARTY_ADDR_CNTRY_CD,INSTN_CNTRY_CD)           	AS INSTN_CNTRY_CD,
+	SUBSTR(COALESCE(TF.V_ADDR_ST,ADDR_ST_TX),1,255)  		AS ADDR_ST_TX,
+	COALESCE(TF.PARTY_ADDR_CITY_NM,ADDR_CITY_NM)                	AS ADDR_CITY_NM,
+	COALESCE(TF.PARTY_ADDR_STATE_CD,ADDR_STATE_CD)              	AS ADDR_STATE_CD,
+	COALESCE(TF.PARTY_ADDR_CNTRY_CD,ADDR_CNTRY_CD)              	AS ADDR_CNTRY_CD,
+	COALESCE(TF.PARTY_ADDR_POSTL_CD,ADDR_POSTL_CD)              	AS ADDR_POSTL_CD
+FROM     
+	INSTN_MASTER_QRY TF
+WHERE 
+	DUP=1
+	
+]]>
+</Query>
+    <Field name="FinancialInstitutionIdentifier" type="STRING" column="INSTN_ID"/>
+    <Field name="FinancialInstitutionIdentifierType" type="STRING" column="INSTN_ID_TYPE_CD"/>
+    <Field name="ProcessingBatch" type="STRING" column="PRCSNG_BATCH_NM" derivation="PROCESSING_BATCH"/>
+    <Field name="SubmissionDate" type="DATE" column="DATA_DUMP_DT" derivation="PROCESSING_DATE"/>
+    <Field name="ZipCode" type="STRING" column="ADDR_POSTL_CD"/>
+    <Field name="Country" type="STRING" column="ADDR_CNTRY_CD"/>
+    <Field name="State" type="STRING" column="ADDR_STATE_CD"/>
+    <Field name="City" type="STRING" column="ADDR_CITY_NM"/>
+    <Field name="Address" type="STRING" column="ADDR_ST_TX"/>
+    <Field name="FinancialInstitutionCountry" type="STRING" column="INSTN_CNTRY_CD"/>
+    <Field name="FinancialInstitutionName" type="STRING" column="INSTN_NM"/>
+    <Field name="MantasFinancialInstitutionIdentifier" type="INTEGER" column="INSTN_SEQ_ID" derivation="SEQUENCE_ID"/>
+</DataMap>

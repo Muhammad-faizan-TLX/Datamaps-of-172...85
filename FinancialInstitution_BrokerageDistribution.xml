@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="FinancialInstitution" table="INSTN_MASTER" businessKey="FinancialInstitutionIdentifier,FinancialInstitutionIdentifierType" loadOperation="InsertOrUpdate">
+<Query>
+<![CDATA[
+
+WITH M0436FOTPSTOIM AS (
+SELECT
+        TFBDS.BRKR_ACCT_FNCL_INSTN_NM,
+        TFBDS.BRKR_ACCT_FNCL_INSTN_ID,
+        TFBDS.BA_FNCL_INSTN_ID_TYPE_CD,
+        COALESCE((RTRIM(TFBDS.ADDR_STRT_LINE1_TX) ||
+        RTRIM(' ' || TFBDS.ADDR_STRT_LINE2_TX) ||
+        RTRIM(' ' || TFBDS.ADDR_STRT_LINE3_TX) ||
+        RTRIM(' ' || TFBDS.ADDR_STRT_LINE4_TX) ||
+        RTRIM(' ' || TFBDS.ADDR_STRT_LINE5_TX) ||
+        RTRIM(' ' || TFBDS.ADDR_STRT_LINE6_TX)),
+        (RTRIM(' ' || TFBDS.ADDR_CITY_NM) ||
+        RTRIM(' ' || TFBDS.ADDR_STATE_CD) ||
+        RTRIM(' ' || TFBDS.ADDR_CNTRY_CD) ||
+        RTRIM(' ' || TFBDS.ADDR_POSTL_CD)))  AS V_ADDR_ST, --AS U_ADDR_ST,
+	    TFBDS.ADDR_CITY_NM AS BRKR_ADDR_CITY_NM,
+        TFBDS.ADDR_STATE_CD AS BRKR_ADDR_STATE_CD,
+        TFBDS.ADDR_CNTRY_CD AS BRKR_ADDR_CNTRY_CD,
+        TFBDS.ADDR_POSTL_CD AS BRKR_ADDR_POSTL_CD,
+		IM.INSTN_NM,
+		IM.INSTN_CNTRY_CD,
+		IM.ADDR_ST_TX,
+		IM.ADDR_CITY_NM,
+		IM.ADDR_STATE_CD,
+		IM.ADDR_CNTRY_CD,
+		IM.ADDR_POSTL_CD,
+        ROW_NUMBER()OVER (PARTITION BY TFBDS.BRKR_ACCT_FNCL_INSTN_ID, TFBDS.BA_FNCL_INSTN_ID_TYPE_CD ORDER BY TFBDS.BRKR_ACCT_FNCL_INSTN_ID, TFBDS.BA_FNCL_INSTN_ID_TYPE_CD) DUP      
+FROM    TRADE_FIN_BRKRGE_DISTR TFBD
+        INNER JOIN TRADE_FIN_BRKRGE_DISTR_STG TFBDS ON TFBD.TRD_FIN_BRKRGE_INTRL_ID = TFBDS.TRD_FIN_BRKRGE_INTRL_ID
+	                                                  AND TFBD.BRKR_INTRL_ID = TFBDS.BRKR_INTRL_ID
+													  AND TFBD.BRKR_ACCT_FNCL_INSTN_ID IS NOT NULL
+        INNER JOIN KDD_PRCSNG_BATCH_CONTROL KPBC ON TFBD.DATA_DUMP_DT = KPBC.DATA_DUMP_DT AND
+                                                    TFBD.PRCSNG_BATCH_NM = KPBC.PRCSNG_BATCH_NM  
+        LEFT OUTER JOIN INSTN_MASTER IM ON TFBDS.BRKR_ACCT_FNCL_INSTN_ID = IM.INSTN_ID
+                                        AND NVL(TFBDS.BA_FNCL_INSTN_ID_TYPE_CD,'*') = NVL(IM.INSTN_ID_TYPE_CD,'*')     
+)
+SELECT  
+		TF.BRKR_ACCT_FNCL_INSTN_ID                                	AS INSTN_ID,
+		TF.BA_FNCL_INSTN_ID_TYPE_CD                       			AS INSTN_ID_TYPE_CD,
+		SUBSTR(COALESCE(TF.BRKR_ACCT_FNCL_INSTN_NM,INSTN_NM),1,105) AS INSTN_NM,
+		COALESCE(TF.BRKR_ADDR_CNTRY_CD,INSTN_CNTRY_CD)             AS INSTN_CNTRY_CD,
+	    SUBSTR(COALESCE(TF.V_ADDR_ST,ADDR_ST_TX),1,255)  		    AS ADDR_ST_TX,
+		COALESCE(TF.BRKR_ADDR_CITY_NM,ADDR_CITY_NM)                 AS ADDR_CITY_NM,
+        COALESCE(TF.BRKR_ADDR_STATE_CD,ADDR_STATE_CD)               AS ADDR_STATE_CD,
+        COALESCE(TF.BRKR_ADDR_CNTRY_CD,ADDR_CNTRY_CD)               AS ADDR_CNTRY_CD,
+        COALESCE(TF.BRKR_ADDR_POSTL_CD,ADDR_POSTL_CD)               AS ADDR_POSTL_CD
+FROM     M0436FOTPSTOIM TF
+WHERE DUP=1
+
+]]>
+</Query>
+    <Field name="FinancialInstitutionIdentifier" type="STRING" column="INSTN_ID"/>
+    <Field name="FinancialInstitutionIdentifierType" type="STRING" column="INSTN_ID_TYPE_CD"/>
+    <Field name="ProcessingBatch" type="STRING" column="PRCSNG_BATCH_NM" derivation="PROCESSING_BATCH"/>
+    <Field name="SubmissionDate" type="DATE" column="DATA_DUMP_DT" derivation="PROCESSING_DATE"/>
+    <Field name="ZipCode" type="STRING" column="ADDR_POSTL_CD"/>
+    <Field name="Country" type="STRING" column="ADDR_CNTRY_CD"/>
+    <Field name="State" type="STRING" column="ADDR_STATE_CD"/>
+    <Field name="City" type="STRING" column="ADDR_CITY_NM"/>
+    <Field name="Address" type="STRING" column="ADDR_ST_TX"/>
+    <Field name="FinancialInstitutionCountry" type="STRING" column="INSTN_CNTRY_CD"/>
+    <Field name="FinancialInstitutionName" type="STRING" column="INSTN_NM"/>
+    <Field name="MantasFinancialInstitutionIdentifier" type="INTEGER" column="INSTN_SEQ_ID" derivation="SEQUENCE_ID"/>
+</DataMap>

@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="ExternalParty" table="EXTRL_ORG" businessKey="ExternalOrganizationIdentifier" loadOperation="InsertOrUpdate">
+<Query>
+ <![CDATA[
+ SELECT  EOS.EXTRL_ORG_INTRL_ID,
+        EOS.ORG_NM,
+        EOS.ADDR_PURP_CD,
+        EOS.PHON_NB,
+        EOS.FAX_NB,
+        EOS.CSTM_1_DT,
+        EOS.CSTM_2_DT,
+        EOS.CSTM_3_DT,
+        EOS.CSTM_1_RL,
+        EOS.CSTM_2_RL,
+        EOS.CSTM_3_RL,
+        EOS.CSTM_1_TX,
+        EOS.CSTM_2_TX,
+        EOS.CSTM_3_TX,
+        EOS.CSTM_4_TX,
+        EOS.CSTM_5_TX,
+        EOS.SRC_SYS_CD,
+		NULL EXTRL_ORG_DERVD_ADDR_SEQ_ID,
+		NULL EXTRL_ORG_NTITY_RISK_NB,
+		NULL EXTRL_ORG_NTITY_RISK_FACTR_TX,
+		NULL EXTRL_ORG_LIST_SRC_CD,
+		NULL EXTRL_ORG_MATCH_TX,
+		EOS.BIRTH_DT, 
+		EOS.LAST_NM,
+		EOS.MIDL_NM,
+		EOS.FIRST_NM,
+		EOS.CUST_INC_DT
+FROM EXTRL_ORG_STG EOS
+ ]]>
+</Query>
+    <Field name="ExternalOrganizationIdentifier" type="STRING" column="EXTRL_ORG_INTRL_ID"/>
+    <Field name="OracleExternalOrganizationIdentifier" type="INTEGER" column="EXTRL_ORG_SEQ_ID" derivation="SEQUENCE_ID"/>
+    <Field name="OrganizationName" type="STRING" column="ORG_NM"/>
+    <Field name="AddressPurpose" type="STRING" column="ADDR_PURP_CD"/>
+    <Field name="PhoneNumber" type="STRING" column="PHON_NB"/>
+    <Field name="FaxNumber" type="STRING" column="FAX_NB"/>
+    <Field name="Custom1Date" type="DATE" column="CSTM_1_DT"/>
+    <Field name="Custom2Date" type="DATE" column="CSTM_2_DT"/>
+    <Field name="Custom3Date" type="DATE" column="CSTM_3_DT"/>
+    <Field name="Custom1Real" type="REAL" column="CSTM_1_RL"/>
+    <Field name="Custom2Real" type="REAL" column="CSTM_2_RL"/>
+    <Field name="Custom3Real" type="REAL" column="CSTM_3_RL"/>
+    <Field name="Custom1Text" type="STRING" column="CSTM_1_TX"/>
+    <Field name="Custom2Text" type="STRING" column="CSTM_2_TX"/>
+    <Field name="Custom3Text" type="STRING" column="CSTM_3_TX"/>
+    <Field name="Custom4Text" type="STRING" column="CSTM_4_TX"/>
+    <Field name="Custom5Text" type="STRING" column="CSTM_5_TX"/>
+    <Field name="SourceSystem" type="STRING" column="SRC_SYS_CD"/>
+	<Field name="DateofBirth" type="DATE" column="BIRTH_DT"/>
+    <Field name="LastName" type="STRING" column="LAST_NM"/>
+    <Field name="MiddleName" type="STRING" column="MIDL_NM"/>
+    <Field name="FirstName" type="STRING" column="FIRST_NM"/>
+    <Field name="DateofIncorporation" type="DATE" column="CUST_INC_DT"/>
+    <Field name="ProcessingBatch" type="STRING" column="PRCSNG_BATCH_NM" derivation="PROCESSING_BATCH"/>
+    <Field name="SubmissionDate" type="DATE" column="DATA_DUMP_DT" derivation="PROCESSING_DATE"/>
+    <Field name="ExternalOrganizationDerivedAddressIdentifier" type="INTEGER" column="EXTRL_ORG_DERVD_ADDR_SEQ_ID"/>
+    <Field name="EntityRisk" type="INTEGER" column="EXTRL_ORG_NTITY_RISK_NB"/>
+    <Field name="EntityRiskFactor" type="STRING" column="EXTRL_ORG_NTITY_RISK_FACTR_TX"/>
+    <Field name="WatchListIdentifier" type="STRING" column="EXTRL_ORG_LIST_SRC_CD"/>
+    <Field name="WatchListMatchText" type="STRING" column="EXTRL_ORG_MATCH_TX"/>
+</DataMap>

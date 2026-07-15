@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="DocumentaryCollectionContract" table="DOCMNTRY_COLL_CNTRCT" businessKey="CollectionReferenceIdentifier" loadOperation="Update">
+<Query>
+<![CDATA[
+WITH FotsAmtDt as (
+	                      SELECT SUM(fts.std_trxn_am) std_trxn_am_sum,
+                                 MAX(fts.TRXN_EXCTN_DT)  last_liquidation_dt,
+	                             fts.doc_coll_cntrct_intrl_id,
+                               fts.data_dump_dt
+	                        FROM FO_TRXN_STAGE FTS
+							GROUP BY doc_coll_cntrct_intrl_id, fts.data_dump_dt
+					             ),
+BotsAmtDt as (
+              SELECT SUM(bts.trxn_base_am) txn_base_am_sum,
+                     MAX(bts.exctn_dt) as last_liquidation_dt,
+                     bts.doc_coll_cntrct_intrl_id,
+                     bts.data_dump_dt
+                FROM BACK_OFFICE_TRXN BTS
+               GROUP BY doc_coll_cntrct_intrl_id, bts.data_dump_dt
+              )      
+SELECT 
+DCC.doc_coll_cntrct_intrl_id AS doc_coll_cntrct_intrl_id,
+NVL(DCC.Tot_Liquidation_Amt,0) + NVL(FOTAD.std_trxn_am_sum,0) + NVL(BOTAD.txn_base_am_sum,0)  AS Tot_Liquidation_Amt,
+GREATEST(NVL(FOTAD.last_liquidation_dt,'01-JAN-1901'), NVL(BOTAD.last_liquidation_dt,'01-JAN-1901'), NVL(DCC.last_liquidation_dt,'01-JAN-1901')) AS last_liquidation_dt
+FROM DOCMNTRY_COLL_CNTRCT DCC
+     LEFT OUTER JOIN FotsAmtDt FOTAD ON DCC.doc_coll_cntrct_intrl_id = FOTAD.doc_coll_cntrct_intrl_id                
+     LEFT OUTER JOIN BotsAmtDt BOTAD ON DCC.Doc_Coll_Cntrct_Intrl_Id = BOTAD.doc_coll_cntrct_intrl_id
+     INNER JOIN KDD_PRCSNG_BATCH_CONTROL KPBC ON FOTAD.DATA_DUMP_DT = KPBC.DATA_DUMP_DT
+                                             OR BOTAD.data_dump_dt = KPBC.DATA_DUMP_DT
+ ]]>
+</Query>  
+    <Field name="CollectionReferenceIdentifier" type="STRING" column="DOC_COLL_CNTRCT_INTRL_ID"/>
+	<Field name="TotalLiquidationAmount" type="REAL" column="TOT_LIQUIDATION_AMT"/>
+    <Field name="LatestLiquidationDate" type="DATE" column="LAST_LIQUIDATION_DT"/>
+</DataMap>

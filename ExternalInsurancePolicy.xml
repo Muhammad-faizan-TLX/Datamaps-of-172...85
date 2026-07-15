@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="ExternalInsurancePolicy" table="EXTRL_INSURANCE_POLICY" businessKey="ExternalInsurancePolicyIdentifier" loadOperation="InsertOrUpdate">
+    <Field name="ExternalInsurancePolicyIdentifier" type="STRING" length="50" column="EXTRL_NSRNC_PLCY_INTRL_ID" DIS="true" requirement="M" uppercase="true"/>
+    <Field name="PolicyHolderIdentifier" type="STRING" length="50" column="PLCY_HLDR_INTRL_ID" DIS="true" requirement="M" uppercase="true"/>
+    <Field name="ExternalOrganizationIdentifier" type="STRING" length="50" column="EXTRL_ORG_INTRL_ID" DIS="true" requirement="M" uppercase="true"/>
+    <Field name="CoverDate" type="DATE" column="COVER_DT" DIS="true" requirement="M"/>
+    <Field name="ExpiryDate" type="DATE" column="EXPIRY_DT" DIS="true" requirement="M"/>
+    <Field name="InsuranceAmount" type="REAL" length="20" column="NSRNC_AMT" DIS="true" requirement="O"/>
+    <Field name="InsuranceAmountCurrency-Activity" type="STRING" length="3" column="NSRNC_CRNCY_CD" DIS="true" requirement="O"/>
+    <Field name="CoverageAmount" type="REAL" length="20" column="CVRGE_AMT" DIS="true" requirement="O"/>
+    <Field name="CoverageAmountCurrency-Activity" type="STRING" length="3" column="CVRGE_AMT_CRNCY_CD" DIS="true" requirement="O"/>
+    <Field name="OpenPolicyIndicator" type="STRING" length="1" column="OPEN_PLCY_FL" DIS="true" requirement="O" default="N"/>
+    <Field name="PolicyUtilizedAmount" type="REAL" length="20" column="PLCY_UTLIZD_AMT" DIS="true" requirement="O"/>
+    <Field name="PolicyUtilizedAmountCurrency-Activity" type="STRING" length="3" column="PLCY_UTLIZD_AMT_CRNCY_CD" DIS="true" requirement="O"/>
+    <Field name="PolicyDetails" type="STRING" length="255" column="PLCY_DTLS" DIS="true" requirement="O"/>
+    <Field name="TelexAddress" type="STRING" length="255" column="TELEX_ADDR_TX" DIS="true" requirement="O"/>
+    <Field name="WarehouseAddress" type="STRING" length="255" column="WAREHOUSE_ADDR_TX" DIS="true" requirement="O"/>
+    <Field name="SourceSystem" type="STRING" length="3" column="SRC_SYS_CD" DIS="true" requirement="O"/>
+    <Field name="InsuranceAmount-Activity" type="REAL" length="20" column="NSRNC_ACTVY_AMT" DIS="true" requirement="O"/>
+    <Field name="CoverageAmount-Activity" type="REAL" length="20" column="CVRGE_ACTVY_AMT" DIS="true" requirement="O"/>
+    <Field name="PolicyUtilizedAmount-Activity" type="REAL" length="20" column="PLCY_UTLIZD_ACTVY_AMT" DIS="true" requirement="O"/>
+    <Field name="OracleExternalInsurancePolicyIdentifier" type="INTEGER" column="EXTRL_NSRNC_PLCY_SEQ_ID" derivation="SEQUENCE_ID"/>
+    <Field name="ProcessingBatch" type="STRING" column="PRCSNG_BATCH_NM" derivation="PROCESSING_BATCH"/>
+    <Field name="SubmissionDate" type="DATE" column="DATA_DUMP_DT" derivation="PROCESSING_DATE"/>
+</DataMap>

@@ -1,0 +1,130 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="InsideQuote_Derived" table="BBO" businessKey="MantasInsideQuoteIdentifier" loadOperation="Append" partition="DAILY">
+  <Query>
+    <![CDATA[
+WITH BBOS AS (
+SELECT
+  bbo_ts,
+  scrty_shrt_nm,
+  insd_bid_pr,
+  insd_ask_pr,
+  insd_bid_size_qt,
+  insd_ask_size_qt,
+  bbo_feed_msg_id,
+  bbo_feed_msg1_cd,
+  bbo_feed_msg2_cd,
+  bbo_feed_msg3_cd,
+  cstm_1_rl,
+  cstm_2_rl,
+  cstm_1_tx,
+  cstm_2_tx,
+  insd_bid_yield_pt,
+  insd_ask_yield_pt,
+  src_sys_cd,
+  bbo_seq_id,
+  CASE WHEN insd_bid_pr > LAG(insd_bid_pr)
+         OVER (PARTITION BY scrty_shrt_nm ORDER BY bbo_ts, bbo_seq_id) THEN '0'
+       WHEN insd_bid_pr < LAG(insd_bid_pr)
+         OVER (PARTITION BY scrty_shrt_nm ORDER BY bbo_ts, bbo_seq_id) THEN '2'
+       END AS insd_bid_tick_cd,
+  CASE WHEN insd_ask_pr > LAG(insd_ask_pr)
+         OVER (PARTITION BY scrty_shrt_nm ORDER BY bbo_ts, bbo_seq_id) THEN '0'
+       WHEN insd_ask_pr < LAG(insd_ask_pr)
+         OVER (PARTITION BY scrty_shrt_nm ORDER BY bbo_ts, bbo_seq_id) THEN '2'
+       END AS insd_ask_tick_cd
+FROM
+  bbo_stage
+),
+SecurityLookup AS (
+SELECT
+  scrty_shrt_nm,
+  scrty_intrl_id,
+  scrty_isin_id
+FROM scrty
+WHERE scrty_intrl_id IN
+  (SELECT FIRST_VALUE(scrty_intrl_id)
+            OVER (PARTITION BY scrty_shrt_nm
+            ORDER BY data_dump_dt DESC, scrty_seq_id DESC) FROM scrty)
+)
+SELECT
+  bbo_ts AS MarketTimestamp,
+  insd_bid_pr,
+  insd_ask_pr,
+  insd_bid_size_qt,
+  insd_ask_size_qt,
+  bbo_feed_msg_id,
+  bbo_feed_msg1_cd,
+  bbo_feed_msg2_cd,
+  bbo_feed_msg3_cd,
+  cstm_1_rl,
+  cstm_2_rl,
+  cstm_1_tx,
+  cstm_2_tx,
+  insd_bid_yield_pt,
+  insd_ask_yield_pt,
+  src_sys_cd,
+  bbo_seq_id,
+  insd_ask_pr - insd_bid_pr AS insd_sprd_am,
+  scrty_intrl_id,
+  scrty_isin_id,
+  CASE WHEN LAG(insd_bid_pr)
+         OVER (PARTITION BY b.scrty_shrt_nm ORDER BY bbo_ts, bbo_seq_id)
+         IS NULL THEN NULL
+       WHEN insd_bid_tick_cd IS NOT NULL THEN insd_bid_tick_cd
+       WHEN LAST_VALUE(insd_bid_tick_cd) IGNORE NULLS
+         OVER (PARTITION BY b.scrty_shrt_nm
+               ORDER BY bbo_ts, bbo_seq_id
+               ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING) = '0' THEN '1'
+       ELSE '3' END AS insd_bid_tick_cd,
+  CASE WHEN LAG(insd_ask_pr)
+         OVER (PARTITION BY b.scrty_shrt_nm ORDER BY bbo_ts, bbo_seq_id)
+         IS NULL THEN NULL
+       WHEN insd_ask_tick_cd IS NOT NULL THEN insd_ask_tick_cd
+       WHEN LAST_VALUE(insd_ask_tick_cd) IGNORE NULLS
+         OVER (PARTITION BY b.scrty_shrt_nm
+               ORDER BY bbo_ts, bbo_seq_id
+               ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING) = '0' THEN '1'
+       ELSE '3' END AS insd_ask_tick_cd,
+  LAG(bbo_seq_id) OVER (PARTITION BY b.scrty_shrt_nm
+                        ORDER BY bbo_ts, bbo_seq_id) AS prev_bbo_seq_id,
+  LEAD(bbo_seq_id) OVER (PARTITION BY b.scrty_shrt_nm
+                         ORDER BY bbo_ts, bbo_seq_id) AS next_bbo_seq_id
+FROM BBOS b
+INNER JOIN SecurityLookup sl ON b.scrty_shrt_nm = sl.scrty_shrt_nm
+     ]]>
+  </Query>
+
+  <Field name="InsideBidPriceIssuing" type="REAL" column="INSD_BID_PR"/>
+  <Field name="InsideAskPriceIssuing" type="REAL" column="INSD_ASK_PR"/>
+  <Field name="InsideBidSize" type="REAL" column="INSD_BID_SIZE_QT"/>
+  <Field name="InsideAskSize" type="REAL" column="INSD_ASK_SIZE_QT"/>
+  <Field name="InsideQuoteMessageFeedSequenceNumber" type="STRING" column="BBO_FEED_MSG_ID"/>
+  <Field name="MarketCondition" type="STRING" column="BBO_FEED_MSG1_CD"/>
+  <Field name="FeedStatus" type="STRING" column="BBO_FEED_MSG2_CD"/>
+  <Field name="TradingStatus" type="STRING" column="BBO_FEED_MSG3_CD"/>
+  <Field name="Custom1Real" type="REAL" column="CSTM_1_RL"/>
+  <Field name="Custom2Real" type="REAL" column="CSTM_2_RL"/>
+  <Field name="Custom1Text" type="STRING" column="CSTM_1_TX"/>
+  <Field name="Custom2Text" type="STRING" column="CSTM_2_TX"/>
+  <Field name="BidYieldPercentage" type="REAL" column="INSD_BID_YIELD_PT"/>
+  <Field name="AskYieldPercentage" type="REAL" column="INSD_ASK_YIELD_PT"/>
+  <Field name="SourceSystem" type="STRING" column="SRC_SYS_CD"/>
+  <Field name="MantasInsideQuoteIdentifier" type="INTEGER" column="BBO_SEQ_ID"/>
+  <Field name="MarketTimestamp" type="TIME"/>
+  <Field name="MarketTime" type="STRING" column="BBO_TM" derivation="LOCAL_TIME" timeSource="MarketTimestamp"/>
+  <Field name="MarketTimeOffset" type="STRING" column="BBO_TM_OFFST_TX" derivation="UTC_OFFSET" timeSource="MarketTimestamp"/>
+  <Field name="MarketDateUTC" type="DATE" column="BBO_UTC_DT" derivation="UTC_DATE" timeSource="MarketTimestamp"/>
+  <Field name="MarketTimeUTC" type="STRING" column="BBO_UTC_TM" derivation="UTC_TIME" timeSource="MarketTimestamp"/>
+  <Field name="InsideSpreadAmountIssuing" type="REAL" column="INSD_SPRD_AM"/>
+  <Field name="SecurityIdentifier" type="STRING" column="SCRTY_INTRL_ID"/>
+  <Field name="MarketDate" type="DATE" column="BBO_DT" derivation="PROCESSING_DATE"/>
+  <Field name="InsideBidTickCode" type="STRING" column="INSD_BID_TICK_CD"/>
+  <Field name="InsideAskTickCode" type="STRING" column="INSD_ASK_TICK_CD"/>
+  <Field name="PreviousMantasInsideQuoteIdentifier" type="INTEGER" column="PREV_BBO_SEQ_ID"/>
+  <Field name="NextMantasInsideQuoteIdentifier" type="INTEGER" column="NEXT_BBO_SEQ_ID"/>
+  <Field name="RelativeInsideQuoteTime" type="STRING" column="BBO_RLTV_TM" derivation="LOCAL_TIME" timeSource="MarketTimestamp"/>
+  <Field name="RelativeInsideQuoteTimeUTC" type="STRING" column="BBO_RLTV_UTC_TM" derivation="UTC_TIME" timeSource="MarketTimestamp"/>
+  <Field name="ProcessingBatch" type="STRING" column="PRCSNG_BATCH_NM" derivation="PROCESSING_BATCH"/>
+  <Field name="SubmissionDate" type="DATE" column="DATA_DUMP_DT" derivation="PROCESSING_DATE"/>
+  <Field name="ISINIdentifier" type="STRING" column="SCRTY_ISIN_ID"/>
+</DataMap>

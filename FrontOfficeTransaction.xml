@@ -1,0 +1,117 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="FrontOfficeTransaction" table="FO_TRXN_STAGE" businessKey="TransactionReferenceIdentifier" loadOperation="Stage">
+    <Field name="TransactionReferenceIdentifier" type="STRING" length="50" column="TRXN_INTRL_ID" DIS="true" requirement="M"/>
+    <Field name="TransactionGroup" type="STRING" length="50" column="TRXN_GRP_TX_ID" DIS="true" requirement="O"/>
+    <Field name="TransactionType1Code" type="STRING" length="20" column="TRXN_TYPE1_CD" DIS="true" requirement="O"/>
+    <Field name="TransactionType2Code" type="STRING" length="20" column="TRXN_TYPE2_CD" DIS="true" requirement="O"/>
+    <Field name="TransactionType3Code" type="STRING" length="20" column="TRXN_TYPE3_CD" DIS="true" requirement="O"/>
+    <Field name="TransactionType4Code" type="STRING" length="20" column="TRXN_TYPE4_CD" DIS="true" requirement="O"/>
+    <Field name="MantasTransactionAssetClass" type="STRING" length="20" column="MANTAS_TRXN_ASSET_CLASS_CD" DIS="true" requirement="M" domain="FUNDS|SECURITIES|COMMODITIES|PROPERTY"/>
+    <Field name="MantasTransactionProductType" type="STRING" length="30" column="MANTAS_TRXN_PRDCT_CD" DIS="true" requirement="M" domain="AUTO-BILL-PAY|DEBIT-CARD|SVC|CASH-EQ-CASHIER-CHECK|CASH-EQ-CERT-CHECK|CASH-EQ-MONEY-ORDER|CASH-EQ-TRAVELERS-CHECK|CASH-EQ-OTHER|CASH-LETTER|CHECK|CHECK-ACH|CREDIT-CARD|CURRENCY|EFT-ACH|EFT-TREASURY|EFT-FEDWIRE|EFT-SWIFT|EFT-OTHER|EST|PAPER-OTHER|PAYROLL-DEDUCTION|PHYS"/>
+    <Field name="MantasTransactionPurpose" type="STRING" length="20" column="MANTAS_TRXN_PURP_CD" DIS="true" requirement="M" domain="DIST|DIV|FEE-IA|FEE-OTHER|INT|TOA|GENERAL"/>
+    <Field name="MantasTransactionAdjustmentCode" type="STRING" length="20" column="MANTAS_TRXN_ADJST_CD" DIS="true" requirement="O" domain="ADJ-CORR|REV|DISHON-CHECK-IN|DISHON-CHECK-OUT|STOP-PMT|CANCEL"/>
+    <Field name="MantasTransactionChannel" type="STRING" length="20" column="MANTAS_TRXN_CHANL_CD" DIS="true" requirement="M" domain="ATM|BRANCH-TELLER|DEBIT-TERMINAL|ON-LINE|RETAIL-OUTLET|MAIL|TELEPHONE|INTERNAL-SYSTEM|OTHER-ANONYMOUS|OTHER-NON-ANONYMOUS|MOBILE-PDA|RDC-MOBILE|RDC-PC|RDC-TERMINAL|RDC-MERCHANT|RDC-LOCK-BOX|RDC-REDEPOSITS|RDC-KLIK|RDC-CLIENT|RDC-VENDOR|RDC-OTHER"/>
+    <Field name="ExecutionDate" type="DATE" column="TRXN_EXCTN_DT" DIS="true" requirement="O"/>
+    <Field name="ExecutionTime" type="TIME" DIS="true" requirement="O" dateSource="ExecutionDate"/>
+    <Field name="PostingDate" type="DATE" column="TRXN_POST_DT" DIS="true" requirement="O"/>
+    <Field name="PostingTime" type="TIME" DIS="true" requirement="O" dateSource="PostingDate"/>
+    <Field name="IssuingDate" type="DATE" column="TRXN_ISSUE_DT" DIS="true" requirement="O"/>
+    <Field name="IssuingTime" type="TIME" DIS="true" requirement="O" dateSource="IssuingDate"/>
+    <Field name="ClearingDate" type="DATE" column="TRXN_CLEAR_DT" DIS="true" requirement="O"/>
+    <Field name="ClearingTime" type="TIME" DIS="true" requirement="O" dateSource="ClearingDate"/>
+    <Field name="DepositingDate" type="DATE" column="TRXN_DEP_DT" DIS="true" requirement="O"/>
+    <Field name="DepositingTime" type="TIME" DIS="true" requirement="O" dateSource="DepositingDate"/>
+    <Field name="TransactionChannel" type="STRING" length="20" column="TRXN_CHANL_CD" DIS="true" requirement="O"/>
+    <Field name="TransactionAmount-Base" type="REAL" length="20" column="STD_TRXN_AM" DIS="true" requirement="M" threshold="NOT_EQUAL_ZERO"/>
+    <Field name="CrossBorderTransactionIndicator" type="STRING" length="1" column="FRGN_TRXN_FL" DIS="true" requirement="O" default="N"/>
+    <Field name="Bank-to-BankTransferIndicator" type="STRING" length="1" column="BANK_TO_BANK_TRNFR_FL" DIS="true" requirement="O" default="N"/>
+    <Field name="PassThroughIndicator" type="STRING" length="1" column="PASS_THRU_FL" DIS="true" requirement="O" default="N"/>
+    <Field name="On-UsorOff-Us" type="STRING" length="1" column="ON_US_OFF_US_CD" DIS="true" requirement="O" domain="1|2"/>
+    <Field name="InstrumentName" type="STRING" length="255" column="INSTR_NM" DIS="true" requirement="O"/>
+    <Field name="InstrumentRoutingCode" type="STRING" length="20" column="INSTR_ROUTG_CD" DIS="true" requirement="O"/>
+    <Field name="InstrumentNumber" type="STRING" length="25" column="INSTR_NB" DIS="true" requirement="O"/>
+    <Field name="InstrumentMarkings" type="STRING" length="255" column="MRKNG_TX" DIS="true" requirement="O"/>
+    <Field name="InstrumentComments" type="STRING" length="255" column="CMMNT_TX" DIS="true" requirement="O"/>
+    <Field name="Bank-to-BankInstructions" type="STRING" length="255" column="BANK_TO_BANK_INSTR_TX" DIS="true" requirement="O"/>
+    <Field name="Originator-to-BeneficiaryInstructions" type="STRING" length="255" column="ORIG_TO_BENEF_INSTR_TX" DIS="true" requirement="O"/>
+    <Field name="ChannelRisk" type="INTEGER" length="3" column="CHANL_RISK_NB" DIS="true" requirement="O" default="0"/>
+    <Field name="ProductRisk" type="INTEGER" length="3" column="PRDCT_RISK_NB" DIS="true" requirement="O" default="0"/>
+    <Field name="SourceSystem" type="STRING" length="3" column="SRC_SYS_CD" DIS="true" requirement="O" sourceCodeset="FSDF_SRC_SYS_CD"/>
+    <Field name="Custom1Date" type="DATE" column="CSTM_1_DT" DIS="true" requirement="O"/>
+    <Field name="Custom2Date" type="DATE" column="CSTM_2_DT" DIS="true" requirement="O"/>
+    <Field name="Custom3Date" type="DATE" column="CSTM_3_DT" DIS="true" requirement="O"/>
+    <Field name="Custom1Real" type="REAL" length="20" column="CSTM_1_RL" DIS="true" requirement="O"/>
+    <Field name="Custom2Real" type="REAL" length="20" column="CSTM_2_RL" DIS="true" requirement="O"/>
+    <Field name="Custom3Real" type="REAL" length="20" column="CSTM_3_RL" DIS="true" requirement="O"/>
+    <Field name="Custom1Text" type="STRING" length="255" column="CSTM_1_TX" DIS="true" requirement="O"/>
+    <Field name="Custom2Text" type="STRING" length="255" column="CSTM_2_TX" DIS="true" requirement="O"/>
+    <Field name="Custom3Text" type="STRING" length="255" column="CSTM_3_TX" DIS="true" requirement="O"/>
+    <Field name="Custom4Text" type="STRING" length="255" column="CSTM_4_TX" DIS="true" requirement="O"/>
+    <Field name="Custom5Text" type="STRING" length="255" column="CSTM_5_TX" DIS="true" requirement="O"/>
+    <Field name="UnrelatedPartyIndicator" type="STRING" length="1" column="UNRLTD_PARTY_FL" DIS="true" requirement="O" domain="Y|N" default="Y"/>
+    <Field name="CanceledPairingTransactionIdentifier" type="STRING" length="50" column="CXL_PAIR_TRXN_INTRL_ID" DIS="true" requirement="O"/>
+    <Field name="RebookedTransactionIdentifier" type="STRING" length="50" column="REBKD_TRXN_INTRL_ID" DIS="true" requirement="O"/>
+    <Field name="StructuredDealIdentifier" type="STRING" length="50" column="DEAL_INTRL_ID" DIS="true" requirement="O"/>
+    <Field name="PaymentInterestRate" type="REAL" length="20" column="PYMNT_INT_RT" DIS="true" requirement="O" threshold="GREATER_THAN_OR_EQUAL_ZERO"/>
+    <Field name="PaymentInterestRateType" type="STRING" length="3" column="PYMNT_INT_RT_TYPE_CD" DIS="true" requirement="O" domain="FIX|FLT"/>
+    <Field name="FixingDate" type="DATE" column="FIX_DT" DIS="true" requirement="O"/>
+    <Field name="SecurityIdentifier" type="STRING" length="50" column="SCRTY_INTRL_ID" DIS="true" requirement="O"/>
+    <Field name="UnitQuantity" type="REAL" length="20" column="UNIT_QT" DIS="true" requirement="O"/>
+    <Field name="ProductCategory" type="STRING" length="4" column="PRDCT_CTGRY_CD" DIS="true" requirement="O" domain="EQT|FI|CFI|OPT|FUT|FX|MF|COM|ETF|MM|PRE|CONV|SWAP|OTH|INF"/>
+    <Field name="ProductType" type="STRING" length="20" column="PRDCT_TYPE_CD" DIS="true" requirement="O"/>
+    <Field name="ProductSubtype" type="STRING" length="20" column="PRDCT_SUB_TYPE_CD" DIS="true" requirement="O"/>
+    <Field name="RestrictedSecurityIndicator" type="STRING" length="1" column="RSTRN_SCRTY_FL" DIS="true" requirement="O" domain="Y|N"/>
+    <Field name="MantasTransactionProductSubtype" type="STRING" length="30" column="MANTAS_TRXN_PRDCT_SUB_TYPE_CD" DIS="true" requirement="O"/>
+    <Field name="LocalInstrumentCode" type="STRING" length="4" column="LOCAL_INSTR_CD" DIS="true" requirement="O" domain="ANSI|COVS|GXML|IXML|NARR|PROP|RMTS|RRMT|S820|SWIF|UEDI"/>
+    <Field name="ProprietaryCode" type="STRING" length="35" column="PRPRTRY_CD" DIS="true" requirement="O"/>
+    <Field name="MantasTransactionChannelDetail1" type="STRING" length="250" column="MANTAS_TRXN_CHANL_DTL_1_TX" DIS="true" requirement="O"/>
+    <Field name="MantasTransactionChannelDetail2" type="STRING" length="250" column="MANTAS_TRXN_CHANL_DTL_2_TX" DIS="true" requirement="O"/>
+    <Field name="MantasTransactionChannelDetail3" type="STRING" length="250" column="MANTAS_TRXN_CHANL_DTL_3_TX" DIS="true" requirement="O"/>
+    <Field name="MantasTransactionChannelDetail4" type="STRING" length="250" column="MANTAS_TRXN_CHANL_DTL_4_TX" DIS="true" requirement="O"/>
+    <Field name="MantasTransactionChannelDetail5" type="STRING" length="250" column="MANTAS_TRXN_CHANL_DTL_5_TX" DIS="true" requirement="O"/>
+    <Field name="MantasTransactionChannelDetail6" type="STRING" length="250" column="MANTAS_TRXN_CHANL_DTL_6_TX" DIS="true" requirement="O"/>
+    <Field name="MantasTransactionChannelDetail7" type="STRING" length="250" column="MANTAS_TRXN_CHANL_DTL_7_TX" DIS="true" requirement="O"/>
+    <Field name="MantasTransactionChannelDetail8" type="STRING" length="250" column="MANTAS_TRXN_CHANL_DTL_8_TX" DIS="true" requirement="O"/>
+    <Field name="MantasTransactionChannelDetail9" type="STRING" length="250" column="MANTAS_TRXN_CHANL_DTL_9_TX" DIS="true" requirement="O"/>
+    <Field name="MantasTransactionChannelDetail10" type="STRING" length="250" column="MANTAS_TRXN_CHANL_DTL_10_TX" DIS="true" requirement="O"/>
+    <Field name="MantasTransactionChannelRisk" type="INTEGER" length="3" column="MANTAS_TRXN_CHANL_RISK_NB" DIS="true" requirement="O"/>
+    <Field name="MantasTransactionChannelGeoLocation" type="STRING" length="80" column="MANTAS_TRXN_CHANL_GEO_LOC" DIS="true" requirement="O"/>
+    <Field name="MantasTransactionChannelLocationType" type="STRING" length="20" column="MANTAS_TRXN_CHANL_LOC_TYPE" DIS="true" requirement="O"/>
+    <Field name="MantasTransactionChannelLocationID" type="STRING" length="50" column="MANTAS_TRXN_CHANL_LOC_ID" DIS="true" requirement="O"/>
+    <Field name="MantasTransactionChannelLocationName" type="STRING" length="350" column="MANTAS_TRXN_CHANL_LOC_NM" DIS="true" requirement="O"/>
+    <Field name="MantasTransactionChannelLocationAddress" type="STRING" length="350" column="MANTAS_TRXN_CHANL_LOC_ADDR" DIS="true" requirement="O"/>
+    <Field name="BankcardIdentifier" type="INTEGER" length="20" column="BANK_CARD_ID_NB" DIS="true" requirement="O"/>
+    <Field name="TransactionEntrySystemLogonIdentifier" type="STRING" length="50" column="TRXN_ENTRY_NTWK_LOGON_ID" DIS="true" requirement="O"/>
+    <Field name="TransactionEntryUserIdentifier" type="STRING" length="50" column="TRXN_ENTRY_USER_INTRL_ID" DIS="true" requirement="O"/>
+    <Field name="InitiatingRole" type="STRING" length="1" column="INIT_ROLE_CD" DIS="true" requirement="O" domain="D|C"/>
+	<Field name="ContractReferenceIdentifier" type="STRING" length="16" column="TRD_FIN_CNTRCT_INTRL_ID" DIS="true" requirement="O" uppercase="true"/>
+    <Field name="DocumentaryCollectionReferenceIdentifier" type="STRING" length="16" column="DOC_COLL_CNTRCT_INTRL_ID" DIS="true" requirement="O" uppercase="true"/>
+	<Field name="TransactionAmount-Functional" type="REAL" length="20" column="TRXN_FUNC_AM" DIS="true" requirement="O" threshold="NOT_EQUAL_ZERO"/>
+    <Field name="FunctionalCurrency" type="STRING" length="3" column="FUNC_CRNCY_CD" DIS="true" requirement="O" uppercase="true"/>
+	<Field name="DepositingTimeOffset" type="STRING" column="TRXN_DEP_TM_OFFST_TX" derivation="UTC_OFFSET" timeSource="DepositingTime"/>
+    <Field name="DepositingTimeXDP" type="STRING" column="TRXN_DEP_TM" derivation="LOCAL_TIME" timeSource="DepositingTime"/>
+    <Field name="ClearingTimeOffset" type="STRING" column="TRXN_CLEAR_TM_OFFST_TX" derivation="UTC_OFFSET" timeSource="ClearingTime"/>
+    <Field name="ClearingTimeXDP" type="STRING" column="TRXN_CLEAR_TM" derivation="LOCAL_TIME" timeSource="ClearingTime"/>
+    <Field name="IssuingTimeOffset" type="STRING" column="TRXN_ISSUE_TM_OFFST_TX" derivation="UTC_OFFSET" timeSource="IssuingTime"/>
+    <Field name="IssuingTimeXDP" type="STRING" column="TRXN_ISSUE_TM" derivation="LOCAL_TIME" timeSource="IssuingTime"/>
+    <Field name="PostingTimeOffset" type="STRING" column="TRXN_POST_TM_OFFST_TX" derivation="UTC_OFFSET" timeSource="PostingTime"/>
+    <Field name="PostingTimeXDP" type="STRING" column="TRXN_POST_TM" derivation="LOCAL_TIME" timeSource="PostingTime"/>
+    <Field name="ExecutionTimeOffset" type="STRING" column="TRXN_EXCTN_TM_OFFST_TX" derivation="UTC_OFFSET" timeSource="ExecutionTime"/>
+    <Field name="ExecutionTimeXDP" type="STRING" column="TRXN_EXCTN_TM" derivation="LOCAL_TIME" timeSource="ExecutionTime"/>
+	<Field name="FSDFStagingSource" type="STRING" column="FSDF_STG_SRC"/>
+    <Field name="ProcessingBatch" type="STRING" column="PRCSNG_BATCH_NM" derivation="PROCESSING_BATCH"/>
+    <Field name="SubmissionDate" type="DATE" column="DATA_DUMP_DT" derivation="PROCESSING_DATE"/>
+    <Field name="MantasFrontOfficeTransactionIdentifier" type="INTEGER" column="FO_TRXN_SEQ_ID" derivation="SEQUENCE_ID"/>
+    <Field name="DepositingTime-UTC" type="STRING" column="TRXN_DEP_UTC_TM" derivation="UTC_TIME" timeSource="DepositingTime"/>
+    <Field name="DepositingDate-UTC" type="DATE" column="TRXN_DEP_UTC_DT" derivation="UTC_DATE" timeSource="DepositingTime"/>
+    <Field name="ClearingTime-UTC" type="STRING" column="TRXN_CLEAR_UTC_TM" derivation="UTC_TIME" timeSource="ClearingTime"/>
+    <Field name="ClearingDate-UTC" type="DATE" column="TRXN_CLEAR_UTC_DT" derivation="UTC_DATE" timeSource="ClearingTime"/>
+    <Field name="IssuingTime-UTC" type="STRING" column="TRXN_ISSUE_UTC_TM" derivation="UTC_TIME" timeSource="IssuingTime"/>
+    <Field name="IssuingDate-UTC" type="DATE" column="TRXN_ISSUE_UTC_DT" derivation="UTC_DATE" timeSource="IssuingTime"/>
+    <Field name="PostingTime-UTC" type="STRING" column="TRXN_POST_UTC_TM" derivation="UTC_TIME" timeSource="PostingTime"/>
+    <Field name="PostingDate-UTC" type="DATE" column="TRXN_POST_UTC_DT" derivation="UTC_DATE" timeSource="PostingTime"/>
+    <Field name="ExecutionTime-UTC" type="STRING" column="TRXN_EXCTN_UTC_TM" derivation="UTC_TIME" timeSource="ExecutionTime"/>
+    <Field name="ExecutionDate-UTC" type="DATE" column="TRXN_EXCTN_UTC_DT" derivation="UTC_DATE" timeSource="ExecutionTime"/>
+    <Field name="IncomingGeographyRisk" type="INTEGER" column="GEO_RISK_IN_NB" default="0" derivation="CONSTANT"/>
+    <Field name="OutgoingGeographyRisk" type="INTEGER" column="GEO_RISK_OUT_NB" default="0" derivation="CONSTANT"/>
+</DataMap>

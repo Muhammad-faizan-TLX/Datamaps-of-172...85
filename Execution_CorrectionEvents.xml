@@ -1,0 +1,689 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="Execution_CorrectionEvents" table="EXECUTION" businessKey="TradeExecutionIdentifier,SecurityIdentifier" loadOperation="Update">
+  <Query>
+<![CDATA[
+WITH correctionAttribute AS (
+  SELECT distinct tees.trd_ex_intrl_id,
+         tees.scrty_intrl_id,
+		 first_value(tees.TRD_EX_EVENT_DT)IGNORE NULLS OVER
+                    (PARTITION BY tees.trd_ex_intrl_id, tees.scrty_intrl_id
+                     ORDER BY tees.trd_ex_event_tm DESC, tees.trd_ex_event_nb DESC) AS  CRCTN_DT,
+         first_value(tees.TRD_EX_EVENT_TM_OFFST_TX)IGNORE NULLS OVER
+                    (PARTITION BY tees.trd_ex_intrl_id, tees.scrty_intrl_id
+                     ORDER BY tees.trd_ex_event_tm DESC, tees.trd_ex_event_nb DESC) AS  CRCTN_TM_OFFST_TX,
+         first_value(tees.TRD_EX_EVENT_UTC_DT)IGNORE NULLS OVER
+                    (PARTITION BY tees.trd_ex_intrl_id, tees.scrty_intrl_id
+                     ORDER BY tees.trd_ex_event_tm DESC, tees.trd_ex_event_nb DESC) AS  CRCTN_UTC_DT,
+         first_value(tees.TRD_EX_EVENT_UTC_TM)IGNORE NULLS OVER
+                    (PARTITION BY tees.trd_ex_intrl_id, tees.scrty_intrl_id
+                     ORDER BY tees.trd_ex_event_tm DESC, tees.trd_ex_event_nb DESC) AS  CRCTN_UTC_TM,
+         first_value(tees.TRD_EX_EVENT_TM)IGNORE NULLS OVER
+                    (PARTITION BY tees.trd_ex_intrl_id, tees.scrty_intrl_id
+                     ORDER BY tees.trd_ex_event_tm DESC, tees.trd_ex_event_nb DESC) AS  CRCTN_TM
+    FROM trade_execution_event_stage tees
+   WHERE tees.trd_ex_event_type_cd = '2'
+		 and tees.TRD_EX_EVENT_NB > -999
+),
+CorrectionEvents AS ( 
+SELECT
+  tees.trd_ex_intrl_id,
+  tees.scrty_intrl_id,
+first_value(tees.FIRM_ID)IGNORE NULLS OVER
+    (PARTITION BY tees.trd_ex_intrl_id, tees.scrty_intrl_id
+     ORDER BY tees.trd_ex_event_tm DESC, tees.trd_ex_event_nb DESC) AS   FIRM_ID,
+first_value(tees.sys_entry_dt)IGNORE NULLS OVER
+    (PARTITION BY tees.trd_ex_intrl_id, tees.scrty_intrl_id
+     ORDER BY tees.trd_ex_event_tm DESC, tees.trd_ex_event_nb DESC) AS   sys_entry_dt,
+first_value(tees.buyer_intrl_id)IGNORE NULLS OVER
+    (PARTITION BY tees.trd_ex_intrl_id, tees.scrty_intrl_id
+     ORDER BY tees.trd_ex_event_tm DESC, tees.trd_ex_event_nb DESC) AS   buyer_intrl_id,
+first_value(tees.buyer_acct_intrl_id)IGNORE NULLS OVER
+    (PARTITION BY tees.trd_ex_intrl_id, tees.scrty_intrl_id
+     ORDER BY tees.trd_ex_event_tm DESC, tees.trd_ex_event_nb DESC) AS   buyer_acct_intrl_id,
+first_value(tees.buyer_type_cd)IGNORE NULLS OVER
+    (PARTITION BY tees.trd_ex_intrl_id, tees.scrty_intrl_id
+     ORDER BY tees.trd_ex_event_tm DESC, tees.trd_ex_event_nb DESC) AS   buyer_type_cd,
+first_value(tees.buyer_org_intrl_id)IGNORE NULLS OVER
+    (PARTITION BY tees.trd_ex_intrl_id, tees.scrty_intrl_id
+     ORDER BY tees.trd_ex_event_tm DESC, tees.trd_ex_event_nb DESC) AS   buyer_org_intrl_id,
+first_value(tees.sellr_acct_intrl_id)IGNORE NULLS OVER
+    (PARTITION BY tees.trd_ex_intrl_id, tees.scrty_intrl_id
+     ORDER BY tees.trd_ex_event_tm DESC, tees.trd_ex_event_nb DESC) AS   sellr_acct_intrl_id,
+first_value(tees.sellr_type_cd)IGNORE NULLS OVER
+    (PARTITION BY tees.trd_ex_intrl_id, tees.scrty_intrl_id
+     ORDER BY tees.trd_ex_event_tm DESC, tees.trd_ex_event_nb DESC) AS   sellr_type_cd,
+first_value(tees.sellr_org_intrl_id)IGNORE NULLS OVER
+    (PARTITION BY tees.trd_ex_intrl_id, tees.scrty_intrl_id
+     ORDER BY tees.trd_ex_event_tm DESC, tees.trd_ex_event_nb DESC) AS   sellr_org_intrl_id,
+first_value(tees.sellr_posn_cd)IGNORE NULLS OVER
+    (PARTITION BY tees.trd_ex_intrl_id, tees.scrty_intrl_id
+     ORDER BY tees.trd_ex_event_tm DESC, tees.trd_ex_event_nb DESC) AS   sellr_posn_cd,
+first_value(tees.trd_ex_dt)IGNORE NULLS OVER
+    (PARTITION BY tees.trd_ex_intrl_id, tees.scrty_intrl_id
+     ORDER BY tees.trd_ex_event_tm DESC, tees.trd_ex_event_nb DESC) AS   trd_ex_dt,
+first_value(tees.poe_mc_intrl_id)IGNORE NULLS OVER
+    (PARTITION BY tees.trd_ex_intrl_id, tees.scrty_intrl_id
+     ORDER BY tees.trd_ex_event_tm DESC, tees.trd_ex_event_nb DESC) AS   poe_mc_intrl_id,
+first_value(tees.trd_ex_unit_qt)IGNORE NULLS OVER
+    (PARTITION BY tees.trd_ex_intrl_id, tees.scrty_intrl_id
+     ORDER BY tees.trd_ex_event_tm DESC, tees.trd_ex_event_nb DESC) AS   trd_ex_unit_qt,
+first_value(tees.trd_ex_issng_pr)IGNORE NULLS OVER
+    (PARTITION BY tees.trd_ex_intrl_id, tees.scrty_intrl_id
+     ORDER BY tees.trd_ex_event_tm DESC, tees.trd_ex_event_nb DESC) AS   trd_ex_issng_pr,
+first_value(tees.trd_ex_base_pr)IGNORE NULLS OVER
+    (PARTITION BY tees.trd_ex_intrl_id, tees.scrty_intrl_id
+     ORDER BY tees.trd_ex_event_tm DESC, tees.trd_ex_event_nb DESC) AS   trd_ex_base_pr,
+first_value(tees.trd_ex_crncy_cd)IGNORE NULLS OVER
+    (PARTITION BY tees.trd_ex_intrl_id, tees.scrty_intrl_id
+     ORDER BY tees.trd_ex_event_tm DESC, tees.trd_ex_event_nb DESC) AS   trd_ex_crncy_cd,
+first_value(tees.trd_ex_prnpl_issng_am)IGNORE NULLS OVER
+    (PARTITION BY tees.trd_ex_intrl_id, tees.scrty_intrl_id
+     ORDER BY tees.trd_ex_event_tm DESC, tees.trd_ex_event_nb DESC) AS   trd_ex_prnpl_issng_am,
+first_value(tees.trd_ex_prnpl_base_am)IGNORE NULLS OVER
+    (PARTITION BY tees.trd_ex_intrl_id, tees.scrty_intrl_id
+     ORDER BY tees.trd_ex_event_tm DESC, tees.trd_ex_event_nb DESC) AS   trd_ex_prnpl_base_am,
+first_value(tees.yield_am)IGNORE NULLS OVER
+    (PARTITION BY tees.trd_ex_intrl_id, tees.scrty_intrl_id
+     ORDER BY tees.trd_ex_event_tm DESC, tees.trd_ex_event_nb DESC) AS   yield_am,
+first_value(tees.yield_mthd_cd)IGNORE NULLS OVER
+    (PARTITION BY tees.trd_ex_intrl_id, tees.scrty_intrl_id
+     ORDER BY tees.trd_ex_event_tm DESC, tees.trd_ex_event_nb DESC) AS   yield_mthd_cd,
+first_value(tees.agent_id)IGNORE NULLS OVER
+    (PARTITION BY tees.trd_ex_intrl_id, tees.scrty_intrl_id
+     ORDER BY tees.trd_ex_event_tm DESC, tees.trd_ex_event_nb DESC) AS   agent_id,
+first_value(tees.trd_ex_desk_id)IGNORE NULLS OVER
+    (PARTITION BY tees.trd_ex_intrl_id, tees.scrty_intrl_id
+     ORDER BY tees.trd_ex_event_tm DESC, tees.trd_ex_event_nb DESC) AS   trd_ex_desk_id,
+first_value(tees.trd_ex_sub_desk_id)IGNORE NULLS OVER
+    (PARTITION BY tees.trd_ex_intrl_id, tees.scrty_intrl_id
+     ORDER BY tees.trd_ex_event_tm DESC, tees.trd_ex_event_nb DESC) AS   trd_ex_sub_desk_id,
+first_value(tees.xctng_desk_cntry_cd)IGNORE NULLS OVER
+    (PARTITION BY tees.trd_ex_intrl_id, tees.scrty_intrl_id
+     ORDER BY tees.trd_ex_event_tm DESC, tees.trd_ex_event_nb DESC) AS   xctng_desk_cntry_cd,
+first_value(tees.trdng_acct_intrl_id)IGNORE NULLS OVER
+    (PARTITION BY tees.trd_ex_intrl_id, tees.scrty_intrl_id
+     ORDER BY tees.trd_ex_event_tm DESC, tees.trd_ex_event_nb DESC) AS   trdng_acct_intrl_id,
+first_value(tees.cmsn_issng_am)IGNORE NULLS OVER
+    (PARTITION BY tees.trd_ex_intrl_id, tees.scrty_intrl_id
+     ORDER BY tees.trd_ex_event_tm DESC, tees.trd_ex_event_nb DESC) AS   cmsn_issng_am,
+first_value(tees.cmsn_base_am)IGNORE NULLS OVER
+    (PARTITION BY tees.trd_ex_intrl_id, tees.scrty_intrl_id
+     ORDER BY tees.trd_ex_event_tm DESC, tees.trd_ex_event_nb DESC) AS   cmsn_base_am,
+first_value(tees.mfund_load_fee_issng_am)IGNORE NULLS OVER
+    (PARTITION BY tees.trd_ex_intrl_id, tees.scrty_intrl_id
+     ORDER BY tees.trd_ex_event_tm DESC, tees.trd_ex_event_nb DESC) AS   mfund_load_fee_issng_am,
+first_value(tees.mfund_load_fee_base_am)IGNORE NULLS OVER
+    (PARTITION BY tees.trd_ex_intrl_id, tees.scrty_intrl_id
+     ORDER BY tees.trd_ex_event_tm DESC, tees.trd_ex_event_nb DESC) AS   mfund_load_fee_base_am,
+first_value(tees.rskls_prnpl_fl)IGNORE NULLS OVER
+    (PARTITION BY tees.trd_ex_intrl_id, tees.scrty_intrl_id
+     ORDER BY tees.trd_ex_event_tm DESC, tees.trd_ex_event_nb DESC) AS   rskls_prnpl_fl,
+first_value(tees.rskls_prnpl_ref_id)IGNORE NULLS OVER
+    (PARTITION BY tees.trd_ex_intrl_id, tees.scrty_intrl_id
+     ORDER BY tees.trd_ex_event_tm DESC, tees.trd_ex_event_nb DESC) AS   rskls_prnpl_ref_id,
+first_value(tees.bus_dmn_list_tx)IGNORE NULLS OVER
+    (PARTITION BY tees.trd_ex_intrl_id, tees.scrty_intrl_id
+     ORDER BY tees.trd_ex_event_tm DESC, tees.trd_ex_event_nb DESC) AS    bus_dmn_list_tx,
+first_value(tees.jrsdcn_cd)IGNORE NULLS OVER
+    (PARTITION BY tees.trd_ex_intrl_id, tees.scrty_intrl_id
+     ORDER BY tees.trd_ex_event_tm DESC, tees.trd_ex_event_nb DESC) AS    jrsdcn_cd,
+first_value(tees.cstm_1_dt)IGNORE NULLS OVER
+    (PARTITION BY tees.trd_ex_intrl_id, tees.scrty_intrl_id
+     ORDER BY tees.trd_ex_event_tm DESC, tees.trd_ex_event_nb DESC) AS     cstm_1_dt,
+first_value(tees.cstm_2_dt)IGNORE NULLS OVER
+    (PARTITION BY tees.trd_ex_intrl_id, tees.scrty_intrl_id
+     ORDER BY tees.trd_ex_event_tm DESC, tees.trd_ex_event_nb DESC) AS    cstm_2_dt,
+first_value(tees.cstm_3_dt)IGNORE NULLS OVER
+    (PARTITION BY tees.trd_ex_intrl_id, tees.scrty_intrl_id
+     ORDER BY tees.trd_ex_event_tm DESC, tees.trd_ex_event_nb DESC) AS    cstm_3_dt,
+first_value(tees.cstm_1_rl)IGNORE NULLS OVER
+    (PARTITION BY tees.trd_ex_intrl_id, tees.scrty_intrl_id
+     ORDER BY tees.trd_ex_event_tm DESC, tees.trd_ex_event_nb DESC) AS    cstm_1_rl,
+first_value(tees.cstm_2_rl)IGNORE NULLS OVER
+    (PARTITION BY tees.trd_ex_intrl_id, tees.scrty_intrl_id
+     ORDER BY tees.trd_ex_event_tm DESC, tees.trd_ex_event_nb DESC) AS    cstm_2_rl,
+first_value(tees.cstm_3_rl)IGNORE NULLS OVER
+    (PARTITION BY tees.trd_ex_intrl_id, tees.scrty_intrl_id
+     ORDER BY tees.trd_ex_event_tm DESC, tees.trd_ex_event_nb DESC) AS    cstm_3_rl,
+first_value(tees.cstm_1_tx)IGNORE NULLS OVER
+    (PARTITION BY tees.trd_ex_intrl_id, tees.scrty_intrl_id
+     ORDER BY tees.trd_ex_event_tm DESC, tees.trd_ex_event_nb DESC) AS    cstm_1_tx,
+first_value(tees.cstm_2_tx)IGNORE NULLS OVER
+    (PARTITION BY tees.trd_ex_intrl_id, tees.scrty_intrl_id
+     ORDER BY tees.trd_ex_event_tm DESC, tees.trd_ex_event_nb DESC) AS    cstm_2_tx,
+first_value(tees.cstm_3_tx)IGNORE NULLS OVER
+    (PARTITION BY tees.trd_ex_intrl_id, tees.scrty_intrl_id
+     ORDER BY tees.trd_ex_event_tm DESC, tees.trd_ex_event_nb DESC) AS    cstm_3_tx,
+first_value(tees.cstm_4_tx)IGNORE NULLS OVER
+    (PARTITION BY tees.trd_ex_intrl_id, tees.scrty_intrl_id
+     ORDER BY tees.trd_ex_event_tm DESC, tees.trd_ex_event_nb DESC) AS    cstm_4_tx,
+first_value(tees.cstm_5_tx)IGNORE NULLS OVER
+    (PARTITION BY tees.trd_ex_intrl_id, tees.scrty_intrl_id
+     ORDER BY tees.trd_ex_event_tm DESC, tees.trd_ex_event_nb DESC) AS    cstm_5_tx,
+first_value(tees.cstm_6_tx)IGNORE NULLS OVER
+    (PARTITION BY tees.trd_ex_intrl_id, tees.scrty_intrl_id
+     ORDER BY tees.trd_ex_event_tm DESC, tees.trd_ex_event_nb DESC) AS    cstm_6_tx,
+first_value(tees.cstm_7_tx)IGNORE NULLS OVER
+    (PARTITION BY tees.trd_ex_intrl_id, tees.scrty_intrl_id
+     ORDER BY tees.trd_ex_event_tm DESC, tees.trd_ex_event_nb DESC) AS    cstm_7_tx,
+first_value(tees.cstm_8_tx)IGNORE NULLS OVER
+    (PARTITION BY tees.trd_ex_intrl_id, tees.scrty_intrl_id
+     ORDER BY tees.trd_ex_event_tm DESC, tees.trd_ex_event_nb DESC) AS    cstm_8_tx,
+first_value(tees.cstm_9_tx)IGNORE NULLS OVER
+    (PARTITION BY tees.trd_ex_intrl_id, tees.scrty_intrl_id
+     ORDER BY tees.trd_ex_event_tm DESC, tees.trd_ex_event_nb DESC) AS    cstm_9_tx,
+first_value(tees.cstm_10_tx)IGNORE NULLS OVER
+    (PARTITION BY tees.trd_ex_intrl_id, tees.scrty_intrl_id
+     ORDER BY tees.trd_ex_event_tm DESC, tees.trd_ex_event_nb DESC) AS    cstm_10_tx,
+first_value(tees.sys_entry_tm)IGNORE NULLS OVER
+    (PARTITION BY tees.trd_ex_intrl_id, tees.scrty_intrl_id
+     ORDER BY tees.trd_ex_event_tm DESC, tees.trd_ex_event_nb DESC) AS    sys_entry_tm,
+first_value(tees.SYS_ENTRY_TM_OFFST_TX)IGNORE NULLS OVER
+    (PARTITION BY tees.trd_ex_intrl_id, tees.scrty_intrl_id
+     ORDER BY tees.trd_ex_event_tm DESC, tees.trd_ex_event_nb DESC) AS    SYS_ENTRY_TM_OFFST_TX,
+first_value(tees.SYS_ENTRY_UTC_DT)IGNORE NULLS OVER
+    (PARTITION BY tees.trd_ex_intrl_id, tees.scrty_intrl_id
+     ORDER BY tees.trd_ex_event_tm DESC, tees.trd_ex_event_nb DESC) AS  SYS_ENTRY_UTC_DT,
+first_value(tees.SYS_ENTRY_UTC_TM)IGNORE NULLS OVER
+    (PARTITION BY tees.trd_ex_intrl_id, tees.scrty_intrl_id
+     ORDER BY tees.trd_ex_event_tm DESC, tees.trd_ex_event_nb DESC) AS  SYS_ENTRY_UTC_TM,
+first_value(tees.trd_ex_tm)IGNORE NULLS OVER
+    (PARTITION BY tees.trd_ex_intrl_id, tees.scrty_intrl_id
+     ORDER BY tees.trd_ex_event_tm DESC, tees.trd_ex_event_nb DESC) AS  trd_ex_tm,
+first_value(tees.TRD_EX_TM_OFFST_TX)IGNORE NULLS OVER
+    (PARTITION BY tees.trd_ex_intrl_id, tees.scrty_intrl_id
+     ORDER BY tees.trd_ex_event_tm DESC, tees.trd_ex_event_nb DESC) AS  TRD_EX_TM_OFFST_TX,
+first_value(tees.TRD_EX_UTC_DT)IGNORE NULLS OVER
+    (PARTITION BY tees.trd_ex_intrl_id, tees.scrty_intrl_id
+     ORDER BY tees.trd_ex_event_tm DESC, tees.trd_ex_event_nb DESC) AS  TRD_EX_UTC_DT,
+first_value(tees.TRD_EX_UTC_TM)IGNORE NULLS OVER
+    (PARTITION BY tees.trd_ex_intrl_id, tees.scrty_intrl_id
+     ORDER BY tees.trd_ex_event_tm DESC, tees.trd_ex_event_nb DESC) AS  TRD_EX_UTC_TM,
+first_value(tees.TRD_EX_EVENT_TYPE_CD)IGNORE NULLS OVER
+    (PARTITION BY tees.trd_ex_intrl_id, tees.scrty_intrl_id
+     ORDER BY tees.trd_ex_event_tm DESC, tees.trd_ex_event_nb DESC) AS  TRD_EX_EVENT_TYPE_CD,
+first_value(tees.TRD_EX_EVENT_DT)IGNORE NULLS OVER
+    (PARTITION BY tees.trd_ex_intrl_id, tees.scrty_intrl_id
+     ORDER BY tees.trd_ex_event_tm DESC, tees.trd_ex_event_nb DESC) AS  TRD_EX_EVENT_DT,
+first_value(tees.TRD_EX_EVENT_TM_OFFST_TX)IGNORE NULLS OVER
+    (PARTITION BY tees.trd_ex_intrl_id, tees.scrty_intrl_id
+     ORDER BY tees.trd_ex_event_tm DESC, tees.trd_ex_event_nb DESC) AS  TRD_EX_EVENT_TM_OFFST_TX,
+first_value(tees.TRD_EX_EVENT_UTC_DT)IGNORE NULLS OVER
+    (PARTITION BY tees.trd_ex_intrl_id, tees.scrty_intrl_id
+     ORDER BY tees.trd_ex_event_tm DESC, tees.trd_ex_event_nb DESC) AS  TRD_EX_EVENT_UTC_DT,
+first_value(tees.TRD_EX_EVENT_UTC_TM)IGNORE NULLS OVER
+    (PARTITION BY tees.trd_ex_intrl_id, tees.scrty_intrl_id
+     ORDER BY tees.trd_ex_event_tm DESC, tees.trd_ex_event_nb DESC) AS  TRD_EX_EVENT_UTC_TM,
+first_value(tees.TRD_EX_EVENT_TM)IGNORE NULLS OVER
+    (PARTITION BY tees.trd_ex_intrl_id, tees.scrty_intrl_id
+     ORDER BY tees.trd_ex_event_tm DESC, tees.trd_ex_event_nb DESC) AS  TRD_EX_EVENT_TM,
+first_value(tees.RPLCD_TRD_EX_INTRL_ID)IGNORE NULLS OVER
+    (PARTITION BY tees.trd_ex_intrl_id, tees.scrty_intrl_id
+     ORDER BY tees.trd_ex_event_tm DESC, tees.trd_ex_event_nb DESC) AS  RPLCD_TRD_EX_INTRL_ID,
+first_value(tees.rplcd_trd_ex_dt)IGNORE NULLS OVER
+    (PARTITION BY tees.trd_ex_intrl_id, tees.scrty_intrl_id
+     ORDER BY tees.trd_ex_event_tm DESC, tees.trd_ex_event_nb DESC) AS  rplcd_trd_ex_dt,
+first_value(tees.RPLCNG_TRD_EX_INTRL_ID)IGNORE NULLS OVER
+    (PARTITION BY tees.trd_ex_intrl_id, tees.scrty_intrl_id
+     ORDER BY tees.trd_ex_event_tm DESC, tees.trd_ex_event_nb DESC) AS  RPLCNG_TRD_EX_INTRL_ID,
+first_value(tees.SRC_SYS_CD)IGNORE NULLS OVER
+    (PARTITION BY tees.trd_ex_intrl_id, tees.scrty_intrl_id
+     ORDER BY tees.trd_ex_event_tm DESC, tees.trd_ex_event_nb DESC) AS  SRC_SYS_CD,
+first_value(tees.EXCTNG_ORG_INTRL_ID)IGNORE NULLS OVER
+    (PARTITION BY tees.trd_ex_intrl_id, tees.scrty_intrl_id
+     ORDER BY tees.trd_ex_event_tm DESC, tees.trd_ex_event_nb DESC) AS  EXCTNG_ORG_INTRL_ID,
+first_value(tees.TRD_EX_ACTVY_PR)IGNORE NULLS OVER
+    (PARTITION BY tees.trd_ex_intrl_id, tees.scrty_intrl_id
+     ORDER BY tees.trd_ex_event_tm DESC, tees.trd_ex_event_nb DESC) AS  TRD_EX_ACTVY_PR,
+first_value(tees.TRD_EX_PRNPL_ACTVY_AM)IGNORE NULLS OVER
+    (PARTITION BY tees.trd_ex_intrl_id, tees.scrty_intrl_id
+     ORDER BY tees.trd_ex_event_tm DESC, tees.trd_ex_event_nb DESC) AS  TRD_EX_PRNPL_ACTVY_AM,
+first_value(tees.AUTO_QTE_GRP_INTRL_ID)IGNORE NULLS OVER
+    (PARTITION BY tees.trd_ex_intrl_id, tees.scrty_intrl_id
+     ORDER BY tees.trd_ex_event_tm DESC, tees.trd_ex_event_nb DESC) AS  AUTO_QTE_GRP_INTRL_ID,
+first_value(tees.intrbnk_rt)IGNORE NULLS OVER
+    (PARTITION BY tees.trd_ex_intrl_id, tees.scrty_intrl_id
+     ORDER BY tees.trd_ex_event_tm DESC, tees.trd_ex_event_nb DESC) AS  intrbnk_rt,
+first_value(tees.spot_rt)IGNORE NULLS OVER
+    (PARTITION BY tees.trd_ex_intrl_id, tees.scrty_intrl_id
+     ORDER BY tees.trd_ex_event_tm DESC, tees.trd_ex_event_nb DESC) AS  spot_rt,
+first_value(tees.trade_rt)IGNORE NULLS OVER
+    (PARTITION BY tees.trd_ex_intrl_id, tees.scrty_intrl_id
+     ORDER BY tees.trd_ex_event_tm DESC, tees.trd_ex_event_nb DESC) AS  trade_rt,
+first_value(tees.STLMT_DT)IGNORE NULLS OVER
+    (PARTITION BY tees.trd_ex_intrl_id, tees.scrty_intrl_id
+     ORDER BY tees.trd_ex_event_tm DESC, tees.trd_ex_event_nb DESC) AS  STLMT_DT,
+first_value(tees.TRADE_ALLCN_RLSHP_CD)IGNORE NULLS OVER
+    (PARTITION BY tees.trd_ex_intrl_id, tees.scrty_intrl_id
+     ORDER BY tees.trd_ex_event_tm DESC, tees.trd_ex_event_nb DESC) AS  TRADE_ALLCN_RLSHP_CD,
+first_value(tees.PGRM_TRDNG_FL)IGNORE NULLS OVER
+    (PARTITION BY tees.trd_ex_intrl_id, tees.scrty_intrl_id
+     ORDER BY tees.trd_ex_event_tm DESC, tees.trd_ex_event_nb DESC) AS  PGRM_TRDNG_FL,
+first_value(tees.PGRM_TRDNG_CD)IGNORE NULLS OVER
+    (PARTITION BY tees.trd_ex_intrl_id, tees.scrty_intrl_id
+     ORDER BY tees.trd_ex_event_tm DESC, tees.trd_ex_event_nb DESC) AS  PGRM_TRDNG_CD,
+first_value(tees.expct_cmsn_issng_am)IGNORE NULLS OVER
+    (PARTITION BY tees.trd_ex_intrl_id, tees.scrty_intrl_id
+     ORDER BY tees.trd_ex_event_tm DESC, tees.trd_ex_event_nb DESC) AS  expct_cmsn_issng_am,
+first_value(tees.expct_cmsn_base_am)IGNORE NULLS OVER
+    (PARTITION BY tees.trd_ex_intrl_id, tees.scrty_intrl_id
+     ORDER BY tees.trd_ex_event_tm DESC, tees.trd_ex_event_nb DESC) AS  expct_cmsn_base_am,
+first_value(tees.mrkup_mrkdwn_issng_am)IGNORE NULLS OVER
+    (PARTITION BY tees.trd_ex_intrl_id, tees.scrty_intrl_id
+     ORDER BY tees.trd_ex_event_tm DESC, tees.trd_ex_event_nb DESC) AS  mrkup_mrkdwn_issng_am,
+first_value(tees.mrkup_mrkdwn_base_am)IGNORE NULLS OVER
+    (PARTITION BY tees.trd_ex_intrl_id, tees.scrty_intrl_id
+     ORDER BY tees.trd_ex_event_tm DESC, tees.trd_ex_event_nb DESC) AS  mrkup_mrkdwn_base_am,
+first_value(tees.PRNPL_AGCY_TRD_CD)IGNORE NULLS OVER
+    (PARTITION BY tees.trd_ex_intrl_id, tees.scrty_intrl_id
+     ORDER BY tees.trd_ex_event_tm DESC, tees.trd_ex_event_nb DESC) AS  PRNPL_AGCY_TRD_CD,
+first_value(tees.scndry_trade_fl)IGNORE NULLS OVER
+    (PARTITION BY tees.trd_ex_intrl_id, tees.scrty_intrl_id
+     ORDER BY tees.trd_ex_event_tm DESC, tees.trd_ex_event_nb DESC) AS  scndry_trade_fl,
+first_value(tees.syndct_trade_fl)IGNORE NULLS OVER
+    (PARTITION BY tees.trd_ex_intrl_id, tees.scrty_intrl_id
+     ORDER BY tees.trd_ex_event_tm DESC, tees.trd_ex_event_nb DESC) AS  syndct_trade_fl,
+first_value(tees.brkpt_issng_am)IGNORE NULLS OVER
+    (PARTITION BY tees.trd_ex_intrl_id, tees.scrty_intrl_id
+     ORDER BY tees.trd_ex_event_tm DESC, tees.trd_ex_event_nb DESC) AS  brkpt_issng_am,
+first_value(tees.nav_cd)IGNORE NULLS OVER
+    (PARTITION BY tees.trd_ex_intrl_id, tees.scrty_intrl_id
+     ORDER BY tees.trd_ex_event_tm DESC, tees.trd_ex_event_nb DESC) AS  nav_cd,
+first_value(tees.trnfr_exch_type_cd)IGNORE NULLS OVER
+    (PARTITION BY tees.trd_ex_intrl_id, tees.scrty_intrl_id
+     ORDER BY tees.trd_ex_event_tm DESC, tees.trd_ex_event_nb DESC) AS  trnfr_exch_type_cd,
+first_value(tees.cdsc_waivr_reasn_cd)IGNORE NULLS OVER
+    (PARTITION BY tees.trd_ex_intrl_id, tees.scrty_intrl_id
+     ORDER BY tees.trd_ex_event_tm DESC, tees.trd_ex_event_nb DESC) AS  cdsc_waivr_reasn_cd,
+first_value(tees.swis_cd)IGNORE NULLS OVER
+    (PARTITION BY tees.trd_ex_intrl_id, tees.scrty_intrl_id
+     ORDER BY tees.trd_ex_event_tm DESC, tees.trd_ex_event_nb DESC) AS  swis_cd,
+first_value(tees.extrl_nvsmt_trade_fl)IGNORE NULLS OVER
+    (PARTITION BY tees.trd_ex_intrl_id, tees.scrty_intrl_id
+     ORDER BY tees.trd_ex_event_tm DESC, tees.trd_ex_event_nb DESC) AS  extrl_nvsmt_trade_fl,
+first_value(tees.trdr_posn_qt)IGNORE NULLS OVER
+    (PARTITION BY tees.trd_ex_intrl_id, tees.scrty_intrl_id
+     ORDER BY tees.trd_ex_event_tm DESC, tees.trd_ex_event_nb DESC) AS  trdr_posn_qt,
+first_value(tees.trdr_posn_cd)IGNORE NULLS OVER
+    (PARTITION BY tees.trd_ex_intrl_id, tees.scrty_intrl_id
+     ORDER BY tees.trd_ex_event_tm DESC, tees.trd_ex_event_nb DESC) AS  trdr_posn_cd,
+
+first_value(tees.crctn_reasn_cd)IGNORE NULLS OVER
+    (PARTITION BY tees.trd_ex_intrl_id, tees.scrty_intrl_id
+     ORDER BY tees.trd_ex_event_tm DESC, tees.trd_ex_event_nb DESC) AS  crctn_reasn_cd
+	 
+  
+  FROM trade_execution_event_stage tees
+    INNER JOIN EXECUTION t ON tees.trd_ex_intrl_id = t.EXCTN_INTRL_ID AND tees.scrty_intrl_id = t.scrty_intrl_id
+WHERE   tees.trd_ex_event_type_cd = '2'
+	 AND tees.TRD_EX_EVENT_NB > -999
+	 AND to_timestamp(to_char(tees.TRD_EX_EVENT_DT, 'YYYYMMDD') || tees.trd_ex_event_tm, 'YYYYMMDDHH24MISSFF3TZH') > =
+			to_timestamp(to_char(t.LAST_UPDT_DT, 'YYYYMMDD') || t.LAST_UPDT_TM, 'YYYYMMDDHH24MISSFF3TZH')
+),
+GroupedEvents AS (
+SELECT
+    trd_ex_intrl_id,
+    scrty_intrl_id ,
+MAX(FIRM_ID) AS   FIRM_ID,
+MAX(sys_entry_dt) AS   sys_entry_dt,
+MAX(buyer_intrl_id) AS   buyer_intrl_id,
+MAX(buyer_acct_intrl_id) AS   buyer_acct_intrl_id,
+MAX(buyer_type_cd) AS   buyer_type_cd,
+MAX(buyer_org_intrl_id) AS   buyer_org_intrl_id,
+MAX(sellr_acct_intrl_id) AS   sellr_acct_intrl_id,
+MAX(sellr_type_cd) AS   sellr_type_cd,
+MAX(sellr_org_intrl_id) AS   sellr_org_intrl_id,
+MAX(sellr_posn_cd) AS   sellr_posn_cd,
+MAX(trd_ex_dt) AS   trd_ex_dt,
+MAX(poe_mc_intrl_id) AS   poe_mc_intrl_id,
+MAX(trd_ex_unit_qt) AS   trd_ex_unit_qt,
+MAX(trd_ex_issng_pr) AS   trd_ex_issng_pr,
+MAX(trd_ex_base_pr) AS   trd_ex_base_pr,
+MAX(trd_ex_crncy_cd) AS   trd_ex_crncy_cd,
+MAX(trd_ex_prnpl_issng_am) AS   trd_ex_prnpl_issng_am,
+MAX(trd_ex_prnpl_base_am) AS   trd_ex_prnpl_base_am,
+MAX(yield_am) AS   yield_am,
+MAX(yield_mthd_cd) AS   yield_mthd_cd,
+MAX(agent_id) AS   agent_id,
+MAX(trd_ex_desk_id) AS   trd_ex_desk_id,
+MAX(trd_ex_sub_desk_id) AS   trd_ex_sub_desk_id,
+MAX(xctng_desk_cntry_cd) AS   xctng_desk_cntry_cd,
+MAX(trdng_acct_intrl_id) AS   trdng_acct_intrl_id,
+MAX(cmsn_issng_am) AS   cmsn_issng_am,
+MAX(cmsn_base_am) AS   cmsn_base_am,
+MAX(mfund_load_fee_issng_am) AS   mfund_load_fee_issng_am,
+MAX(mfund_load_fee_base_am) AS   mfund_load_fee_base_am,
+MAX(rskls_prnpl_fl) AS   rskls_prnpl_fl,
+MAX(rskls_prnpl_ref_id) AS   rskls_prnpl_ref_id,
+MAX(bus_dmn_list_tx) AS    bus_dmn_list_tx,
+MAX(jrsdcn_cd) AS    jrsdcn_cd,
+MAX(cstm_1_dt) AS     cstm_1_dt,
+MAX(cstm_2_dt) AS     cstm_2_dt,
+MAX(cstm_3_dt) AS     cstm_3_dt,
+MAX(cstm_1_rl) AS     cstm_1_rl,
+MAX(cstm_2_rl) AS     cstm_2_rl,
+MAX(cstm_3_rl) AS     cstm_3_rl,
+MAX(cstm_1_tx) AS     cstm_1_tx,
+MAX(cstm_2_tx) AS     cstm_2_tx,
+MAX(cstm_3_tx) AS     cstm_3_tx,
+MAX(cstm_4_tx) AS     cstm_4_tx,
+MAX(cstm_5_tx) AS     cstm_5_tx,
+MAX(cstm_6_tx) AS     cstm_6_tx,
+MAX(cstm_7_tx) AS     cstm_7_tx,
+MAX(cstm_8_tx) AS     cstm_8_tx,
+MAX(cstm_9_tx) AS     cstm_9_tx,
+MAX(cstm_10_tx) AS    cstm_10_tx,
+MAX(sys_entry_tm) AS    sys_entry_tm,
+MAX(SYS_ENTRY_TM_OFFST_TX) AS     SYS_ENTRY_TM_OFFST_TX,
+MAX(SYS_ENTRY_UTC_DT) AS  SYS_ENTRY_UTC_DT,
+MAX(SYS_ENTRY_UTC_TM) AS  SYS_ENTRY_UTC_TM,
+MAX(trd_ex_tm) AS   trd_ex_tm,
+MAX(TRD_EX_TM_OFFST_TX) AS  TRD_EX_TM_OFFST_TX,
+MAX(TRD_EX_UTC_DT) AS   TRD_EX_UTC_DT,
+MAX(TRD_EX_UTC_TM) AS   TRD_EX_UTC_TM,
+MAX(TRD_EX_EVENT_TYPE_CD) AS  TRD_EX_EVENT_TYPE_CD,
+MAX(TRD_EX_EVENT_DT) AS   TRD_EX_EVENT_DT,
+MAX(TRD_EX_EVENT_TM_OFFST_TX) AS  TRD_EX_EVENT_TM_OFFST_TX,
+MAX(TRD_EX_EVENT_UTC_DT) AS   TRD_EX_EVENT_UTC_DT,
+MAX(TRD_EX_EVENT_UTC_TM) AS   TRD_EX_EVENT_UTC_TM,
+MAX(TRD_EX_EVENT_TM) AS   TRD_EX_EVENT_TM,
+MAX(RPLCD_TRD_EX_INTRL_ID) AS RPLCD_TRD_EX_INTRL_ID,
+MAX(rplcd_trd_ex_dt) AS  rplcd_trd_ex_dt,
+MAX(RPLCNG_TRD_EX_INTRL_ID) AS  RPLCNG_TRD_EX_INTRL_ID,
+MAX(SRC_SYS_CD) AS  SRC_SYS_CD,
+MAX(EXCTNG_ORG_INTRL_ID) AS   EXCTNG_ORG_INTRL_ID,
+MAX(TRD_EX_ACTVY_PR) AS   TRD_EX_ACTVY_PR,
+MAX(TRD_EX_PRNPL_ACTVY_AM) AS   TRD_EX_PRNPL_ACTVY_AM,
+MAX(AUTO_QTE_GRP_INTRL_ID) AS   AUTO_QTE_GRP_INTRL_ID,
+MAX(intrbnk_rt) AS  intrbnk_rt,
+MAX(spot_rt) AS   spot_rt,
+MAX(trade_rt) AS  trade_rt,
+MAX(STLMT_DT) AS  STLMT_DT,
+MAX(TRADE_ALLCN_RLSHP_CD) AS  TRADE_ALLCN_RLSHP_CD,
+MAX(PGRM_TRDNG_FL) AS   PGRM_TRDNG_FL,
+MAX(PGRM_TRDNG_CD) AS   PGRM_TRDNG_CD,
+MAX(expct_cmsn_issng_am) AS   expct_cmsn_issng_am,
+MAX(expct_cmsn_base_am) AS  expct_cmsn_base_am,
+MAX(mrkup_mrkdwn_issng_am) AS   mrkup_mrkdwn_issng_am,
+MAX(mrkup_mrkdwn_base_am) AS  mrkup_mrkdwn_base_am,
+MAX(PRNPL_AGCY_TRD_CD) AS   PRNPL_AGCY_TRD_CD,
+MAX(scndry_trade_fl) AS   scndry_trade_fl,
+MAX(syndct_trade_fl) AS   syndct_trade_fl,
+MAX(brkpt_issng_am) AS  brkpt_issng_am,
+MAX(nav_cd) AS  nav_cd,
+MAX(trnfr_exch_type_cd) AS  trnfr_exch_type_cd,
+MAX(cdsc_waivr_reasn_cd) AS   cdsc_waivr_reasn_cd,
+MAX(swis_cd) AS   swis_cd,
+MAX(extrl_nvsmt_trade_fl) AS  extrl_nvsmt_trade_fl,
+MAX(trdr_posn_qt) AS  trdr_posn_qt,
+MAX(trdr_posn_cd) AS  trdr_posn_cd,
+MAX(crctn_reasn_cd) AS crctn_reasn_cd
+
+FROM CorrectionEvents ce
+GROUP BY trd_ex_intrl_id, scrty_intrl_id
+) 
+
+SELECT
+ ca.trd_ex_intrl_id AS EXCTN_INTRL_ID,
+ ca.scrty_intrl_id  AS SCRTY_INTRL_ID ,
+COALESCE(ge.FIRM_ID , t.FIRM_ID) AS FIRM_ID,
+COALESCE(ge.sys_entry_dt , t.EXCTN_ENTRY_DT) AS EXCTN_ENTRY_DT,
+COALESCE(ge.buyer_intrl_id , t.EXCTN_BUYER_ID) AS EXCTN_BUYER_ID,
+COALESCE(ge.buyer_acct_intrl_id , t.LAST_BUYER_ACCT_INTRL_ID) AS LAST_BUYER_ACCT_INTRL_ID,
+COALESCE(ge.buyer_type_cd , t.EXCTN_BUYER_TYPE_CD) AS EXCTN_BUYER_TYPE_CD,
+COALESCE(ge.buyer_org_intrl_id , t.EXCTN_BUYER_ORG_ID) AS EXCTN_BUYER_ORG_ID,
+COALESCE(ge.sellr_acct_intrl_id , t.LAST_SELLR_ACCT_INTRL_ID) AS LAST_SELLR_ACCT_INTRL_ID,
+COALESCE(ge.sellr_type_cd , t.EXCTN_SELLR_TYPE_CD) AS EXCTN_SELLR_TYPE_CD,
+COALESCE(ge.sellr_org_intrl_id , t.EXCTN_SELLR_ORG_ID) AS EXCTN_SELLR_ORG_ID,
+COALESCE(ge.sellr_posn_cd , t.LAST_SELLR_POSN_CD) AS LAST_SELLR_POSN_CD,
+COALESCE(ge.trd_ex_dt , t.exctn_dt) AS EXCTN_DT,
+COALESCE(ge.poe_mc_intrl_id , t.POE_MC_INTRL_ID) AS POE_MC_INTRL_ID,
+COALESCE(ge.trd_ex_unit_qt , t.LAST_EXCTN_UNIT_QT) AS LAST_EXCTN_UNIT_QT,
+COALESCE(ge.trd_ex_issng_pr , t.LAST_EXCTN_ISSNG_PR) AS LAST_EXCTN_ISSNG_PR,
+COALESCE(ge.trd_ex_base_pr , t.LAST_EXCTN_BASE_PR) AS LAST_EXCTN_BASE_PR,
+COALESCE(ge.trd_ex_crncy_cd , t.EXCTN_CRNCY_CD) AS EXCTN_CRNCY_CD,
+COALESCE(ge.trd_ex_prnpl_issng_am , t.LAST_EXCTN_PRNPL_ISSNG_AM) AS LAST_EXCTN_PRNPL_ISSNG_AM,
+COALESCE(ge.trd_ex_prnpl_base_am , t.LAST_EXCTN_PRNPL_BASE_AM) AS LAST_EXCTN_PRNPL_BASE_AM,
+COALESCE(ge.yield_am , t.LAST_YIELD_AM) AS LAST_YIELD_AM,
+COALESCE(ge.yield_mthd_cd , t.LAST_YIELD_MTHD_CD) AS LAST_YIELD_MTHD_CD,
+COALESCE(ge.agent_id , t.AGENT_ID) AS AGENT_ID,
+COALESCE(ge.trd_ex_desk_id , t.LAST_EXCTN_DESK_ID) AS LAST_EXCTN_DESK_ID,
+COALESCE(ge.trd_ex_sub_desk_id , t.LAST_EXCTN_SUB_DESK_ID) AS LAST_EXCTN_SUB_DESK_ID,
+
+CASE WHEN t.trdr_buy_sell_cd = '1'
+    THEN COALESCE(ge.buyer_acct_intrl_id, t.last_buyer_acct_intrl_id)
+    WHEN trdr_buy_sell_cd = '2'
+    THEN COALESCE(ge.sellr_acct_intrl_id, t.last_sellr_acct_intrl_id)
+    ELSE COALESCE(ge.trdng_acct_intrl_id, t.last_trdng_acct_intrl_id)
+    END AS last_trdng_acct_intrl_id,
+
+COALESCE(ge.xctng_desk_cntry_cd , t.XCTNG_DESK_CNTRY_CD) AS XCTNG_DESK_CNTRY_CD,
+COALESCE(ge.cmsn_issng_am , t.LAST_CMSN_ISSNG_AM) AS LAST_CMSN_ISSNG_AM,
+COALESCE(ge.cmsn_base_am , t.LAST_CMSN_BASE_AM) AS LAST_CMSN_BASE_AM,
+COALESCE(ge.mfund_load_fee_issng_am , t.LAST_MFUND_LOAD_FEE_ISSNG_AM) AS LAST_MFUND_LOAD_FEE_ISSNG_AM,
+COALESCE(ge.mfund_load_fee_base_am , t.LAST_MFUND_LOAD_FEE_BASE_AM) AS LAST_MFUND_LOAD_FEE_BASE_AM,
+COALESCE(ge.rskls_prnpl_fl , t.RSKLS_PRNPL_FL) AS RSKLS_PRNPL_FL,
+COALESCE(ge.rskls_prnpl_ref_id , t.RSKLS_PRNPL_REF_ID) AS RSKLS_PRNPL_REF_ID,
+COALESCE(ge.bus_dmn_list_tx , t.BUS_DMN_LIST_TX) AS BUS_DMN_LIST_TX,
+COALESCE(ge.jrsdcn_cd , t.JRSDCN_CD) AS JRSDCN_CD,
+COALESCE(ge.cstm_1_dt , t.last_cstm_1_dt) AS last_cstm_1_dt,
+COALESCE(ge.cstm_2_dt , t.last_cstm_2_dt) AS last_cstm_2_dt,
+COALESCE(ge.cstm_3_dt , t.last_cstm_3_dt) AS last_cstm_3_dt,
+COALESCE(ge.cstm_1_rl , t.last_cstm_1_rl) AS last_cstm_1_rl,
+COALESCE(ge.cstm_2_rl , t.last_cstm_2_rl) AS last_cstm_2_rl,
+COALESCE(ge.cstm_3_rl , t.last_cstm_3_rl) AS last_cstm_3_rl,
+COALESCE(ge.cstm_1_tx , t.last_cstm_1_tx) AS last_cstm_1_tx,
+COALESCE(ge.cstm_2_tx , t.last_cstm_2_tx) AS last_cstm_2_tx,
+COALESCE(ge.cstm_3_tx , t.last_cstm_3_tx) AS last_cstm_3_tx,
+COALESCE(ge.cstm_4_tx , t.last_cstm_4_tx) AS last_cstm_4_tx,
+COALESCE(ge.cstm_5_tx , t.last_cstm_5_tx) AS last_cstm_5_tx,
+COALESCE(ge.cstm_6_tx , t.last_cstm_6_tx) AS last_cstm_6_tx,
+COALESCE(ge.cstm_7_tx , t.last_cstm_7_tx) AS last_cstm_7_tx,
+COALESCE(ge.cstm_8_tx , t.last_cstm_8_tx) AS last_cstm_8_tx,
+COALESCE(ge.cstm_9_tx , t.last_cstm_9_tx) AS last_cstm_9_tx,
+COALESCE(ge.cstm_10_tx , t.last_cstm_10_tx) AS last_cstm_10_tx,
+
+/*COALESCE(ge.sys_entry_tm , t.EXCTN_ENTRY_TM) AS EXCTN_ENTRY_TM,
+COALESCE(ge.SYS_ENTRY_TM_OFFST_TX , t.EXCTN_ENTRY_TM_OFFST_TX) AS EXCTN_ENTRY_TM_OFFST_TX,
+COALESCE(ge.SYS_ENTRY_UTC_DT , t.EXCTN_ENTRY_UTC_DT) AS EXCTN_ENTRY_UTC_DT,
+COALESCE(ge.SYS_ENTRY_UTC_TM , t.EXCTN_ENTRY_UTC_TM) AS EXCTN_ENTRY_UTC_TM, */
+
+COALESCE(ge.trd_ex_tm , t.LAST_EXCTN_TM) AS LAST_EXCTN_TM,
+COALESCE(ge.TRD_EX_TM_OFFST_TX , t.LAST_EXCTN_TM_OFFST_TX) AS LAST_EXCTN_TM_OFFST_TX,
+COALESCE(ge.TRD_EX_UTC_DT , t.LAST_EXCTN_UTC_DT) AS LAST_EXCTN_UTC_DT,
+COALESCE(ge.TRD_EX_UTC_TM , t.LAST_EXCTN_UTC_TM) AS LAST_EXCTN_UTC_TM,
+
+COALESCE(ge.TRD_EX_EVENT_TYPE_CD , t.LAST_EVENT_TYPE_CD) AS LAST_EVENT_TYPE_CD,
+
+  CASE WHEN t.cust_buy_sell_cd = '1' THEN COALESCE(ge.buyer_acct_intrl_id, t.LAST_BUYER_ACCT_INTRL_ID)
+    WHEN cust_buy_sell_cd = '2' THEN COALESCE(ge.sellr_acct_intrl_id, t.LAST_SELLR_ACCT_INTRL_ID)
+    ELSE NULL END AS last_cust_acct_intrl_id,
+  
+  CASE WHEN t.trdr_buy_sell_cd = '1' THEN COALESCE(ge.sellr_acct_intrl_id, t.LAST_SELLR_ACCT_INTRL_ID)
+    WHEN t.trdr_buy_sell_cd = '2' THEN COALESCE(ge.buyer_acct_intrl_id, t.LAST_BUYER_ACCT_INTRL_ID)
+    ELSE NULL END AS last_pot_acct_intrl_id,
+  
+  CASE WHEN t.cust_buy_sell_cd = '1' THEN COALESCE(ge.sellr_acct_intrl_id, t.LAST_BUYER_ACCT_INTRL_ID)
+    WHEN t.cust_buy_sell_cd = '2' THEN COALESCE(ge.buyer_acct_intrl_id, t.LAST_BUYER_ACCT_INTRL_ID)
+    ELSE NULL END AS last_poc_acct_intrl_id,
+
+--COALESCE(ge.trd_ex_unit_qt , t.EXCTN_ORIG_UNIT_QT) AS EXCTN_ORIG_UNIT_QT,
+COALESCE(ge.TRD_EX_EVENT_DT , t.LAST_UPDT_DT) AS LAST_UPDT_DT,
+COALESCE(ge.TRD_EX_EVENT_TM_OFFST_TX , t.LAST_UPDT_TM_OFFST_TX) AS LAST_UPDT_TM_OFFST_TX,
+COALESCE(ge.TRD_EX_EVENT_UTC_DT , t.LAST_UPDT_UTC_DT) AS LAST_UPDT_UTC_DT,
+COALESCE(ge.TRD_EX_EVENT_UTC_TM , t.LAST_UPDT_UTC_TM) AS LAST_UPDT_UTC_TM,
+COALESCE(ge.TRD_EX_EVENT_TM , t.LAST_UPDT_TM) AS LAST_UPDT_TM,
+COALESCE(ge.SRC_SYS_CD , t.ORIG_SRC_SYS_CD) AS ORIG_SRC_SYS_CD,
+COALESCE(ge.SRC_SYS_CD , t.LAST_SRC_SYS_CD) AS LAST_SRC_SYS_CD,
+COALESCE(ge.EXCTNG_ORG_INTRL_ID , t.LAST_EXCTNG_ORG_INTRL_ID) AS LAST_EXCTNG_ORG_INTRL_ID,
+COALESCE(ge.TRD_EX_ACTVY_PR , t.LAST_ACTVY_PR) AS LAST_ACTVY_PR,
+COALESCE(ge.TRD_EX_PRNPL_ACTVY_AM , t.LAST_PRNPL_ACTVY_AM) AS LAST_PRNPL_ACTVY_AM,
+COALESCE(ge.intrbnk_rt , t.LAST_INTRBNK_RT) AS LAST_INTRBNK_RT,
+COALESCE(ge.spot_rt , t.LAST_SPOT_RT) AS LAST_SPOT_RT,
+COALESCE(ge.trade_rt , t.LAST_TRADE_RT) AS LAST_TRADE_RT,
+COALESCE(ge.STLMT_DT , t.LAST_STLMT_DT) AS LAST_STLMT_DT,
+COALESCE(ge.TRADE_ALLCN_RLSHP_CD , t.TRADE_ALLCN_RLSHP_CD) AS TRADE_ALLCN_RLSHP_CD,
+COALESCE(ge.PGRM_TRDNG_FL , t.LAST_PGRM_TRDNG_FL) AS LAST_PGRM_TRDNG_FL,
+COALESCE(ge.PGRM_TRDNG_CD , t.LAST_PGRM_TRDNG_CD) AS LAST_PGRM_TRDNG_CD,
+COALESCE(ge.expct_cmsn_issng_am , t.LAST_EXPCT_CMSN_ISSNG_AM) AS LAST_EXPCT_CMSN_ISSNG_AM,
+COALESCE(ge.expct_cmsn_base_am , t.LAST_EXPCT_CMSN_BASE_AM) AS LAST_EXPCT_CMSN_BASE_AM,
+COALESCE(ge.mrkup_mrkdwn_issng_am , t.LAST_MRKUP_MRKDWN_ISSNG_AM) AS LAST_MRKUP_MRKDWN_ISSNG_AM,
+COALESCE(ge.mrkup_mrkdwn_base_am , t.LAST_MRKUP_MRKDWN_BASE_AM) AS LAST_MRKUP_MRKDWN_BASE_AM,
+
+CASE WHEN COALESCE(ge.trd_ex_prnpl_issng_am, t.LAST_EXCTN_PRNPL_ISSNG_AM) > 0 THEN
+    ((COALESCE(ge.mrkup_mrkdwn_issng_am, t.last_mrkup_mrkdwn_issng_am, 0) +
+     COALESCE(ge.cmsn_issng_am, t.last_cmsn_issng_am, 0) +
+     CASE WHEN t.cust_buy_sell_cd = '2'
+       THEN COALESCE(ge.mfund_load_fee_issng_am, t.last_dffrd_sales_chrg_issng_am, 0)
+       ELSE 0 END)
+    / COALESCE(ge.trd_ex_prnpl_issng_am, t.LAST_EXCTN_PRNPL_ISSNG_AM)) * 100
+    ELSE 0 END AS last_tot_fee_issng_pt,
+  
+  CASE WHEN COALESCE(ge.trd_ex_prnpl_base_am, t.LAST_EXCTN_PRNPL_BASE_AM) > 0 THEN
+    ((COALESCE(ge.mrkup_mrkdwn_base_am, t.last_mrkup_mrkdwn_base_am, 0) +
+     COALESCE(ge.cmsn_base_am, t.last_cmsn_base_am, 0) +
+     CASE WHEN t.cust_buy_sell_cd = '2'
+       THEN COALESCE(ge.mfund_load_fee_base_am, t.last_dffrd_sales_chrg_base_am, 0)
+       ELSE 0 END)
+    / COALESCE(ge.trd_ex_prnpl_base_am, t.LAST_EXCTN_PRNPL_BASE_AM)) * 100
+    ELSE 0 END AS last_tot_fee_base_pt,
+   CASE WHEN ge.trdr_posn_cd IS NULL OR ge.trdr_posn_qt IS NULL THEN t.last_pre_trd_trdr_posn_qt
+    WHEN ge.trdr_posn_cd = 'PRE' THEN ge.trdr_posn_qt
+    WHEN t.trdr_buy_sell_cd = '1' THEN ge.trdr_posn_qt - COALESCE(ge.trd_ex_unit_qt, t.EXCTN_ORIG_UNIT_QT)
+    WHEN t.trdr_buy_sell_cd = '2' THEN ge.trdr_posn_qt + COALESCE(ge.trd_ex_unit_qt, t.EXCTN_ORIG_UNIT_QT)
+    ELSE NULL END AS last_pre_trd_trdr_posn_qt,
+  CASE WHEN ge.trdr_posn_cd IS NULL OR ge.trdr_posn_qt IS NULL THEN t.last_post_trd_trdr_posn_qt
+    WHEN ge.trdr_posn_cd = 'POST' THEN ge.trdr_posn_qt
+    WHEN t.trdr_buy_sell_cd = '1' THEN ge.trdr_posn_qt + COALESCE(ge.trd_ex_unit_qt, t.EXCTN_ORIG_UNIT_QT)
+    WHEN t.trdr_buy_sell_cd = '2' THEN ge.trdr_posn_qt - COALESCE(ge.trd_ex_unit_qt, t.EXCTN_ORIG_UNIT_QT)
+    ELSE NULL END AS last_post_trd_trdr_posn_qt,
+COALESCE(ge.PRNPL_AGCY_TRD_CD , t.PRNPL_AGCY_TRD_CD) AS PRNPL_AGCY_TRD_CD,
+COALESCE(ge.scndry_trade_fl , t.LAST_SCNDRY_TRADE_FL) AS LAST_SCNDRY_TRADE_FL,
+COALESCE(ge.syndct_trade_fl , t.LAST_SYNDCT_TRADE_FL) AS LAST_SYNDCT_TRADE_FL,
+COALESCE(ge.brkpt_issng_am , t.LAST_BRKPT_ISSNG_AM) AS LAST_BRKPT_ISSNG_AM,
+COALESCE(ge.nav_cd , t.LAST_NAV_CD) AS LAST_NAV_CD,
+COALESCE(ge.trnfr_exch_type_cd , t.LAST_TRNFR_EXCH_TYPE_CD) AS LAST_TRNFR_EXCH_TYPE_CD,
+COALESCE(ge.cdsc_waivr_reasn_cd , t.LAST_CDSC_WAIVR_REASN_CD) AS LAST_CDSC_WAIVR_REASN_CD,
+COALESCE(ge.swis_cd , t.LAST_SWIS_CD) AS LAST_SWIS_CD,
+COALESCE(ge.extrl_nvsmt_trade_fl , t.LAST_EXTRL_NVSMT_TRADE_FL) AS LAST_EXTRL_NVSMT_TRADE_FL,
+'N' as EVT_OUT_OF_SEQ_FL,
+ca.CRCTN_DT          AS LAST_CRCTN_DT,
+ca.CRCTN_TM_OFFST_TX AS LAST_CRCTN_TM_OFFST_TX,
+ca.CRCTN_UTC_DT      AS LAST_CRCTN_UTC_DT,
+ca.CRCTN_UTC_TM      AS LAST_CRCTN_UTC_TM,
+ca.CRCTN_TM          AS LAST_CRCTN_TM,
+(CASE WHEN ge.crctn_reasn_cd = 'Correction' THEN 'Y' ELSE 'N' END) AS expln_cncl_fl
+FROM  correctionAttribute ca
+      LEFT OUTER JOIN GroupedEvents ge on ca.trd_ex_intrl_id = ge.trd_ex_intrl_id
+										  and ca.scrty_intrl_id = ge.scrty_intrl_id
+	  LEFT OUTER JOIN EXECUTION t ON ge.trd_ex_intrl_id = t.EXCTN_INTRL_ID
+									   and ge.scrty_intrl_id = t.scrty_intrl_id
+WHERE t.EXCTN_INTRL_ID IS NOT NULL
+]]>
+  </Query>
+    <Field name="TradeExecutionIdentifier" type="STRING" length="50" column="EXCTN_INTRL_ID"/>
+    <Field name="TradeExecutionDate" type="DATE" column="EXCTN_DT"/>
+    <Field name="FirmIdentifier" type="STRING" length="50" column="FIRM_ID"/>
+    <Field name="SystemEntryDate" type="DATE" column="EXCTN_ENTRY_DT"/>
+    <Field name="BuyerIdentifier" type="STRING" length="50" column="EXCTN_BUYER_ID"/>
+    <Field name="BuyerAccountIdentifier" type="STRING" length="50" column="LAST_BUYER_ACCT_INTRL_ID"/>
+    <Field name="BuyerTypeCode" type="STRING" length="2" column="EXCTN_BUYER_TYPE_CD"/>
+    <Field name="BuyerOrganizationIdentifier" type="STRING" length="50" column="EXCTN_BUYER_ORG_ID"/>
+    <Field name="SellerAccountIdentifier" type="STRING" length="50" column="LAST_SELLR_ACCT_INTRL_ID"/>
+    <Field name="SellerTypeCode" type="STRING" length="2" column="EXCTN_SELLR_TYPE_CD"/>
+    <Field name="SellerOrganizationIdentifier" type="STRING" length="50" column="EXCTN_SELLR_ORG_ID"/>
+    <Field name="SellerPositionCode" type="STRING" length="1" column="LAST_SELLR_POSN_CD"/>
+    <Field name="SecurityIdentifier" type="STRING" length="50" column="SCRTY_INTRL_ID"/>
+    <Field name="MarketIdentifier" type="STRING" length="50" column="POE_MC_INTRL_ID"/>
+    <Field name="UnitQuantity" type="REAL" length="20" column="LAST_EXCTN_UNIT_QT"/>
+    <Field name="PriceIssuing" type="REAL" length="20" column="LAST_EXCTN_ISSNG_PR"/>
+    <Field name="PriceBase" type="REAL" length="20" column="LAST_EXCTN_BASE_PR"/>
+    <Field name="TradeExecutionCurrency" type="STRING" length="3" column="EXCTN_CRNCY_CD"/>
+    <Field name="PrincipalAmountIssuing" type="REAL" length="20" column="LAST_EXCTN_PRNPL_ISSNG_AM"/>
+    <Field name="PrincipalAmountBase" type="REAL" length="20" column="LAST_EXCTN_PRNPL_BASE_AM"/>
+    <Field name="YieldPercentage" type="REAL" length="20" column="LAST_YIELD_AM"/>
+    <Field name="YieldMethodCode" type="STRING" length="3" column="LAST_YIELD_MTHD_CD"/>
+    <Field name="AgentIdentifier" type="STRING" length="50" column="AGENT_ID"/>
+    <Field name="ExecutingDeskIdentifier" type="STRING" length="50" column="LAST_EXCTN_DESK_ID"/>
+    <Field name="ExecutingSubdeskIdentifier" type="STRING" length="50" column="LAST_EXCTN_SUB_DESK_ID"/>
+    <Field name="ExecutingDeskCountryCode" type="STRING" length="2" column="XCTNG_DESK_CNTRY_CD"/>
+    <Field name="TradingAccountIdentifier" type="STRING" length="50" column="LAST_TRDNG_ACCT_INTRL_ID" />
+    <Field name="CommisionAmountIssuing" type="REAL" length="20" column="LAST_CMSN_ISSNG_AM"/>
+    <Field name="CommisionAmountBase" type="REAL" length="20" column="LAST_CMSN_BASE_AM"/>
+    <Field name="MutualFundLoadFeeIssuing" type="REAL" length="20" column="LAST_MFUND_LOAD_FEE_ISSNG_AM" />
+    <Field name="MutualFundLoadFeeBase" type="REAL" length="20" column="LAST_MFUND_LOAD_FEE_BASE_AM" />
+    <Field name="RisklessPrincipalIndicator" type="STRING" length="1" column="RSKLS_PRNPL_FL"/>
+    <Field name="RisklessPrincipalReferenceIdentifier" type="STRING" length="50" column="RSKLS_PRNPL_REF_ID"/>
+    <Field name="SourceSystemOrderRemainingUnitQuantity" type="REAL" length="20" column="LAST_SRC_SYS_RMNG_UNIT_QT"/>
+    <Field name="BusinessDomain" type="STRING" length="65" column="BUS_DMN_LIST_TX"/>
+    <Field name="Jurisdiction" type="STRING" length="4" column="JRSDCN_CD"/>
+    <Field name="Custom1Date" type="DATE" column="LAST_CSTM_1_DT"/>
+    <Field name="Custom2Date" type="DATE" column="LAST_CSTM_2_DT"/>
+    <Field name="Custom3Date" type="DATE" column="LAST_CSTM_3_DT"/>
+    <Field name="Custom1Real" type="REAL" length="20" column="LAST_CSTM_1_RL"/>
+    <Field name="Custom2Real" type="REAL" length="20" column="LAST_CSTM_2_RL"/>
+    <Field name="Custom3Real" type="REAL" length="20" column="LAST_CSTM_3_RL"/>
+    <Field name="Custom1Text" type="STRING" length="255" column="LAST_CSTM_1_TX"/>
+    <Field name="Custom2Text" type="STRING" length="255" column="LAST_CSTM_2_TX"/>
+    <Field name="Custom3Text" type="STRING" length="255" column="LAST_CSTM_3_TX"/>
+    <Field name="Custom4Text" type="STRING" length="255" column="LAST_CSTM_4_TX"/>
+    <Field name="Custom5Text" type="STRING" length="255" column="LAST_CSTM_5_TX"/>
+    <Field name="Custom6Text" type="STRING" length="255" column="LAST_CSTM_6_TX"/>
+    <Field name="Custom7Text" type="STRING" length="255" column="LAST_CSTM_7_TX"/>
+    <Field name="Custom8Text" type="STRING" length="255" column="LAST_CSTM_8_TX"/>
+    <Field name="Custom9Text" type="STRING" length="255" column="LAST_CSTM_9_TX"/>
+    <Field name="Custom10Text" type="STRING" length="255" column="LAST_CSTM_10_TX"/>
+    <Field name="SubmissionDate" type="DATE" column="LAST_DATA_DUMP_DT"  derivation="PROCESSING_DATE"/>
+    <Field name="ProcessingBatch" type="STRING" column="LAST_PRCSNG_BATCH_NM"  derivation="PROCESSING_BATCH"/>
+    <Field name="TradeExecutionTimeValue" type="STRING" length="9" column="LAST_EXCTN_TM"/>
+    <Field name="TradeExecutionTimeOffset" type="STRING" length="6" column="LAST_EXCTN_TM_OFFST_TX"/>
+    <Field name="TradeExecutionUTCDate" type="DATE" column="LAST_EXCTN_UTC_DT"/>
+    <Field name="TradeExecutionUTCTime" type="STRING" length="9" column="LAST_EXCTN_UTC_TM"/>
+    <Field name="EventOutOfSequenceIndicator" type="STRING" length="1" column="EVT_OUT_OF_SEQ_FL" />
+    <Field name="EventTypeCode" type="STRING" length="2" column="LAST_EVENT_TYPE_CD" />
+    <Field name="ExplainableCancellationIndicator" type="STRING" length="1" column="EXPLN_CNCL_FL" />
+    <Field name="CustomerAccountIdentifier" type="STRING" length="50" column="LAST_CUST_ACCT_INTRL_ID" />
+	<Field name="PartyOppositeTraderAccountIdentifier" type="STRING" length="50" column="LAST_POT_ACCT_INTRL_ID" />
+	<Field name="PartyOppositeCustomerAccountIdentifier" type="STRING" length="50" column="LAST_POC_ACCT_INTRL_ID" />
+    <Field name="OriginalUnitQuantity" type="REAL" length="20" column="EXCTN_ORIG_UNIT_QT" />
+    <Field name="UpdateDate" type="DATE" column="LAST_UPDT_DT" />
+    <Field name="UpdateTimeValue" type="STRING" length="9" column="LAST_UPDT_TM" />
+    <Field name="UpdateTimeOffset" type="STRING" length="6" column="LAST_UPDT_TM_OFFST_TX" />
+    <Field name="UpdateUTCDate" type="DATE" column="LAST_UPDT_UTC_DT" />
+    <Field name="UpdateUTCTime" type="STRING" length="9" column="LAST_UPDT_UTC_TM" />
+	<Field name="MantasReplacingExecutionIdentifier" type="STRING" length="22" column="RPLCNG_EXCTN_SEQ_ID" />
+    <Field name="SourceSystem" type="STRING" length="3" column="ORIG_SRC_SYS_CD"/>
+    <Field name="LastSourceSystem" type="STRING" length="3" column="LAST_SRC_SYS_CD" />
+    <Field name="ExecutingOrganizationIdentifier" type="STRING" length="50" column="LAST_EXCTNG_ORG_INTRL_ID"/>
+    <Field name="PriceActivity" type="REAL" length="20" column="LAST_ACTVY_PR"/>
+    <Field name="PrincipalAmountActivity" type="REAL" length="20" column="LAST_PRNPL_ACTVY_AM"/>
+    <Field name="InterbankRate" type="REAL" length="20" column="LAST_INTRBNK_RT"/>
+    <Field name="SpotRate" type="REAL" length="20" column="LAST_SPOT_RT"/>
+    <Field name="TradeRate" type="REAL" length="20" column="LAST_TRADE_RT"/>
+    <Field name="SettlementDate" type="DATE" column="LAST_STLMT_DT"/>
+	<Field name="CorrectionDate" type="DATE" column="LAST_CRCTN_DT" />
+    <Field name="CorrectionTimeValue" type="STRING" length="9" column="LAST_CRCTN_TM" />
+    <Field name="CorrectionTimeOffset" type="STRING" length="6" column="LAST_CRCTN_TM_OFFST_TX" />
+    <Field name="CorrectionUTCDate" type="DATE" column="LAST_CRCTN_UTC_DT" />
+    <Field name="CorrectionUTCTime" type="STRING" length="9" column="LAST_CRCTN_UTC_TM" />
+    <Field name="TradeAllocationRelationshipCode" type="STRING" length="1" column="TRADE_ALLCN_RLSHP_CD"/>
+    <Field name="ProgramTradingIndicator" type="STRING" length="1" column="LAST_PGRM_TRDNG_FL"/>
+    <Field name="ProgramTradingCode" type="STRING" length="4" column="LAST_PGRM_TRDNG_CD"/>
+    <Field name="ExpectedCommissionAmountIssuing" type="REAL" length="20" column="LAST_EXPCT_CMSN_ISSNG_AM"/>
+    <Field name="ExpectedCommissionAmountBase" type="REAL" length="20" column="LAST_EXPCT_CMSN_BASE_AM"/>
+    <Field name="MarkupMarkdownAmountIssuing" type="REAL" length="20" column="LAST_MRKUP_MRKDWN_ISSNG_AM"/>
+    <Field name="MarkupMarkdownAmountBase" type="REAL" length="20" column="LAST_MRKUP_MRKDWN_BASE_AM"/>
+    <Field name="TotalFeePercentageIssuing" type="REAL" length="3" column="LAST_TOT_FEE_ISSNG_PT" />
+    <Field name="TotalFeePercentageBase" type="REAL" length="3" column="LAST_TOT_FEE_BASE_PT" />
+    <Field name="PrincipalAgencyTradeCode" type="STRING" length="2" column="PRNPL_AGCY_TRD_CD"/>
+    <Field name="SecondaryTradeIndicator" type="STRING" length="1" column="LAST_SCNDRY_TRADE_FL"/>
+    <Field name="SyndicateTradeIndicator" type="STRING" length="1" column="LAST_SYNDCT_TRADE_FL"/>
+    <Field name="BreakpointAmountIssuing" type="REAL" length="20" column="LAST_BRKPT_ISSNG_AM"/>
+    <Field name="NAVReason" type="STRING" length="1" column="LAST_NAV_CD"/>
+	<Field name="PreTradeTraderPosition" type="REAL" length="20" column="LAST_PRE_TRD_TRDR_POSN_QT"/>
+    <Field name="PostTradeTraderPosition" type="REAL" length="20" column="LAST_POST_TRD_TRDR_POSN_QT"/>
+    <Field name="TransferExchangeType" type="STRING" length="1" column="LAST_TRNFR_EXCH_TYPE_CD"/>
+    <Field name="CDSCWaiverReason" type="STRING" length="1" column="LAST_CDSC_WAIVR_REASN_CD"/>
+    <Field name="SWISCode" type="STRING" length="1" column="LAST_SWIS_CD"/>
+    <Field name="ExternalInvestmentTradeIndicator" type="STRING" length="1" column="LAST_EXTRL_NVSMT_TRADE_FL"/>
+</DataMap>	

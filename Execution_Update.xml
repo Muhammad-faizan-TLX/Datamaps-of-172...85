@@ -1,0 +1,162 @@
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="Execution_CancelEvents" table="EXECUTION" businessKey="TradeExecutionIdentifier,SecurityIdentifier" loadOperation="Update">
+<Query>
+<![CDATA[
+
+WITH EXCTN_TIME AS (
+SELECT tees.trd_ex_intrl_id,
+       tees.scrty_intrl_id,
+       FIRST_VALUE(tees.trd_ex_prnpl_base_am) IGNORE NULLS OVER
+                  (PARTITION BY tees.trd_ex_intrl_id, tees.scrty_intrl_id
+                   ORDER BY tees.trd_ex_event_dt desc, tees.trd_ex_event_tm DESC, tees.trd_ex_event_nb DESC) AS last_exctn_prnpl_base_am,
+       FIRST_VALUE(tees.trd_ex_prnpl_issng_am) IGNORE NULLS OVER
+                  (PARTITION BY tees.trd_ex_intrl_id, tees.scrty_intrl_id
+                   ORDER BY tees.trd_ex_event_dt desc, tees.trd_ex_event_tm DESC, tees.trd_ex_event_nb DESC) AS last_exctn_prnpl_issng_am,
+       FIRST_VALUE(tees.trd_ex_dt) IGNORE NULLS OVER
+                  (PARTITION BY tees.trd_ex_intrl_id, tees.scrty_intrl_id
+                   ORDER BY tees.trd_ex_event_dt desc, tees.trd_ex_event_tm DESC, tees.trd_ex_event_nb DESC) AS last_exctn_dt,
+       FIRST_VALUE(tees.trd_ex_tm) IGNORE NULLS OVER
+                  (PARTITION BY tees.trd_ex_intrl_id, tees.scrty_intrl_id
+                   ORDER BY tees.trd_ex_event_dt desc, tees.trd_ex_event_tm DESC, tees.trd_ex_event_nb DESC) AS last_exctn_tm,
+	   FIRST_VALUE(tees.trd_ex_tm_offst_tx) IGNORE NULLS OVER
+                  (PARTITION BY tees.trd_ex_intrl_id, tees.scrty_intrl_id
+                   ORDER BY tees.trd_ex_event_dt desc, tees.trd_ex_event_tm DESC, tees.trd_ex_event_nb DESC) AS last_exctn_tm_offst_tx,
+       FIRST_VALUE(tees.trd_ex_utc_dt) IGNORE NULLS OVER
+                  (PARTITION BY tees.trd_ex_intrl_id, tees.scrty_intrl_id
+                   ORDER BY tees.trd_ex_event_dt desc, tees.trd_ex_event_tm DESC, tees.trd_ex_event_nb DESC) AS last_exctn_utc_dt,	  
+       FIRST_VALUE(tees.trd_ex_utc_tm) IGNORE NULLS OVER
+                  (PARTITION BY tees.trd_ex_intrl_id, tees.scrty_intrl_id
+                   ORDER BY tees.trd_ex_event_dt desc, tees.trd_ex_event_tm DESC, tees.trd_ex_event_nb DESC) AS last_exctn_utc_tm,
+	   FIRST_VALUE(tees.src_sys_rmng_unit_qt) IGNORE NULLS OVER
+                  (PARTITION BY tees.trd_ex_intrl_id, tees.scrty_intrl_id
+                   ORDER BY tees.trd_ex_event_dt desc, tees.trd_ex_event_tm DESC, tees.trd_ex_event_nb DESC) AS last_src_sys_rmng_unit_qt,
+	   FIRST_VALUE(tees.stlmt_dt) IGNORE NULLS OVER
+                  (PARTITION BY tees.trd_ex_intrl_id, tees.scrty_intrl_id
+                   ORDER BY tees.trd_ex_event_dt desc, tees.trd_ex_event_tm DESC, tees.trd_ex_event_nb DESC) AS last_stlmt_dt,
+	   FIRST_VALUE(CASE WHEN tees.trd_ex_event_type_cd = 1 THEN 0 
+						ELSE tees.src_sys_rmng_unit_qt
+				   END) IGNORE NULLS OVER
+                  (PARTITION BY tees.trd_ex_intrl_id, tees.scrty_intrl_id
+                   ORDER BY tees.trd_ex_event_dt desc, tees.trd_ex_event_tm DESC, tees.trd_ex_event_nb DESC) AS ordr_rmng_unit_qt
+  FROM trade_execution_event_stage tees
+ WHERE tees.TRD_EX_EVENT_NB > -999
+	   and tees.trd_ex_event_type_cd <> '1'
+		 and tees.ordr_intrl_id IS NOT NULL
+),
+correctionAttribute AS (
+  SELECT tees.trd_ex_intrl_id,
+         tees.scrty_intrl_id,
+		 first_value(tees.TRD_EX_EVENT_DT)IGNORE NULLS OVER
+                    (PARTITION BY tees.trd_ex_intrl_id, tees.scrty_intrl_id
+                     ORDER BY tees.trd_ex_event_dt desc, tees.trd_ex_event_tm DESC, tees.trd_ex_event_nb DESC) AS  last_crctn_dt,
+         first_value(tees.TRD_EX_EVENT_TM_OFFST_TX)IGNORE NULLS OVER
+                    (PARTITION BY tees.trd_ex_intrl_id, tees.scrty_intrl_id
+                     ORDER BY tees.trd_ex_event_dt desc, tees.trd_ex_event_tm DESC, tees.trd_ex_event_nb DESC) AS  last_CRCTN_TM_OFFST_TX,
+         first_value(tees.TRD_EX_EVENT_UTC_DT)IGNORE NULLS OVER
+                    (PARTITION BY tees.trd_ex_intrl_id, tees.scrty_intrl_id
+                     ORDER BY tees.trd_ex_event_dt desc, tees.trd_ex_event_tm DESC, tees.trd_ex_event_nb DESC) AS  last_CRCTN_UTC_DT,
+         first_value(tees.TRD_EX_EVENT_UTC_TM)IGNORE NULLS OVER
+                    (PARTITION BY tees.trd_ex_intrl_id, tees.scrty_intrl_id
+                     ORDER BY tees.trd_ex_event_dt desc, tees.trd_ex_event_tm DESC, tees.trd_ex_event_nb DESC) AS  last_CRCTN_UTC_TM,
+         first_value(tees.TRD_EX_EVENT_TM)IGNORE NULLS OVER
+                    (PARTITION BY tees.trd_ex_intrl_id, tees.scrty_intrl_id
+                     ORDER BY tees.trd_ex_event_dt desc, tees.trd_ex_event_tm DESC, tees.trd_ex_event_nb DESC) AS  last_CRCTN_TM
+    FROM trade_execution_event_stage tees
+   WHERE tees.trd_ex_event_type_cd = '2'
+		 and tees.TRD_EX_EVENT_NB > -999
+		 and tees.ordr_intrl_id IS NOT NULL
+),
+EXECUTION_DTL AS (
+SELECT tees.ordr_intrl_id,
+       tees.ordr_plcmt_dt,
+       tees.trd_ex_intrl_id,
+	   tees.scrty_intrl_id,
+       tees.trd_ex_event_nb,
+       tees.trd_ex_event_type_cd,
+       tees.trd_ex_event_dt,
+       tees.trd_ex_event_tm,
+       tees.trd_ex_unit_qt,
+       CASE WHEN tees.trd_ex_event_type_cd = 1 THEN 0
+            ELSE tees.trd_ex_unit_qt
+       END AS trd_ex_eff_unit_qt,
+       ROW_NUMBER() OVER (PARTITION BY tees.ordr_intrl_id, tees.ordr_plcmt_dt, tees.trd_ex_intrl_id, tees.scrty_intrl_id order by tees.trd_ex_event_nb DESC ) DUP
+  FROM trade_execution_event_stage tees
+ WHERE tees.ordr_intrl_id IS NOT NULL
+),
+ordr_dtl AS (
+SELECT  ordr_intrl_id,
+        ordr_plcmt_dt,
+        trd_ex_intrl_id,
+		scrty_intrl_id,
+        trd_ex_event_dt,
+        trd_ex_event_tm,
+        trd_ex_event_nb,
+        trd_ex_event_type_cd,
+        trd_ex_eff_unit_qt,
+        ROW_NUMBER() OVER (PARTITION BY ordr_intrl_id, ordr_plcmt_dt order by trd_ex_event_dt, trd_ex_event_tm, trd_ex_intrl_id, scrty_intrl_id ) DUP1
+  FROM EXECUTION_DTL
+ WHERE DUP = 1
+ ),
+ EXCTN_EXCTD_QT AS (
+ select OD.trd_ex_intrl_id,
+		OD.scrty_intrl_id,
+        OD.trd_ex_event_dt,
+        OD.trd_ex_eff_unit_qt + SUM(NVL(CASE WHEN OD.trd_ex_event_type_cd = 1 THEN 0 ELSE OD1.trd_ex_eff_unit_qt END,0)) AS EXCTD_QT
+   from ordr_dtl OD
+        LEFT OUTER JOIN ordr_dtl OD1 on OD.ordr_intrl_id = OD1.ordr_intrl_id
+                                       AND OD.ordr_plcmt_dt = OD1.ordr_plcmt_dt
+                                       AND OD.DUP1 > OD1.DUP1
+GROUP BY OD.ordr_intrl_id, OD.trd_ex_intrl_id,OD.scrty_intrl_id, OD.trd_ex_event_dt, OD.trd_ex_event_tm, OD.trd_ex_eff_unit_qt, OD.trd_ex_event_type_cd
+)
+select e.exctn_intrl_id,
+	     e.scrty_intrl_id,
+       max(NVL(et.last_exctn_dt, e.exctn_dt)) AS exctn_dt,
+       max(NVL(et.last_exctn_prnpl_base_am, e.last_exctn_prnpl_base_am)) AS last_exctn_prnpl_base_am,
+       max(NVL(et.last_exctn_prnpl_issng_am, e.last_exctn_prnpl_issng_am)) AS last_exctn_prnpl_issng_am,
+       max(NVL(et.last_exctn_tm, e.last_exctn_tm)) AS last_exctn_tm,
+       max(NVL(et.last_exctn_tm_offst_tx, e.last_exctn_tm_offst_tx)) AS last_exctn_tm_offst_tx,
+       max(NVL(et.last_exctn_utc_dt, e.last_exctn_utc_dt)) AS last_exctn_utc_dt,
+       max(NVL(et.last_exctn_utc_tm, e.last_exctn_utc_tm)) AS last_exctn_utc_tm,
+       max(GREATEST((NVL(e.ordr_rmng_unit_qt, o.last_ordr_unit_qt) -  eeq.EXCTD_QT),0)) AS ordr_rmng_unit_qt,
+       max(NVL(ca.last_crctn_dt, e.last_crctn_dt)) AS last_crctn_dt,
+       max(NVL(ca.last_crctn_tm_offst_tx, e.last_crctn_tm_offst_tx)) AS last_crctn_tm_offst_tx,
+       max(NVL(ca.last_crctn_utc_dt, e.last_crctn_utc_dt)) AS last_crctn_utc_dt,
+       max(NVL(ca.last_crctn_utc_tm, e.last_crctn_utc_tm)) AS last_crctn_utc_tm,
+	   max(NVL(et.last_src_sys_rmng_unit_qt, e.last_src_sys_rmng_unit_qt)) AS last_src_sys_rmng_unit_qt,
+	   max(NVL(et.last_stlmt_dt, e.last_stlmt_dt)) AS last_stlmt_dt,
+	   max(NVL(t.trade_seq_id, e.trade_seq_id)) AS trade_seq_id,
+       max(NVL(ca.last_crctn_tm, e.last_crctn_tm)) AS last_crctn_tm
+from execution e
+     left outer join EXCTN_TIME et on e.exctn_intrl_id = et.trd_ex_intrl_id
+                                   and e.scrty_intrl_id = et.scrty_intrl_id
+     left outer join correctionAttribute ca on e.exctn_intrl_id = ca.trd_ex_intrl_id
+                                   and e.scrty_intrl_id = ca.scrty_intrl_id
+	 left outer join trade t on t.ordr_Seq_id = e.ordr_seq_id
+	 left outer join ordr o on o.ordr_Seq_id = e.ordr_seq_id
+	 left outer join exctn_exctd_qt eeq on e.exctn_intrl_id = eeq.trd_ex_intrl_id
+                                           and e.scrty_intrl_id = eeq.scrty_intrl_id
+where et.trd_ex_intrl_id IS NOT NULL
+      OR ca.trd_ex_intrl_id IS NOT NULL
+group by e.exctn_intrl_id, e.scrty_intrl_id
+	  
+]]>
+</Query>
+<Field name="TradeExecutionIdentifier" type="STRING" length="50" column="EXCTN_INTRL_ID"/>
+<Field name="SecurityIdentifier" type="STRING" length="50" column="SCRTY_INTRL_ID"/>
+<Field name="TradeExecutionDate" type="DATE" column="EXCTN_DT"/>
+<Field name="CorrectionDate" type="DATE" column="LAST_CRCTN_DT" />
+<Field name="CorrectionTimeValue" type="STRING" length="9" column="LAST_CRCTN_TM" />
+<Field name="CorrectionTimeOffset" type="STRING" length="6" column="LAST_CRCTN_TM_OFFST_TX" />
+<Field name="CorrectionUTCDate" type="DATE" column="LAST_CRCTN_UTC_DT" />
+<Field name="CorrectionUTCTime" type="STRING" length="9" column="LAST_CRCTN_UTC_TM" />
+<Field name="PrincipalAmountBase" type="REAL" length="20" column="LAST_EXCTN_PRNPL_BASE_AM"/>
+<Field name="PrincipalAmountIssuing" type="REAL" length="20" column="LAST_EXCTN_PRNPL_ISSNG_AM"/>
+<Field name="UpdateDate" type="DATE" column="LAST_UPDT_DT" />
+<Field name="TradeExecutionTimeValue" type="STRING" length="9" column="LAST_EXCTN_TM"/>
+<Field name="TradeExecutionTimeOffset" type="STRING" length="6" column="LAST_EXCTN_TM_OFFST_TX"/>
+<Field name="TradeExecutionUTCDate" type="DATE" column="LAST_EXCTN_UTC_DT"/>
+<Field name="TradeExecutionUTCTime" type="STRING" length="9" column="LAST_EXCTN_UTC_TM"/>
+<Field name="SourceSystemOrderRemainingUnitQuantity" type="REAL" length="20" column="LAST_SRC_SYS_RMNG_UNIT_QT"/>
+<Field name="SettlementDate" type="DATE" column="LAST_STLMT_DT"/>
+<Field name="MantasTradeIdentifier" type="INTEGER" length="22" column="TRADE_SEQ_ID" />
+<Field name="OrderRemainingUnitQuantity" type="REAL" length="20" column="ORDR_RMNG_UNIT_QT" />
+</DataMap>

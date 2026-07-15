@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="FinancialInstitution_SettlementInstruction" table="INSTN_MASTER"  businessKey="MantasFinancialInstitutionIdentifier" loadOperation="Append">
+    <Query>
+      <![CDATA[
+      /*
+      Mapping Name: 
+      m_p3708_INST_to_AIIM_I
+      
+      Source(s): INSTRUCTION, ACCT_ID_INSTN_ID_MAP
+      Mode: INSERT
+      Target: INSTN_MASTER
+      
+      Description:
+      This mapping creates INSTN_MASTER records for the institutions 
+      found in INSTRUCTION that have not been previously identified.
+      INSTN_SEQ_ID should be generated.
+      This datamap should be executed before AccountToClientBank_SettlementInstruction datamap.*/
+      SELECT 
+		  T.INSTN_ID, 
+		  T.INSTN_ID_TYPE_CD,
+		  MAX(T.INSTN_CNTRY_CD) as INSTN_CNTRY_CD,
+		  MAX(T.INSTN_NM) as INSTN_NM
+	  FROM
+			(SELECT
+				   I.DEST_FNCL_INSTN_ID AS INSTN_ID, 
+				   I.DEST_FNCL_INSTN_TYPE_CD AS INSTN_ID_TYPE_CD,
+				   I.DEST_FNCL_INSTN_NM AS INSTN_NM,
+				   NULL AS INSTN_CNTRY_CD,
+				   ROW_NUMBER() OVER (PARTITION BY I.DEST_FNCL_INSTN_ID, I.DEST_FNCL_INSTN_TYPE_CD Order By I.DEST_FNCL_INSTN_NM desc) as DUP
+			 FROM 
+				  /*Settlement Instruction*/
+				  INSTRUCTION I 
+				  /*Processing Batch Control*/
+				  INNER JOIN KDD_PRCSNG_BATCH_CONTROL KPBC
+							 /*Processing Date*/
+							 ON I.DATA_DUMP_DT = KPBC.DATA_DUMP_DT 
+							 AND I.PRCSNG_BATCH_NM = KPBC.PRCSNG_BATCH_NM
+				  /*Account To Client Bank*/
+				  LEFT OUTER JOIN ACCT_ID_INSTN_ID_MAP AIIM 
+							 ON I.DEST_FNCL_INSTN_ID = AIIM.INSTN_ID 
+							 AND I.DEST_FNCL_INSTN_TYPE_CD = AIIM.INSTN_ID_TYPE_CD
+			 WHERE
+				  I.DEST_FNCL_INSTN_ID IS NOT NULL
+				  AND AIIM.INSTN_ID IS NULL
+
+			UNION
+
+			SELECT
+				  I2.PHYS_DLVR_FNCL_INSTN_ID AS INSTN_ID, 
+				  I2.PHYS_DLVR_FNCL_INSTN_TYPE_CD AS INSTN_ID_TYPE_CD,
+				  NULL AS INSTN_NM,
+				  I2.PHYS_DLVR_ADDR_CNTRY_CD AS INSTN_CNTRY_CD,
+				  ROW_NUMBER() OVER (PARTITION BY I2.PHYS_DLVR_FNCL_INSTN_ID, I2.PHYS_DLVR_FNCL_INSTN_TYPE_CD Order By I2.PHYS_DLVR_ADDR_CNTRY_CD desc) as DUP
+			FROM 
+				/*Settlement Instruction*/
+				INSTRUCTION I2 
+				/*Processing Batch Control*/
+				INNER JOIN KDD_PRCSNG_BATCH_CONTROL KPBC2
+						   /*Processing Date*/
+						   ON I2.DATA_DUMP_DT = KPBC2.DATA_DUMP_DT 
+						   AND I2.PRCSNG_BATCH_NM = KPBC2.PRCSNG_BATCH_NM
+				/*Account To Client Bank*/            
+				LEFT OUTER JOIN ACCT_ID_INSTN_ID_MAP AIIM2 
+						   ON I2.PHYS_DLVR_FNCL_INSTN_ID = AIIM2.INSTN_ID
+						   AND I2.PHYS_DLVR_FNCL_INSTN_TYPE_CD = AIIM2.INSTN_ID_TYPE_CD
+			WHERE
+				 I2.PHYS_DLVR_FNCL_INSTN_ID IS NOT NULL
+				 AND AIIM2.INSTN_ID IS NULL
+			) T
+	  LEFT OUTER JOIN INSTN_MASTER IM ON T.INSTN_ID = IM.INSTN_ID
+                                       AND NVL(t.instn_id_type_cd,'~') = NVL(IM.INSTN_ID_TYPE_CD,'~')
+	  Where T.DUP = 1
+          AND IM.INSTN_ID IS NULL
+	  GROUP BY T.INSTN_ID, T.INSTN_ID_TYPE_CD
+      ]]>
+    </Query>
+    <Field name="FinancialInstitutionIdentifier" type="STRING" column="INSTN_ID"/>
+    <Field name="FinancialInstitutionIdentifierType" type="STRING" column="INSTN_ID_TYPE_CD"/>
+    <Field name="ProcessingBatch" type="STRING" column="PRCSNG_BATCH_NM" derivation="PROCESSING_BATCH"/>
+    <Field name="SubmissionDate" type="DATE" column="DATA_DUMP_DT" derivation="PROCESSING_DATE"/>
+    <Field name="FinancialInstitutionCountry" type="STRING" column="INSTN_CNTRY_CD"/>
+    <Field name="FinancialInstitutionName" type="STRING" column="INSTN_NM"/>
+    <Field name="MantasFinancialInstitutionIdentifier" type="INTEGER" column="INSTN_SEQ_ID" derivation="SEQUENCE_ID"/>
+    <Field name="FinancialInstitutionToEnterpriseIndicator" type="STRING" column="SELF_INSTN_FL" default="N" derivation="CONSTANT"/>
+    <Field name="LargeFinancialInstitutionIndicator" type="STRING" column="LARGE_INSTN_FL" default="N" derivation="CONSTANT"/>
+</DataMap>

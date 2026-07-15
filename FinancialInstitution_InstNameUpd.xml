@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="FinancialInstitution" table="INSTN_MASTER" businessKey="MantasFinancialInstitutionIdentifier" loadOperation="Update">
+<Query>
+<![CDATA[
+/*
+Source(s):CLIENT_BANK CB, ACCT_ID_INSTN_ID_MAP AIIIM, ACCT A, INSTN_MASTER IM
+Target:INSTN_MASTER
+Mode:Update
+Load Operation Type:Update
+Description:Update jrsdcn_cd and bus_dmn_list_tx in Client Bank based on instn_seq_id
+*/
+WITH MAIN_QRY AS
+(
+SELECT 
+     CB.INSTN_SEQ_ID, 
+     A.ACCT_OPEN_DT,
+     A.ACCT_INTRL_ID,
+     A.ACCT_DSPLY_NM,
+     A.JRSDCN_CD, 
+     A.BUS_DMN_LIST_TX,
+     CB.JRSDCN_CD CB_JRSDCN_CD,
+     CB.BUS_DMN_LIST_TX CB_BUS_DMN_LIST_TX,
+     ROW_NUMBER()OVER (PARTITION BY CB.INSTN_SEQ_ID ORDER BY CB.INSTN_SEQ_ID,A.ACCT_OPEN_DT,A.ACCT_INTRL_ID) DUP
+FROM 
+     CLIENT_BANK CB, 
+     ACCT_ID_INSTN_ID_MAP AIIIM, 
+     ACCT A, 
+     INSTN_MASTER IM
+WHERE 
+     CB.INSTN_SEQ_ID = AIIIM.INSTN_SEQ_ID
+     AND AIIIM.ACCT_INTRL_ID = A.ACCT_INTRL_ID
+     AND IM.INSTN_SEQ_ID = CB.INSTN_SEQ_ID
+     AND IM.INSTN_NM IS NULL
+)
+SELECT
+     INSTN_SEQ_ID,
+     ACCT_DSPLY_NM INSTN_NM
+FROM MAIN_QRY M
+WHERE DUP=1
+ ]]>
+</Query>
+    <Field name="MantasFinancialInstitutionIdentifier" type="INTEGER" column="INSTN_SEQ_ID"/>
+    <Field name="FinancialInstitutionName" type="STRING" column="INSTN_NM"/>
+</DataMap>

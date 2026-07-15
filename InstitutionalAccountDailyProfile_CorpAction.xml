@@ -1,0 +1,57 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="InstitutionalAccountDailyProfile" table="INSTL_ACCT_SMRY_DAILY" businessKey="AccountIdentifier,ProfileDate" loadOperation="InsertOrUpdate">
+<Query>
+<![CDATA[
+WITH CORP_ACTION_DATA AS 
+(
+SELECT KPBC.DATA_DUMP_DT AS DATA_DUMP_DT,
+       MAX(TRD.LAST_CUST_ACCT_INTRL_ID) AS LAST_CUST_ACCT_INTRL_ID,
+       SUM(CASE WHEN 
+            (TRD.ORIG_DATA_DUMP_DT = KPBC.DATA_DUMP_DT) AND 
+            TRD.CNCL_DT IS NULL THEN
+            1
+            ELSE 
+                 CASE WHEN 
+                      (TRD.CNCL_DATA_DUMP_DT = KPBC.DATA_DUMP_DT)
+                      AND TRD.ORIG_DATA_DUMP_DT != KPBC.DATA_DUMP_DT THEN 
+                      -1
+                      ELSE 
+                      0
+                 END
+       END) AS COUNTER
+FROM TRADE TRD
+  INNER JOIN KDD_PRCSNG_BATCH_CONTROL KPBC 
+     ON TRD.LAST_DATA_DUMP_DT = KPBC.DATA_DUMP_DT
+     AND KPBC.EOD_PRCSNG_BATCH_FL = 'Y'
+  INNER JOIN KDD_PRCSNG_BATCH KPB 
+      ON KPB.PRCSNG_BATCH_NM = TRD.LAST_PRCSNG_BATCH_NM
+      AND KPB.EOD_BATCH_NM = KPBC.PRCSNG_BATCH_NM
+  INNER JOIN ACCT ON ACCT.ACCT_INTRL_ID = TRD.LAST_CUST_ACCT_INTRL_ID
+       AND ACCT.MANTAS_ACCT_HOLDR_TYPE_CD = 'CI'
+       AND ACCT.MANTAS_ACCT_BUS_TYPE_CD != 'PRP'
+  INNER JOIN CORP_ACTN CA ON /* CA.CORP_ACTN_EFCTV_DT = KPBC.DATA_DUMP_DT AND 
+                                 KPB.PRCSNG_BATCH_NM = CA.PRCSNG_BATCH_NM AND */
+       TRD.LAST_DATA_DUMP_DT >=
+           CA.CORP_ACTN_EFCTV_DT -  @CorporateActionLookBackDays
+       AND TRD.SCRTY_INTRL_ID = CA.SCRTY_INTRL_ID
+  LEFT OUTER JOIN EXECUTION EXE ON EXE.TRADE_SEQ_ID = TRD.TRADE_SEQ_ID
+                               AND EXE.LAST_DATA_DUMP_DT =  KPBC.DATA_DUMP_DT
+ WHERE TRD.CUST_OPEN_CLOS_POSN_CD = 'O'
+   AND (TRD.TRADE_PURP_CD NOT IN ('OFEA', 'CONB') OR
+       TRD.TRADE_PURP_CD IS NULL)
+   GROUP BY ACCT.ACCT_INTRL_ID, KPBC.DATA_DUMP_DT, TRD.TRADE_SEQ_ID
+)
+SELECT LAST_CUST_ACCT_INTRL_ID AS ACCT_INTRL_ID,
+       SUM(COUNTER) AS NEAR_TERM_CORP_ACTN_TRD_CT,
+	DATA_DUMP_DT 
+FROM CORP_ACTION_DATA		
+GROUP BY LAST_CUST_ACCT_INTRL_ID, DATA_DUMP_DT
+]]>
+</Query>
+    <Field name="AccountIdentifier" type="STRING" column="ACCT_INTRL_ID"/>
+    <Field name="ProfileDate" type="DATE" column="DATA_DUMP_DT" />
+    <Field name="MantasInstitutionalAccountDailyProfileIdentifier" type="INTEGER" column="INSTL_ACCT_DLY_SMRY_SEQ_ID" derivation="SEQUENCE_ID"/>    
+    <Field name="ProcessingBatch" type="STRING" column="PRCSNG_BATCH_NM" derivation="PROCESSING_BATCH"/>
+    <Field name="TotalNearTermCorporateActionOpeningTradesCount" type="INTEGER" column="NEAR_TERM_CORP_ACTN_TRD_CT" />
+    
+</DataMap>

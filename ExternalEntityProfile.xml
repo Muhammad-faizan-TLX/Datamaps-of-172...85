@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="ExternalEntityProfile" table="EXTRL_NTITY_SMRY_MNTH" businessKey="ExternalEntityIdentifier,SummaryStartDate" loadOperation="InsertOrUpdate">
+<Query>
+<![CDATA[
+SELECT 
+EXTRL_NTITY_SEQ_ID,
+TRUNC(ED.DATA_DUMP_DT,'MM') AS MNTH_SMRY_START_DT,
+SUM(CASH_TRXN_IN_AM) AS CASH_TRXN_IN_AM ,
+SUM(CASH_TRXN_OUT_AM) AS CASH_TRXN_OUT_AM,
+SUM(CASH_TRXN_IN_FUNC_AM) AS CASH_TRXN_IN_FUNC_AM,
+SUM(CASH_TRXN_OUT_FUNC_AM) AS CASH_TRXN_OUT_FUNC_AM ,
+SUM(CASH_TRXN_IN_CT) AS CASH_TRXN_IN_CT,
+SUM(CASH_TRXN_OUT_CT) AS CASH_TRXN_OUT_CT,
+SUM(MI_TRXN_IN_AM) AS MI_TRXN_IN_AM,
+SUM(MI_TRXN_IN_FUNC_AM) AS MI_TRXN_IN_FUNC_AM,
+SUM(MI_TRXN_IN_CT) AS MI_TRXN_IN_CT,
+SUM(MI_TRXN_OUT_AM) AS MI_TRXN_OUT_AM,
+SUM(MI_TRXN_OUT_FUNC_AM) AS MI_TRXN_OUT_FUNC_AM,
+SUM(MI_TRXN_OUT_CT) AS MI_TRXN_OUT_CT,
+SUM(WIRE_TRXN_OUT_AM) AS WIRE_TRXN_OUT_AM,
+SUM(WIRE_TRXN_OUT_FUNC_AM) AS WIRE_TRXN_OUT_FUNC_AM,
+SUM(WIRE_TRXN_OUT_CT) AS WIRE_TRXN_OUT_CT,
+SUM(WIRE_TRXN_IN_AM) AS WIRE_TRXN_IN_AM,
+SUM(WIRE_TRXN_IN_FUNC_AM) AS WIRE_TRXN_IN_FUNC_AM,
+SUM(WIRE_TRXN_IN_CT) AS WIRE_TRXN_IN_CT,
+SUM(TOT_DEPST_AM) AS TOT_DEPST_AM,
+SUM(TOT_WDRWL_AM) AS TOT_WDRWL_AM,
+SUM(TOT_DEPST_FUNC_AM) AS TOT_DEPST_FUNC_AM,
+SUM(TOT_WDRWL_FUNC_AM) AS TOT_WDRWL_FUNC_AM,
+SUM(TOT_DEPST_CT) AS TOT_DEPST_CT,
+SUM(TOT_WDRWL_CT) AS TOT_WDRWL_CT,
+MAX(FUNC_CRNCY_CD) AS FUNC_CRNCY_CD
+FROM EXTRL_NTITY_SMRY_DAILY ED
+GROUP BY EXTRL_NTITY_SEQ_ID, TRUNC(ED.DATA_DUMP_DT,'MM')
+ ]]>
+</Query>
+    <Field name="ExternalEntityIdentifier" type="STRING" column="EXTRL_NTITY_SEQ_ID"/>
+    <Field name="LastUpdateDate" type="DATE" column="LAST_UPDT_DT" derivation="PROCESSING_DATE" />
+    <Field name="ProcessingBatch" type="STRING" column="LAST_PRCSNG_BATCH_NM" derivation="PROCESSING_BATCH"/>
+    <Field name="MantasExternalEntityDailyTransactionProfileIdentifier" type="INTEGER" column="EXTRL_NTITY_SMRY_SEQ_ID" derivation="SEQUENCE_ID"/>
+	<Field name="SummaryStartDate" type="DATE" column="MNTH_SMRY_START_DT"/>
+	<Field name="CashDepositCount" type="INTEGER" column="CASH_TRXN_IN_CT"/>
+	<Field name="CashDepositAmount" type="REAL" column="CASH_TRXN_IN_AM"/>
+	<Field name="CashDeposit-Functional" type="REAL" column="CASH_TRXN_IN_FUNC_AM"/>
+	<Field name="CashWithdrawalCount" type="INTEGER" column="CASH_TRXN_OUT_CT"/>
+	<Field name="CashWithdrawalAmount" type="REAL" column="CASH_TRXN_OUT_AM"/>
+	<Field name="CashWithdrawal-Functional" type="REAL" column="CASH_TRXN_OUT_FUNC_AM"/>
+	<Field name="MIDepositCount" type="INTEGER" column="MI_TRXN_IN_CT"/>
+	<Field name="IncomingMIAmount" type="REAL" column="MI_TRXN_IN_AM"/>
+	<Field name="IncomingMIAmount-Functional" type="REAL" column="MI_TRXN_IN_FUNC_AM"/>
+	<Field name="MIWithdrawalCount" type="INTEGER" column="MI_TRXN_OUT_CT"/>
+	<Field name="OutgoingMIAmount" type="INTEGER" column="MI_TRXN_OUT_AM"/>
+	<Field name="OutgoingMIAmount-Functional" type="REAL" column="MI_TRXN_OUT_FUNC_AM"/>
+	<Field name="IncomingWireCount" type="INTEGER" column="WIRE_TRXN_IN_CT"/>
+	<Field name="IncomingWireAmount" type="REAL" column="WIRE_TRXN_IN_AM"/>
+	<Field name="IncomingWire-Functional" type="REAL" column="WIRE_TRXN_IN_FUNC_AM"/>
+	<Field name="OutgoingWireCount" type="INTEGER" column="WIRE_TRXN_OUT_CT"/>
+	<Field name="OutgoingWireAmount" type="REAL" column="WIRE_TRXN_OUT_AM"/>
+	<Field name="OutgoingWire-Functional" type="REAL" column="WIRE_TRXN_OUT_FUNC_AM"/>
+	<Field name="TotalDepositCount" type="INTEGER" column="TOT_DEPST_CT"/>
+    <Field name="TotalDepositAmount" type="REAL" column="TOT_DEPST_AM"/>
+    <Field name="TotalDeposit-Functional" type="REAL" column="TOT_DEPST_FUNC_AM"/>
+    <Field name="TotalWithdrawalCount" type="INTEGER" column="TOT_WDRWL_CT"/>
+    <Field name="TotalWithdrawalAmount" type="REAL" column="TOT_WDRWL_AM"/>
+    <Field name="TotalWithdrawal-Functional" type="REAL" column="TOT_WDRWL_FUNC_AM"/>
+    <Field name="ReportingCurrency" type="STRING"  column="FUNC_CRNCY_CD"/>
+</DataMap>
+	        
+

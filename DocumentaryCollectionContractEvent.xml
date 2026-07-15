@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="DocumentaryCollectionContractEvent" table="DOCMNTRY_COLL_CNTRCT_EVENT" businessKey="CollectionReferenceIdentifier,CollectionEventNumber,CollectionEventTypeCode" loadOperation="InsertOrUpdate">
+    <Field name="CollectionReferenceIdentifier" type="STRING" length="16" column="DOC_COLL_CNTRCT_INTRL_ID" DIS="true" requirement="M" uppercase="true"/>
+    <Field name="CollectionEventNumber" type="INTEGER" length="10" column="COLL_EVENT_NB" DIS="true" requirement="M"/>
+    <Field name="CollectionEventTypeCode" type="STRING" length="4" column="COLL_EVENT_TYPE_CD" DIS="true" requirement="M" domain="BOOK|AMND|MODI|REFU|CLOS|CANC|FULF"/>
+    <Field name="CollectionEventDate" type="DATE" column="COLL_EVENT_DT" DIS="true" requirement="M"/>
+    <Field name="CollectionEventTime" type="TIME" DIS="true" dateSource="CollectionEventDate"/>
+    <Field name="BranchIdentifier" type="STRING" length="50" column="BRNCH_ID" DIS="true" requirement="O" uppercase="true"/>
+    <Field name="OracleCollectionProductType" type="STRING" length="3" column="PRDCT_TYPE_CD" DIS="true" requirement="O" domain="IDC|EDC"/>
+    <Field name="OracleCollectionProductSubtype" type="STRING" length="20" column="PRDCT_SUB_TYPE_CD" DIS="true" requirement="O"/>
+    <Field name="DocumentIndicator" type="STRING" length="1" column="DOC_FL" DIS="true" requirement="O" domain="Y|N"/>
+    <Field name="Multi-tenorIndicator" type="STRING" length="1" column="MULTITNR_FL" DIS="true" requirement="O" domain="Y|N"/>
+    <Field name="Operation" type="STRING" length="5" column="OPRTN_CD" DIS="true" requirement="O" domain="COLLE|PYMNT|ACCEP|NEGOT|ADVAN|DISCO|PURCH"/>
+    <Field name="ContractReferenceIdentifier" type="STRING" length="16" column="TRD_FIN_CNTRCT_INTRL_ID" DIS="true" requirement="O" uppercase="true"/>
+    <Field name="ValueDate" type="DATE" column="VAL_DT" DIS="true" requirement="O"/>
+    <Field name="BaseDate" type="DATE" column="BASE_DT" DIS="true" requirement="O"/>
+    <Field name="MaturityDate" type="DATE" column="MATURITY_DT" DIS="true" requirement="O"/>
+    <Field name="PaymentMethod" type="STRING" length="1" column="PAYMT_MTHD_CD" DIS="true" requirement="O" domain="S|U|M"/>
+    <Field name="TenorDays" type="INTEGER" length="4" column="TNR_DAYS" DIS="true" requirement="O"/>
+    <Field name="TransitDays" type="INTEGER" length="4" column="TRNST_DAYS" DIS="true" requirement="O"/>
+    <Field name="CollectionCurrency-Activity" type="STRING" length="3" column="COLL_CRNCY_CD" DIS="true" requirement="O"/>
+    <Field name="PrincipalAmount" type="REAL" length="20" column="PRNCL_AMT" DIS="true" requirement="O"/>
+    <Field name="TotalCommissionChargesAmount" type="REAL" length="20" column="TOT_CMSN_CHARGE_AMT" DIS="true" requirement="O"/>
+    <Field name="OriginatorBeneficiaryCharges" type="STRING" length="1" column="ORIG_BENEF_CHARGE_CD" DIS="true" requirement="O" domain="O|B"/>
+    <Field name="RebateAmount" type="REAL" length="20" column="REBATE_AMT" DIS="true" requirement="O"/>
+    <Field name="TotalCollectionAmount" type="REAL" length="20" column="TOT_COLL_AMT" DIS="true" requirement="O"/>
+    <Field name="PurchaseAdvanceDiscountAmount" type="REAL" length="20" column="PURCH_ADV_DISC_AMT" DIS="true" requirement="O"/>
+    <Field name="LoanIdentifier" type="STRING" length="50" column="LOAN_ID" DIS="true" requirement="O" uppercase="true"/>
+    <Field name="SendertoReceiverInformation" type="STRING" length="250" column="SND_RCV_INFO_TX" DIS="true" requirement="O"/>
+    <Field name="ContractEntrySystemLogonIdentifier" type="STRING" length="50" column="CNTRCT_ENTRY_SYS_LOGON_ID" DIS="true" requirement="O" uppercase="true"/>
+    <Field name="ContractEntryUserIdentifier" type="STRING" length="50" column="CNTRCT_ENTRY_USER_ID" DIS="true" requirement="O" uppercase="true"/>
+    <Field name="ExternalInsurancePolicyIdentifier" type="STRING" length="50" column="EXTRL_NSRNC_PLCY_INTRL_ID" DIS="true" requirement="O" uppercase="true"/>
+    <Field name="SourceSystem" type="STRING" length="3" column="SRC_SYS_CD" DIS="true" requirement="O"/>
+    <Field name="Custom1Date" type="DATE" column="CSTM_1_DT" DIS="true" requirement="O"/>
+    <Field name="Custom2Date" type="DATE" column="CSTM_2_DT" DIS="true" requirement="O"/>
+    <Field name="Custom3Date" type="DATE" column="CSTM_3_DT" DIS="true" requirement="O"/>
+    <Field name="Custom1Real" type="REAL" length="20" column="CSTM_1_RL" DIS="true" requirement="O"/>
+    <Field name="Custom2Real" type="REAL" length="20" column="CSTM_2_RL" DIS="true" requirement="O"/>
+    <Field name="Custom3Real" type="REAL" length="20" column="CSTM_3_RL" DIS="true" requirement="O"/>
+    <Field name="Custom1Text" type="STRING" length="255" column="CSTM_1_TX" DIS="true" requirement="O"/>
+    <Field name="Custom2Text" type="STRING" length="255" column="CSTM_2_TX" DIS="true" requirement="O"/>
+    <Field name="Custom3Text" type="STRING" length="255" column="CSTM_3_TX" DIS="true" requirement="O"/>
+    <Field name="Custom4Text" type="STRING" length="255" column="CSTM_4_TX" DIS="true" requirement="O"/>
+    <Field name="Custom5Text" type="STRING" length="255" column="CSTM_5_TX" DIS="true" requirement="O"/>
+    <Field name="PrincipalAmount-Activity" type="REAL" length="20" column="PRNCL_ACTVY_AMT" DIS="true" requirement="O"/>
+    <Field name="TotalCommissionChargesAmount-Activity" type="REAL" length="20" column="TOT_CMSN_CHARGE_ACTVY_AMT" DIS="true" requirement="O"/>
+    <Field name="RebateAmount-Activity" type="REAL" length="20" column="REBATE_ACTVY_AMT" DIS="true" requirement="O"/>
+    <Field name="TotalCollectionAmount-Activity" type="REAL" length="20" column="TOT_COLL_ACTVY_AMT" DIS="true" requirement="O"/>
+    <Field name="PurchaseAdvanceDiscountAmount-Activity" type="REAL" length="20" column="PURCH_ADV_DISC_ACTVY_AMT" DIS="true" requirement="O"/>
+    <Field name="ChannelCode" type="STRING" length="20" column="CHANL_CD" DIS="true" requirement="O"/>
+    <Field name="ChannelRisk" type="INTEGER" length="3" column="CHANL_RISK_NB" DIS="true" requirement="O"/>
+    <Field name="ProductRisk" type="INTEGER" length="3" column="PRDCT_RISK_NB" DIS="true" requirement="O"/>
+    <Field name="GoodsServiceDescription" type="STRING" length="9000" column="GOOD_SRVC_DESC_TX" DIS="true" requirement="O"/>
+    <Field name="ActivityRisk" type="INTEGER" column="ACTVY_RISK_NB" default="0" derivation="CONSTANT"/>
+    <Field name="OracleCollectionEventIdentifier" type="INTEGER" column="DOC_COLL_CNTRCT_EVENT_SEQ_ID" derivation="SEQUENCE_ID"/>
+    <Field name="AcknowledgementDate" type="DATE" column="ACK_DT"/>
+    <Field name="AmountAcknowledged" type="REAL" column="ACK_AMT"/>
+    <Field name="AmountAcknowledgedCurrency-Activity" type="STRING" column="ACK_AMT_CRNCY_CD"/>
+    <Field name="AcceptanceDate" type="DATE" column="ACCPT_DT"/>
+    <Field name="AcceptedTotalCollectionAmount" type="REAL" column="ACCPTD_TOT_COLL_AMT"/>
+    <Field name="AcceptedCollectionCurrency-Activity" type="STRING" column="ACCPTD_COLL_CRNCY_CD"/>
+    <Field name="AcceptedMaturityDate" type="DATE" column="ACCPTD_MATURITY_DT"/>
+    <Field name="AcceptedInformation" type="STRING" column="ACCPTD_INFO_TX"/>
+	<Field name="CollectionEventTimeValue" type="STRING" column="COLL_EVENT_TM" derivation="LOCAL_TIME" timeSource="CollectionEventTime"/>
+	<Field name="CollectionEventDate-UTC" type="DATE" column="COLL_EVENT_UTC_DT" derivation="UTC_DATE" timeSource="CollectionEventTime"/>
+    <Field name="CollectionEventTime-UTC" type="STRING" column="COLL_EVENT_UTC_TM" derivation="UTC_TIME" timeSource="CollectionEventTime"/>
+    <Field name="ProcessingBatch" type="STRING" column="PRCSNG_BATCH_NM" derivation="PROCESSING_BATCH"/>
+    <Field name="SubmissionDate" type="DATE" column="DATA_DUMP_DT" derivation="PROCESSING_DATE"/>
+    <Field name="AcceptedTotalCollectionAmount-Activity" type="REAL" column="ACCPTD_TOT_COLL_ACTVY_AMT"/>
+    <Field name="AmountAcknowledged-Activity" type="REAL" column="ACK_ACTVY_AMT"/>
+</DataMap>

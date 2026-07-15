@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="DocumentaryCollectionContractEvent" table="DOCMNTRY_COLL_CNTRCT_EVENT" businessKey="CollectionReferenceIdentifier,CollectionEventNumber" loadOperation="Update">
+ <Query>
+ <![CDATA[
+with GeoRsk AS (
+					SELECT distinct
+                        DOC_COLL_CNTRCT_INTRL_ID intrl_id,
+                        max(GEO_RISK_NB) over(partition by DOC_COLL_CNTRCT_INTRL_ID order by null) max_geo_risk_nb
+						from TRADE_FIN_PARTY 
+)
+select
+distinct
+DCCE.DOC_COLL_CNTRCT_INTRL_ID as DOC_COLL_CNTRCT_INTRL_ID,
+DCCE.COLL_EVENT_NB as COLL_EVENT_NB,
+GREATEST(COALESCE(DCCE.CHANL_RISK_NB, 0), COALESCE(DCCE.PRDCT_RISK_NB, 0), COALESCE(GeoRsk.max_geo_risk_nb, 0)) as ACTVY_RISK_NB
+from 
+DOCMNTRY_COLL_CNTRCT_EVENT DCCE
+inner join GeoRsk on DCCE.DOC_COLL_CNTRCT_INTRL_ID = GeoRsk.intrl_id
+]]>
+</Query>
+    <Field name="CollectionReferenceIdentifier" type="STRING" column="DOC_COLL_CNTRCT_INTRL_ID"/>
+    <Field name="CollectionEventNumber" type="INTEGER" column="COLL_EVENT_NB"/>
+    <Field name="ActivityRisk" type="INTEGER" column="ACTVY_RISK_NB" default="0"/>
+</DataMap>

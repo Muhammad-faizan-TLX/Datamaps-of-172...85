@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="FrontOfficeTransactionParty_SecondaryNames" table="FO_TRXN_PARTY_STAGE" businessKey="TransactionReferenceIdentifier,PartyRole" loadOperation="Update">
+  <Query>
+    <![CDATA[
+    SELECT fot.trxn_intrl_id fo_trxn_intrl_id,
+      fot.fo_trxn_seq_id fo_trxn_seq_id,
+      UPPER(fot.bank_to_bank_instr_tx) bank_to_bank,
+      UPPER(FOT.Orig_To_Benef_Instr_Tx) orig_to_bene,
+      0 party_seq_nb,
+      'N' unkwn_party_nm_fl,
+      'N' intrl_acct_fl
+    FROM fo_trxn_stage fot, kdd_prcsng_batch_control kpbc
+    WHERE (fot.bank_to_bank_instr_tx IS NOT NULL
+      OR fot.orig_to_benef_instr_tx IS NOT NULL)
+    ]]>
+  </Query>
+
+  <Field name="TransactionReferenceIdentifier" type="STRING" column="FO_TRXN_INTRL_ID"/>
+  <Field name="PartyRole" type="STRING" column="FO_TRXN_PARTY_ROLE_CD"/>
+  <Field name="PartyName" type="STRING" column="PARTY_NM"/>
+  <Field name="NormalizedPartyName" type="STRING" column="PARTY_AUG_NM"/>
+  <Field name="PartyDerivationMethod" type="STRING" column="PARTY_ID_DERIV_MTHD_TX"/>
+  <Field name="MantasFrontOfficeTransactionIdentifier" type="INTEGER" column="FO_TRXN_SEQ_ID"/>
+  <Field name="IntermediarySequence" type="INTEGER" column="PARTY_SEQ_NB"/>
+  <Field name="UnknownPartyNameIndicator" type="STRING" column="UNKWN_PARTY_NM_FL"/>
+  <Field name="InternalAccountIndicator" type="STRING" column="INTRL_ACCT_FL"/>
+  <Field name="ProcessingBatch" type="STRING" column="PRCSNG_BATCH_NM" derivation="PROCESSING_BATCH"/>
+  <Field name="SubmissionDate" type="DATE" column="DATA_DUMP_DT" derivation="PROCESSING_DATE"/>
+</DataMap>

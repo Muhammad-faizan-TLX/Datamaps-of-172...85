@@ -1,0 +1,132 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<DataMap xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xsd:noNamespaceSchemaLocation="DataMap.xsd" name="FinancialInstitution" table="INSTN_MASTER" businessKey="FinancialInstitutionIdentifier,FinancialInstitutionIdentifierType" loadOperation="InsertOrUpdate">
+<Query>
+<![CDATA[
+
+WITH M0436FOTPSTOIM AS (
+SELECT
+/*24445 THE NEW SQL*/
+        FOTPS.PARTY_AUG_NM,
+        FOTPS.PARTY_ID,
+        FOTPS.PARTY_ID_TYPE_CD,
+         COALESCE((RTRIM(FOTPS.PARTY_ADDR_STRT_LINE1_TX) ||
+        RTRIM(' ' || FOTPS.PARTY_ADDR_STRT_LINE2_TX) ||
+        RTRIM(' ' || FOTPS.PARTY_ADDR_STRT_LINE3_TX) ||
+        RTRIM(' ' || FOTPS.PARTY_ADDR_STRT_LINE4_TX) ||
+        RTRIM(' ' || FOTPS.PARTY_ADDR_STRT_LINE5_TX) ||
+        RTRIM(' ' || FOTPS.PARTY_ADDR_STRT_LINE6_TX)),
+        (RTRIM(' ' || FOTPS.PARTY_ADDR_CITY_NM) ||
+        RTRIM(' ' || FOTPS.PARTY_ADDR_STATE_CD) ||
+        RTRIM(' ' || FOTPS.PARTY_ADDR_CNTRY_CD) ||
+        RTRIM(' ' || FOTPS.PARTY_ADDR_POSTL_CD)))  AS V_ADDR_ST, --AS U_ADDR_ST,
+	   FOTPS.PARTY_ADDR_CNTRY_CD AS PARTY_ADDR_CNTRY_CD,
+        FOTPS.PARTY_ADDR_CITY_NM AS PARTY_ADDR_CITY_NM,
+        FOTPS.PARTY_ADDR_STATE_CD AS PARTY_ADDR_STATE_CD,
+        FOTPS.PARTY_ADDR_POSTL_CD AS PARTY_ADDR_POSTL_CD,
+		IM.INSTN_NM,
+		IM.INSTN_CNTRY_CD,
+		IM.ADDR_ST_TX,
+		IM.ADDR_CITY_NM,
+		IM.ADDR_STATE_CD,
+		IM.ADDR_CNTRY_CD,
+		IM.ADDR_POSTL_CD,
+        ROW_NUMBER()OVER (PARTITION BY PARTY_ID,PARTY_ID_TYPE_CD ORDER BY PARTY_ID,PARTY_ID_TYPE_CD) DUP      
+FROM    FO_TRXN_PARTY_STAGE FOTPS
+        INNER JOIN KDD_PRCSNG_BATCH_CONTROL KPBC ON FOTPS.DATA_DUMP_DT = KPBC.DATA_DUMP_DT AND
+                                                    FOTPS.PRCSNG_BATCH_NM = KPBC.PRCSNG_BATCH_NM  
+        LEFT OUTER JOIN INSTN_MASTER IM ON FOTPS.PARTY_ID = IM.INSTN_ID
+                                        AND FOTPS.PARTY_ID_TYPE_CD = IM.INSTN_ID_TYPE_CD
+WHERE  FOTPS.FO_TRXN_PARTY_ROLE_CD IN ('SEND','RCV','ISSU','RCV','CLR','DEP') AND
+       FOTPS.PARTY_ID_TYPE_CD = 'IA'
+       /* Commented as part of changes for bug 17194653 */
+       /* AND
+        NOT EXISTS (SELECT 1
+                    FROM ACCT_ID_INSTN_ID_MAP AIIIM
+                     WHERE AIIIM.ACCT_INTRL_ID = FOTPS.PARTY_ID)*/
+UNION ALL
+SELECT FOTPS.PARTY_AUG_NM,
+       CASE
+        WHEN FOTPS.PARTY_ID_TYPE_CD = 'BIC' THEN
+          SUBSTR(FOTPS.PARTY_ID, 1, 6)
+         ELSE
+          FOTPS.PARTY_ID
+       END PARTY_ID,
+       FOTPS.PARTY_ID_TYPE_CD,
+       COALESCE((RTRIM(FOTPS.PARTY_ADDR_STRT_LINE1_TX) ||
+        RTRIM(' ' || FOTPS.PARTY_ADDR_STRT_LINE2_TX) ||
+        RTRIM(' ' || FOTPS.PARTY_ADDR_STRT_LINE3_TX) ||
+        RTRIM(' ' || FOTPS.PARTY_ADDR_STRT_LINE4_TX) ||
+        RTRIM(' ' || FOTPS.PARTY_ADDR_STRT_LINE5_TX) ||
+        RTRIM(' ' || FOTPS.PARTY_ADDR_STRT_LINE6_TX)),
+        (RTRIM(' ' || FOTPS.PARTY_ADDR_CITY_NM) ||
+        RTRIM(' ' || FOTPS.PARTY_ADDR_STATE_CD) ||
+        RTRIM(' ' || FOTPS.PARTY_ADDR_CNTRY_CD) ||
+        RTRIM(' ' || FOTPS.PARTY_ADDR_POSTL_CD)))  AS V_ADDR_ST, --AS U_ADDR_ST,
+       FOTPS.PARTY_ADDR_CNTRY_CD AS PARTY_ADDR_CNTRY_CD,
+       FOTPS.PARTY_ADDR_CITY_NM AS PARTY_ADDR_CITY_NM,
+       FOTPS.PARTY_ADDR_STATE_CD AS PARTY_ADDR_STATE_CD,
+       FOTPS.PARTY_ADDR_POSTL_CD AS PARTY_ADDR_POSTL_CD,
+	   IM.INSTN_NM,
+		IM.INSTN_CNTRY_CD,
+		IM.ADDR_ST_TX,
+		IM.ADDR_CITY_NM,
+		IM.ADDR_STATE_CD,
+		IM.ADDR_CNTRY_CD,
+		IM.ADDR_POSTL_CD,
+       ROW_NUMBER()OVER (PARTITION BY (CASE
+         WHEN FOTPS.PARTY_ID_TYPE_CD = 'BIC' THEN
+          SUBSTR(FOTPS.PARTY_ID, 1, 6)
+         ELSE
+          FOTPS.PARTY_ID
+       END),PARTY_ID_TYPE_CD ORDER BY (CASE
+         WHEN FOTPS.PARTY_ID_TYPE_CD = 'BIC' THEN
+          SUBSTR(FOTPS.PARTY_ID, 1, 6)
+         ELSE
+          FOTPS.PARTY_ID
+       END),PARTY_ID_TYPE_CD) DUP 
+FROM FO_TRXN_PARTY_STAGE FOTPS
+     INNER JOIN KDD_PRCSNG_BATCH_CONTROL KPBC ON KPBC.PRCSNG_BATCH_NM = FOTPS.PRCSNG_BATCH_NM AND
+                                                 FOTPS.DATA_DUMP_DT = KPBC.DATA_DUMP_DT
+     LEFT OUTER JOIN INSTN_MASTER IM ON (CASE WHEN FOTPS.PARTY_ID_TYPE_CD = 'BIC' 
+                                              THEN SUBSTR(FOTPS.PARTY_ID,1,6) 
+                                              ELSE FOTPS.PARTY_ID 
+                                         END) = IM.INSTN_ID
+                                         AND FOTPS.PARTY_ID_TYPE_CD = IM.INSTN_ID_TYPE_CD
+WHERE FOTPS.FO_TRXN_PARTY_ROLE_CD IN('SEND','RCV','ISSU','RCV','CLR','DEP') AND
+      FOTPS.PARTY_ID_TYPE_CD IN (@BankCodeList)/*should get the value from dataIngest.xml file*/
+      /* Commented as part of changes for bug 17194653 */
+    /*  AND NOT EXISTS
+(SELECT 1
+          FROM ACCT_ID_INSTN_ID_MAP AIIIM
+         WHERE AIIIM.INSTN_ID_TYPE_CD = FOTPS.PARTY_ID_TYPE_CD
+           AND CASE WHEN FOTPS.PARTY_ID_TYPE_CD = 'BIC' THEN SUBSTR(FOTPS.PARTY_ID, 1, 6) ELSE FOTPS.PARTY_ID END = AIIIM.INSTN_ID)*/
+)
+SELECT  
+		TF.PARTY_ID                                					AS INSTN_ID,
+		TF.PARTY_ID_TYPE_CD                       					AS INSTN_ID_TYPE_CD,
+		SUBSTR(COALESCE(TF.PARTY_AUG_NM,INSTN_NM),1,105)          	AS INSTN_NM,
+		COALESCE(TF.PARTY_ADDR_CNTRY_CD,INSTN_CNTRY_CD)           	AS INSTN_CNTRY_CD,
+	    SUBSTR(COALESCE(TF.V_ADDR_ST,ADDR_ST_TX),1,255)  			AS ADDR_ST_TX,
+		COALESCE(TF.PARTY_ADDR_CITY_NM,ADDR_CITY_NM)                AS ADDR_CITY_NM,
+        COALESCE(TF.PARTY_ADDR_STATE_CD,ADDR_STATE_CD)              AS ADDR_STATE_CD,
+        COALESCE(TF.PARTY_ADDR_CNTRY_CD,ADDR_CNTRY_CD)              AS ADDR_CNTRY_CD,
+        COALESCE(TF.PARTY_ADDR_POSTL_CD,ADDR_POSTL_CD)              AS ADDR_POSTL_CD
+FROM     M0436FOTPSTOIM TF
+WHERE DUP=1
+AND TF.PARTY_ID IS NOT NULL
+
+]]>
+</Query>
+    <Field name="FinancialInstitutionIdentifier" type="STRING" column="INSTN_ID"/>
+    <Field name="FinancialInstitutionIdentifierType" type="STRING" column="INSTN_ID_TYPE_CD"/>
+    <Field name="ProcessingBatch" type="STRING" column="PRCSNG_BATCH_NM" derivation="PROCESSING_BATCH"/>
+    <Field name="SubmissionDate" type="DATE" column="DATA_DUMP_DT" derivation="PROCESSING_DATE"/>
+    <Field name="ZipCode" type="STRING" column="ADDR_POSTL_CD"/>
+    <Field name="Country" type="STRING" column="ADDR_CNTRY_CD"/>
+    <Field name="State" type="STRING" column="ADDR_STATE_CD"/>
+    <Field name="City" type="STRING" column="ADDR_CITY_NM"/>
+    <Field name="Address" type="STRING" column="ADDR_ST_TX"/>
+    <Field name="FinancialInstitutionCountry" type="STRING" column="INSTN_CNTRY_CD"/>
+    <Field name="FinancialInstitutionName" type="STRING" column="INSTN_NM"/>
+    <Field name="MantasFinancialInstitutionIdentifier" type="INTEGER" column="INSTN_SEQ_ID" derivation="SEQUENCE_ID"/>
+</DataMap>
